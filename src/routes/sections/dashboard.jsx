@@ -16,6 +16,8 @@ import { usePathname } from '../hooks';
 
 const IndexPage = lazy(() => import('src/pages/dashboard'));
 const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
+// Staff
+const StaffListPage = lazy(() => import('src/pages/dashboard/staff'));
 // Settings
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
@@ -58,6 +60,7 @@ export const dashboardRoutes = [
     children: [
       { index: true, element: <IndexPage /> },
       { path: 'blank', element: <BlankPage /> },
+      { path: 'staff', element: <StaffListPage /> },
       {
         path: 'settings',
         element: settingsLayout(),

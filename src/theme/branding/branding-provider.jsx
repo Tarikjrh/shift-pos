@@ -1,9 +1,10 @@
-import { useMemo, useState, useEffect, useCallback, createContext } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 
 import { supabase } from 'src/lib/supabase';
 import { isTenantConfigured } from 'src/tenant';
 
 import { isHexColor } from './generate-palette';
+import { BrandingContext } from './branding-context';
 
 // ----------------------------------------------------------------------
 
@@ -16,8 +17,6 @@ import { isHexColor } from './generate-palette';
  */
 
 const CACHE_KEY = 'shiftpos.branding';
-
-export const BrandingContext = createContext(null);
 
 function readCache() {
   try {

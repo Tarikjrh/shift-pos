@@ -1,6 +1,6 @@
 import { use } from 'react';
 
-import { BrandingContext } from './branding-provider';
+import { BrandingContext } from './branding-context';
 
 // ----------------------------------------------------------------------
 

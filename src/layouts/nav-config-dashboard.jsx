@@ -14,6 +14,7 @@ const ICONS = {
   dashboard: icon('ic-dashboard'),
   blank: icon('ic-blank'),
   settings: icon('ic-params'),
+  staff: icon('ic-user'),
 };
 
 // ----------------------------------------------------------------------
@@ -41,6 +42,7 @@ export const navData = [
   {
     subheader: 'Administration',
     items: [
+      { title: 'Staff', path: paths.dashboard.staff, icon: ICONS.staff, permission: 'staff.view' },
       {
         title: 'Settings',
         path: paths.dashboard.settings.root,
