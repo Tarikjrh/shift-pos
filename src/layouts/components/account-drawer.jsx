@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useBoolean } from 'minimal-shared/hooks';
 
 import Box from '@mui/material/Box';
@@ -16,7 +17,9 @@ import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
 import { AnimateBorder } from 'src/components/animate';
 
-import { useAuthContext } from 'src/auth/hooks';
+import { SetPinDialog } from 'src/sections/staff/set-pin-dialog';
+
+import { usePermissions, useAuthContext } from 'src/auth/hooks';
 
 import { AccountButton } from './account-button';
 import { SignOutButton } from './sign-out-button';
@@ -25,6 +28,8 @@ import { SignOutButton } from './sign-out-button';
 
 export function AccountDrawer({ data = [], sx, ...other }) {
   const { user } = useAuthContext();
+  const { staffId } = usePermissions();
+  const [pinOpen, setPinOpen] = useState(false);
 
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
@@ -87,6 +92,27 @@ export function AccountDrawer({ data = [], sx, ...other }) {
           </Link>
         </MenuItem>
       ))}
+
+      {staffId && (
+        <MenuItem
+          onClick={() => {
+            onClose();
+            setPinOpen(true);
+          }}
+          sx={{
+            p: '8px !important',
+            typography: 'body2',
+            color: 'text.secondary',
+            '& svg': { width: 24, height: 24 },
+            '&:hover': { color: 'text.primary' },
+          }}
+        >
+          <Iconify icon="solar:lock-password-bold" />
+          <Box component="span" sx={{ ml: 2 }}>
+            Set my till PIN
+          </Box>
+        </MenuItem>
+      )}
     </MenuList>
   );
 
@@ -148,6 +174,13 @@ export function AccountDrawer({ data = [], sx, ...other }) {
           <SignOutButton onClose={onClose} />
         </Box>
       </Drawer>
+      {pinOpen && staffId && (
+        <SetPinDialog
+          isSelf
+          staff={{ id: staffId, display_name: user?.displayName }}
+          onClose={() => setPinOpen(false)}
+        />
+      )}
     </>
   );
 }

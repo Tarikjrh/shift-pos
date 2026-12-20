@@ -393,11 +393,11 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Edge Functions written: `staff-login` (invite / PIN-only login), `pin-login`
 - [x] Deploy the Edge Functions and test PIN sign-in end-to-end (cashier session verified: role, permissions, location, UI and database enforcement)
 - [x] Sign-in log: every PIN attempt (with till and location) and email sign-ins, append-only; Staff → Sign-ins tab (audit.view)
-- [ ] "Set my PIN" for the signed-in user; manager-approval dialog (used by the POS in phase 5)
+- [x] "Set my till PIN" in the account menu; shared PIN pad; manager-approval dialog + `useManagerApproval().ensure(permission, reason)` (Tills → "Test a manager PIN")
 - [x] `usePermissions()` / `can()`, `<PermissionGuard>`, nav filtered by permission
 - [x] Branding engine (`generatePalette`, brand colors from the DB before sign-in, cached)
 - [x] Branding settings page (color presets/picker, live preview), logo upload (public `branding` bucket)
-- [ ] Show the uploaded logo in the header, sign-in page and receipts
+- [x] Uploaded logo shown everywhere the app shows its logo (header, sign-in, till, setup); receipts come with the POS (phase 5)
 - [x] Currencies & exchange rates in the DB (USD base, LBP 5,000 rounding, rate history) + `src/money` helpers (unit-tested)
 - [x] Settings → Currencies page: set the rate (with % change warning), history, cash rounding, active currencies
 - [x] Settings area (permission-filtered tabs): business & rules, branding, currencies & rates, locations

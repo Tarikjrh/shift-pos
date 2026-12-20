@@ -6,6 +6,9 @@ import { styled, useTheme } from '@mui/material/styles';
 
 import { RouterLink } from 'src/routes/components';
 
+import { brandingFileUrl } from 'src/api/business';
+import { useBranding } from 'src/theme/branding/use-branding';
+
 import { logoClasses } from './classes';
 
 // ----------------------------------------------------------------------
@@ -14,6 +17,10 @@ export function Logo({ sx, disabled, className, href = '/', isSingle = true, ...
   const theme = useTheme();
 
   const uniqueId = useId();
+
+  // The business's uploaded logo (Settings > Business & branding) replaces the default mark.
+  const branding = useBranding();
+  const logoUrl = brandingFileUrl(branding.logoPath);
 
   const TEXT_PRIMARY = theme.vars.palette.text.primary;
   const PRIMARY_LIGHT = theme.vars.palette.primary.light;
@@ -177,7 +184,7 @@ export function Logo({ sx, disabled, className, href = '/', isSingle = true, ...
     <LogoRoot
       component={RouterLink}
       href={href}
-      aria-label="Logo"
+      aria-label={branding.name ?? 'Logo'}
       underline="none"
       className={mergeClasses([logoClasses.root, className])}
       sx={[
@@ -191,7 +198,19 @@ export function Logo({ sx, disabled, className, href = '/', isSingle = true, ...
       ]}
       {...other}
     >
-      {isSingle ? singleLogo : fullLogo}
+      {logoUrl ? (
+        <img
+          src={logoUrl}
+          alt={branding.name ?? 'Logo'}
+          width="100%"
+          height="100%"
+          style={{ objectFit: 'contain' }}
+        />
+      ) : isSingle ? (
+        singleLogo
+      ) : (
+        fullLogo
+      )}
     </LogoRoot>
   );
 }

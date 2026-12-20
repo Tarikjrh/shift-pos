@@ -41,6 +41,8 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
+import { ApprovalCancelled, useManagerApproval } from 'src/sections/till/manager-approval';
+
 import { usePermissions } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
@@ -178,6 +180,20 @@ export function SettingsTillsView() {
 // ----------------------------------------------------------------------
 
 function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
+  const approval = useManagerApproval();
+
+  const testApproval = async () => {
+    try {
+      const { approverName } = await approval.request(
+        'sales.refund',
+        'Test: this is how refunds and big discounts will ask for a manager.'
+      );
+      toast.success(`Approved by ${approverName}. Manager PINs work on this till.`);
+    } catch (error) {
+      if (!(error instanceof ApprovalCancelled)) toast.error(error.message);
+    }
+  };
+
   const [locationId, setLocationId] = useState('');
   const [name, setName] = useState('');
 
@@ -215,10 +231,18 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
             >
               Open the till sign-in screen
             </Button>
+            <Button
+              variant="outlined"
+              startIcon={<Iconify icon="solar:shield-user-bold-duotone" />}
+              onClick={testApproval}
+            >
+              Test a manager PIN
+            </Button>
             <Button color="inherit" onClick={onForget}>
               Stop using this device as a till
             </Button>
           </Box>
+          {approval.dialog}
         </CardContent>
       </Card>
     );
