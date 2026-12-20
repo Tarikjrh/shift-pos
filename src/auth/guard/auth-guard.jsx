@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { paths } from 'src/routes/paths';
 import { useRouter, usePathname } from 'src/routes/hooks';
 
+import { getTillDevice } from 'src/tenant';
+
 import { SplashScreen } from 'src/components/loading-screen';
 
 import { useAuthContext } from '../hooks';
@@ -28,7 +30,8 @@ export function AuthGuard({ children }) {
     }
 
     if (!authenticated) {
-      const redirectPath = createRedirectPath(paths.auth.signIn);
+      // On a registered till, signed-out people pick their name and enter a PIN.
+      const redirectPath = getTillDevice() ? paths.till : createRedirectPath(paths.auth.signIn);
 
       router.replace(redirectPath);
 

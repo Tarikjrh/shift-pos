@@ -20,9 +20,11 @@ export function LockTillButton({ sx }) {
   const router = useRouter();
 
   const lock = useCallback(async () => {
+    // Go to the (public) till screen first, then sign out there; signing out
+    // first would let the auth guard bounce to the email sign-in page.
+    router.replace(paths.till);
     await signOut();
     queryClient.clear();
-    router.replace(paths.till);
   }, [router]);
 
   if (!getTillDevice()) return null;
