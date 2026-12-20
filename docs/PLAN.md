@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-20 · **Status: Phases 0–4 done (foundation, setup, catalog, inventory & purchasing, clients); Phase 5 (POS terminal) next.**
+> Last updated: 2026-12-21 · **Status: Phases 0–5 done (foundation, setup, catalog, inventory & purchasing, clients, the till); Phase 6 (Electron) next.**
 
 ## Status: what's built so far
 
@@ -20,7 +20,8 @@
 | **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
 | **Purchasing** | Suppliers (currency, terms) and their items (supplier SKU, pack size, last cost, preferred supplier), purchase orders in any currency (rate fixed when placed), partial receiving (weighted-average cost, receivers needn't see prices), close/cancel, returns to suppliers, reorder suggestions → draft orders per supplier |
 | **Clients** | Clients with phones normalized for Lebanon (unique, searchable in any format), email, birthday (year optional), language, important notes, marketing consent per channel (who/when recorded by the database), tags, timestamped staff notes; cached stats (spent, refunded, visits, average ticket, first/last visit) recomputed from a ledger the sale functions will feed; list filtered/sorted on tags, consent, birthday month and stats; profile with stats, notes and History; add/edit dialog with a quick mode for the till |
-| **Tests** | 428 database tests (pgTAP, on the dev project), 138 unit tests (Vitest) |
+| **Till** | Full-screen sale screen on registered tills (`/pos`, where PIN sign-in lands): product tiles by category, search, barcode scan, variant picker, cart with line/cart discounts (% or amount), price changes, seller per line, client or walk-in (quick create), hold/resume. Payment by method and currency with the amount due and change in any currency (or a mix), cash rounding recorded on the sale, manager approvals for discounts above the limit and price changes, safe retry. Receipts and X/Z reports (browser print, 80/58 mm). Register sessions: float per currency, cash in/out, blind close with counts, over/short per currency. Idle lock |
+| **Tests** | 500 database tests (pgTAP, on the dev project), 169 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -128,7 +129,10 @@ src/
                   #   inventory (stock, movements, adjustments, transfers, counts),
                   #   purchasing, client (list, profile, form/quick create, tags, notes)
   pages/, routes/ # route pages and route config (template convention)
-  hardware/, pos/ # (phase 5/6) printer/drawer/scanner adapters, the till sale screen
+  hardware/       # printReceipt / openDrawer / onScan: web adapter (print dialog, keyboard-wedge
+                  #   scanner) and the desktop bridge (window.shiftpos, phase 6)
+  pos/            # cart pricing + payment settlement, mirroring the database (unit-tested)
+  sections/pos/   # the till sale screen, payment, receipts / Z report HTML, register dialogs
 supabase/
   migrations/     # versioned SQL; the same migrations go to every tenant project
   functions/      # Edge Functions: pin-login, staff-login (+ _shared helpers)
@@ -257,15 +261,16 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - Cached stats on the client row, base currency, not audited and not counted as an edit: `total_spent` (net: sales − voids − refunds), `total_refunded`, `visit_count`, `avg_ticket` (sales after voids ÷ visits, before refunds), `first_visit_at`, `last_visit_at`. Source of truth: the append-only `private.client_activity` ledger. Phase 5/7 feed it with `private.apply_client_sale(client, sale, amount_base, at)`, `private.reverse_client_sale(client, sale)` (void / sale moved to another client) and `private.apply_client_refund(client, sale, refund, amount_base, at)`; each recomputes that client's cache. `rebuild_client_stats(client?)` (admin). A deleted client's cache catches up when restored.
 - `client_tags` (name, color; deleting hides the tag, clients keep the id), `client_notes` (body, pinned, author staff id; only the author edits the text; deleting needs `clients.delete`), read with authors through `client_note_list`
 
-**Sales**
-- `sales` (number per location, location, register, cashier, client **or walk-in**, status: `held` | `completed` | `voided` | `refunded` | `partially_refunded`, **sale currency**, **rate snapshot**, subtotal, discount, tax, total, total_in_base, notes)
-- `sale_items` (variant, snapshot of name/price/tax, qty, line discount **% or amount**, assigned **staff member** for commission, commission snapshot)
-- `sale_discounts` (cart-level discounts: % or fixed, reason, approved_by)
-- `payments` (method: cash, card, transfer, other; **currency, amount, rate used, amount_in_base**, reference)
-- `sale_change` (change given back, per currency, see §8)
-- `refunds` + `refund_items` (linked to the original sale, restock yes/no, refund method + currency, reason, approved_by)
-- `sale_revisions` (when a closed sale is edited: before/after + compensating stock/commission movements)
-- `register_sessions` + `register_session_currencies` (open with a float **per currency**, cash in/out, close with counted cash per currency, expected vs actual, Z-report)
+**Sales** (built in phase 5, except refunds and revisions)
+- Every till function takes the device's till token (`private.till_register`): sales and cash belong to a registered till, its store and its open session.
+- `register_sessions` (`Z-<code>-000001`, one open per till) + `register_session_currencies` (float per currency; expected, counted and difference set at close) + `register_cash_movements` (append-only cash in/out with a reason). `open_register_session`, `register_cash_move` (`pos.cash_in_out`, can't take out more than expected), `close_register_session` (every currency with cash must be counted), `register_session_report` (X while open, Z once closed). Expected cash per currency = float + cash payments − change ± cash in/out.
+- `sales` (id generated by the till: **completing the same id again returns the first sale**; number per location `HAMR-000123`; location, register, session, cashier, client **or walk-in**; status `held` | `cancelled` | `completed` | `voided` | `refunded` | `partially_refunded`; base currency; **rates snapshot** of every active currency; item count, subtotal, discount total, one cart discount (% or amount, reason, approver), tax on/inclusive flags, tax total, total, paid, change, **rounding** = paid − change − total; note). Held sales keep the cart as JSON (`held_cart`) and touch neither stock nor money.
+- `sale_items` (immutable: variant + snapshots of name/title/SKU, qty, list price and charged price (+ approver when changed), line discount % or amount, share of the cart discount, tax rate/amount, net and total, **unit cost** (services: their components), hidden like product costs; seller `staff_id` for commission)
+- `sale_payments` (cash | card | transfer | other; currency, amount, rate used, amount in base, reference) and `sale_change` (per currency): immutable
+- `complete_sale(token, sale)`: prices the cart again (`private.price_sale`, mirrored by `src/pos/cart.js`: location price, line discount, cart discount shared in proportion with the last line taking the rounding, tax per line included or added), refuses a total that differs from the till's `expected_total`, needs `pos.discount.apply` / role limit or `pos.discount.override_limit` / `pos.price.override` (or a manager approval id), a reason when the business requires one, payments within the cash-rounding tolerance (half a cent, or the largest cash step of the cash currencies used), change only from cash; posts `sale` movements (services: `service_consumption` of their components; the negative-stock rule applies), updates client stats, numbers the sale.
+- `hold_sale`, `held_sales`, `discard_held_sale`; `pos_context` (till, store, business rules, my discount limit, open session); `pos_products` (tiles), `pos_variants` (a product's variants, or a scanned barcode / SKU), `pos_cart_variants` (today's data for a resumed cart); `sale_receipt` (everything a receipt prints)
+- Reading: `sales` and its lines/payments/change are visible with `sales.view_all` (at your locations), your own with `sales.view_own` or `pos.sell`, and held carts to anyone selling at that store
+- Later: `refunds` + `refund_items` and voids (phase 7, will call `private.apply_client_refund` / `reverse_client_sale` and post `refund` movements), `sale_revisions` (phase 7), commission amounts (phase 8: lines already record the seller)
 
 **Staff & payroll**
 - `time_entries` (clock in/out at the POS with PIN, breaks, manager corrections are audited)
@@ -474,12 +479,12 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Client profile: stats, notes, History tab; purchase history is a placeholder until sales exist (phase 5)
 
 ### Phase 5: POS terminal
-- [ ] Register sessions (open/close, float and count **per currency**, cash in/out, Z-report)
-- [ ] Till UI: grid/search/scan, variant picker, cart, line & cart discounts (%/$), staff assignment, client/walk-in, USD/LBP totals
-- [ ] `complete_sale` RPC (stock, commission, client stats, numbering, rate snapshot, audit, all in one transaction, idempotent)
-- [ ] **Mixed-currency payments** and change per currency, rounding, hold/park & resume
-- [ ] Receipt template (browser print first), quick PIN switch, idle lock
-- [ ] `src/hardware` interface with the web adapter (keyboard-wedge scanner, print dialog)
+- [x] Register sessions (open/close, float and count **per currency**, cash in/out, X/Z report)
+- [x] Till UI: grid/search/scan, variant picker, cart, line & cart discounts (%/$), staff assignment, client/walk-in, USD/LBP totals
+- [x] `complete_sale` RPC (stock, client stats, numbering, rate snapshot, audit, all in one transaction, idempotent). Commission amounts wait for commission rules (phase 8); each line records its seller
+- [x] **Mixed-currency payments** and change per currency, rounding, hold/park & resume
+- [x] Receipt template (browser print), quick PIN switch (Lock → PIN → back to the till), idle lock (5 minutes)
+- [x] `src/hardware` interface with the web adapter (keyboard-wedge scanner, print dialog) and the desktop bridge's shape
 
 ### Phase 6: Electron (Windows + macOS)
 - [ ] Electron shell + preload bridge, dev & build scripts, tenant setup screen
@@ -549,9 +554,20 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 None right now. New questions go here as they come up.
 
+**Known limits to revisit (phase 5, the till):**
+- Refunds and voids come in phase 7 (sales can't be undone at the till yet). Voiding a partly refunded sale must reverse its refunds first.
+- One cart discount per sale (columns on `sales`), not a separate `sale_discounts` table.
+- The X report (till menu) shows expected cash to anyone who can sell; closing is blind, but a strict blind count would need a separate permission for the X report.
+- Two tills could resume the same held cart; whichever completes first wins, the other's `complete_sale` returns that sale (no double charge, but the second till believes it sold). Resume doesn't lock the cart yet.
+- Receipts print in English (the receipt / client language comes with the translation pass); logo shown when uploaded.
+- The till screen needs a tablet-landscape or desktop width (on a phone only the cart shows).
+- The till's stock warning uses the stock when the item was added; the server checks again when completing.
+- Idle lock is fixed at 5 minutes (not a setting yet). PIN switch and idle lock weren't exercised in the browser (they sign the person out); manager approvals at the till are covered by database tests, not the browser.
+- Cash drawer and silent printing need the desktop app (phase 6); in a browser the receipt opens the print dialog.
+
 **Known limits to revisit (phase 4, clients):**
 - Phones without + or 00 are read as Lebanese (the main market); a business elsewhere would need a default country setting.
-- The Purchases tab on a client is empty until phase 5 lists sales there. Phase 5's `complete_sale` must call `private.apply_client_sale` for attached clients; refunds call `private.apply_client_refund`, voids `private.reverse_client_sale`. Voiding a sale that was partly refunded leaves its refunds counted: phase 7 should reverse refunds first (or refuse such voids).
+- Refunds (phase 7) call `private.apply_client_refund`, voids `private.reverse_client_sale`. Voiding a sale that was partly refunded leaves its refunds counted: phase 7 should reverse refunds first (or refuse such voids).
 - Consent who/when is the latest change only; the full trail is in History. Opt-out by reply ("STOP") arrives with messaging (phase 11).
 - History shows the phone in E.164 (+9613123456) and the birthday month as a number.
 - No client CSV import/export yet.
