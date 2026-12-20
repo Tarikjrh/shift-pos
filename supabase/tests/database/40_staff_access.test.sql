@@ -16,6 +16,9 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the system)
 -- ---------------------------------------------------------------------------
+-- Isolate from real data on the dev project: other staff can't clash (e.g. same PIN).
+update public.staff set status = 'inactive' where status = 'active';
+
 insert into auth.users (id, email) values
   ('e0000000-0000-0000-0000-000000000001', 'boss@test.local'),
   ('e0000000-0000-0000-0000-000000000002', 'mona@test.local'),
@@ -55,7 +58,7 @@ select throws_ok(
   '42501', 'You don''t have access to that location.', 'only at your own locations'
 );
 select set_config('test.token',
-  public.register_device('f0000000-0000-0000-0000-000000000001', 'Front counter') ->> 'token', true);
+  public.register_device('f0000000-0000-0000-0000-000000000001', 'Test front counter') ->> 'token', true);
 select ok(length(current_setting('test.token')) = 64, 'a manager registers a till and gets a token once');
 
 -- ---------------------------------------------------------------------------
@@ -148,15 +151,16 @@ select is(
   public.verify_staff_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000003', '0000') ->> 'ok',
   'false', 'a wrong PIN fails'
 );
-select throws_ok(
-  $$ select public.verify_staff_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000004', '864209') $$,
-  '42501', 'You don''t work at this location.', 'staff can only sign in where they work'
+select is(
+  public.verify_staff_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000004', '864209') ->> 'message',
+  'You don''t work at this location.', 'staff can only sign in where they work'
 );
 select public.verify_staff_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000003', '0000')
   from generate_series(1, 4);
-select throws_ok(
-  $$ select public.verify_staff_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000003', '2468') $$,
-  '42501', null, 'five wrong PINs lock the person out, even with the right PIN'
+select ok(
+  public.verify_staff_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000003', '2468') ->> 'message'
+    like 'Too many wrong PINs%',
+  'five wrong PINs lock the person out, even with the right PIN'
 );
 reset role;
 select ok(
@@ -202,7 +206,7 @@ select set_config('request.jwt.claims', json_build_object(
   'sub', 'e0000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
 insert into private.pin_approvals (register_id, approver_staff_id, requested_by, permission)
 select id, 'a1000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000003', 'sales.void'
-  from public.registers where name = 'Front counter';
+  from public.registers where name = 'Test front counter';
 select throws_ok(
   $$ select private.consume_approval((select id from private.pin_approvals where permission = 'sales.void'), 'sales.refund') $$,
   '42501', null, 'an approval only covers what it was given for'
@@ -228,11 +232,11 @@ set local role authenticated;
 select pg_temp.act_as('e0000000-0000-0000-0000-000000000002',
   (select permissions from public.roles where key = 'manager'), '{f0000000-0000-0000-0000-000000000001}');
 select ok(
-  (select last_seen_at is not null from public.list_registers() where name = 'Front counter'),
+  (select last_seen_at is not null from public.list_registers() where name = 'Test front counter'),
   'the tills list shows when a till was last used'
 );
 select is(
-  (select count(*)::int from public.list_registers() where name = 'Front counter'),
+  (select count(*)::int from public.list_registers() where name = 'Test front counter'),
   1,
   'managers see the tills at their locations'
 );
@@ -246,11 +250,13 @@ select throws_ok(
   '23503', null, 'a role still assigned to staff cannot be deleted'
 );
 select ok(
-  (select count(*) = 1 from public.audit_log where table_name = 'registers' and action = 'insert'),
+  (select count(*) = 1 from public.audit_log where table_name = 'registers' and action = 'insert'
+     and record_id = (select id from public.registers where name = 'Test front counter')),
   'registering the till itself is audited'
 );
 select is(
-  (select count(*)::int from public.audit_log where table_name = 'registers' and action = 'update'),
+  (select count(*)::int from public.audit_log where table_name = 'registers' and action = 'update'
+     and record_id = (select id from public.registers where name = 'Test front counter')),
   0,
   'till activity (last seen, failed approvals) does not flood the audit log'
 );
