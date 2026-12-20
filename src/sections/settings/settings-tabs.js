@@ -1,0 +1,27 @@
+import { paths } from 'src/routes/paths';
+
+// ----------------------------------------------------------------------
+
+/** Settings pages, each shown only with its permission (any of the list). */
+export const SETTINGS_TABS = [
+  {
+    label: 'Business & branding',
+    icon: 'solar:shop-2-bold-duotone',
+    href: paths.dashboard.settings.business,
+    permission: ['settings.manage'],
+  },
+  {
+    label: 'Currencies & rates',
+    icon: 'solar:dollar-bold-duotone',
+    href: paths.dashboard.settings.currencies,
+    permission: ['rates.manage', 'currencies.manage'],
+  },
+  {
+    label: 'Locations',
+    icon: 'solar:map-point-bold-duotone',
+    href: paths.dashboard.settings.locations,
+    permission: ['locations.manage'],
+  },
+];
+
+export const SETTINGS_PERMISSIONS = [...new Set(SETTINGS_TABS.flatMap((t) => t.permission))];

@@ -4,6 +4,8 @@ import { CONFIG } from 'src/global-config';
 
 import { SvgColor } from 'src/components/svg-color';
 
+import { SETTINGS_PERMISSIONS } from 'src/sections/settings/settings-tabs';
+
 // ----------------------------------------------------------------------
 
 const icon = (name) => <SvgColor src={`${CONFIG.assetsDir}/assets/icons/navbar/${name}.svg`} />;
@@ -11,6 +13,7 @@ const icon = (name) => <SvgColor src={`${CONFIG.assetsDir}/assets/icons/navbar/$
 const ICONS = {
   dashboard: icon('ic-dashboard'),
   blank: icon('ic-blank'),
+  settings: icon('ic-params'),
 };
 
 // ----------------------------------------------------------------------
@@ -33,6 +36,18 @@ export const navData = [
         permission: 'dashboard.view',
       },
       { title: 'Blank', path: paths.dashboard.blank, icon: ICONS.blank },
+    ],
+  },
+  {
+    subheader: 'Administration',
+    items: [
+      {
+        title: 'Settings',
+        path: paths.dashboard.settings.root,
+        icon: ICONS.settings,
+        permission: SETTINGS_PERMISSIONS,
+        deepMatch: true,
+      },
     ],
   },
 ];

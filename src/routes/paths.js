@@ -24,5 +24,11 @@ export const paths = {
   dashboard: {
     root: ROOTS.DASHBOARD,
     blank: `${ROOTS.DASHBOARD}/blank`,
+    settings: {
+      root: `${ROOTS.DASHBOARD}/settings`,
+      business: `${ROOTS.DASHBOARD}/settings/business`,
+      currencies: `${ROOTS.DASHBOARD}/settings/currencies`,
+      locations: `${ROOTS.DASHBOARD}/settings/locations`,
+    },
   },
 };

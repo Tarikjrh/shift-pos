@@ -392,10 +392,12 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [ ] Invite staff; register device; **PIN login Edge Function**; manager-PIN approval
 - [x] `usePermissions()` / `can()`, `<PermissionGuard>`, nav filtered by permission
 - [x] Branding engine (`generatePalette`, brand colors from the DB before sign-in, cached)
-- [ ] Branding settings page, logo upload (storage bucket), logo on sign-in page
+- [x] Branding settings page (color presets/picker, live preview), logo upload (public `branding` bucket)
+- [ ] Show the uploaded logo in the header, sign-in page and receipts
 - [x] Currencies & exchange rates in the DB (USD base, LBP 5,000 rounding, rate history) + `src/money` helpers (unit-tested)
-- [ ] Settings → Currencies page: set the rate, see history
-- [ ] Settings area skeleton (general, locations, roles & permissions, currencies, POS rules)
+- [x] Settings → Currencies page: set the rate (with % change warning), history, cash rounding, active currencies
+- [x] Settings area (permission-filtered tabs): business & rules, branding, currencies & rates, locations
+- [ ] Settings → Roles & permissions, Staff (with invites)
 
 ### Phase 2: Catalog
 - [ ] `useServerTable` + filter toolbar (the reusable list pattern)

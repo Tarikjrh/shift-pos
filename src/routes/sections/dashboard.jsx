@@ -6,6 +6,8 @@ import { DashboardLayout } from 'src/layouts/dashboard';
 
 import { LoadingScreen } from 'src/components/loading-screen';
 
+import { SettingsLayout } from 'src/sections/settings/settings-layout';
+
 import { AuthGuard, SetupGate } from 'src/auth/guard';
 
 import { usePathname } from '../hooks';
@@ -14,6 +16,10 @@ import { usePathname } from '../hooks';
 
 const IndexPage = lazy(() => import('src/pages/dashboard'));
 const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
+// Settings
+const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
+const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
+const SettingsLocationsPage = lazy(() => import('src/pages/dashboard/settings/locations'));
 
 // ----------------------------------------------------------------------
 
@@ -25,6 +31,12 @@ function SuspenseOutlet() {
     </Suspense>
   );
 }
+
+const settingsLayout = () => (
+  <SettingsLayout>
+    <SuspenseOutlet />
+  </SettingsLayout>
+);
 
 const dashboardLayout = () => (
   <DashboardLayout>
@@ -45,6 +57,16 @@ export const dashboardRoutes = [
     children: [
       { index: true, element: <IndexPage /> },
       { path: 'blank', element: <BlankPage /> },
+      {
+        path: 'settings',
+        element: settingsLayout(),
+        children: [
+          { index: true, element: null },
+          { path: 'business', element: <SettingsBusinessPage /> },
+          { path: 'currencies', element: <SettingsCurrenciesPage /> },
+          { path: 'locations', element: <SettingsLocationsPage /> },
+        ],
+      },
     ],
   },
 ];
