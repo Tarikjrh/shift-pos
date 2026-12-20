@@ -25,9 +25,9 @@ $$;
 update public.business set allow_negative_stock = false where singleton;
 
 insert into public.locations (id, name, code, type, allow_negative_stock) values
-  ('f6000000-0000-0000-0000-000000000001', 'Inv Test Store A', 'ITA', 'store', null),
-  ('f6000000-0000-0000-0000-000000000002', 'Inv Test Store B', 'ITB', 'store', true),
-  ('f6000000-0000-0000-0000-000000000003', 'Inv Test Warehouse', 'ITW', 'warehouse', null);
+  ('f6000000-0000-0000-0000-000000000001', 'zz Inv Test Store A', 'ITA', 'store', null),
+  ('f6000000-0000-0000-0000-000000000002', 'zz Inv Test Store B', 'ITB', 'store', true),
+  ('f6000000-0000-0000-0000-000000000003', 'zz Inv Test Warehouse', 'ITW', 'warehouse', null);
 
 insert into public.products (id, type, name, track_stock) values
   ('a6000000-0000-0000-0000-000000000001', 'product', 'zz Inv Shampoo', true),
@@ -121,7 +121,7 @@ select is(
 select throws_ok(
   $$ select public.adjust_stock('f6000000-0000-0000-0000-000000000001', 'lost',
        '[{"variant_id": "e6000000-0000-0000-0000-000000000001", "quantity": -8}]') $$,
-  '22023', 'Not enough stock of zz Inv Shampoo at Inv Test Store A: 7 on hand, 8 needed.',
+  '22023', 'Not enough stock of zz Inv Shampoo at zz Inv Test Store A: 7 on hand, 8 needed.',
   'taking out more than on hand is refused where negative stock is not allowed'
 );
 select is(pg_temp.on_hand('e6000000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-000000000001'),
@@ -397,7 +397,7 @@ select set_config('test.tr2', (public.save_stock_transfer('{
   "items": [{"variant_id": "e6000000-0000-0000-0000-000000000001", "quantity": 10}]}') ->> 'id'), true);
 select throws_ok(
   format($$ select public.send_stock_transfer('%s') $$, current_setting('test.tr2')),
-  '22023', 'Not enough stock of zz Inv Shampoo at Inv Test Store A: 3 on hand, 10 needed.',
+  '22023', 'Not enough stock of zz Inv Shampoo at zz Inv Test Store A: 3 on hand, 10 needed.',
   'a transfer cannot send stock that isn''t there'
 );
 select is((select status from public.stock_transfers where id = current_setting('test.tr2')::uuid),
