@@ -123,6 +123,8 @@ export function useServerTable({
     search: searchInput,
     setSearch: setSearchInput,
     setFilter: (key, value) => update({ [key]: value }),
+    // several filters at once ({ key: value }; '' clears one)
+    setFilters: (changes) => update(changes),
     resetFilters: () => update(Object.fromEntries([...filterKeys, 'q'].map((k) => [k, '']))),
     gridProps,
   };

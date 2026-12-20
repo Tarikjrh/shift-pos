@@ -36,6 +36,8 @@ const TransferDetailPage = lazy(() => import('src/pages/dashboard/inventory/tran
 const CountsPage = lazy(() => import('src/pages/dashboard/inventory/counts'));
 const CountDetailPage = lazy(() => import('src/pages/dashboard/inventory/count-detail'));
 // Purchasing
+const ClientListPage = lazy(() => import('src/pages/dashboard/clients/list'));
+const ClientDetailPage = lazy(() => import('src/pages/dashboard/clients/detail'));
 const PurchaseOrdersPage = lazy(() => import('src/pages/dashboard/purchasing/orders'));
 const PurchaseOrderNewPage = lazy(() => import('src/pages/dashboard/purchasing/order-new'));
 const PurchaseOrderEditPage = lazy(() => import('src/pages/dashboard/purchasing/order-edit'));
@@ -106,6 +108,8 @@ export const dashboardRoutes = [
       { path: 'inventory/transfers/:id/edit', element: <TransferEditPage /> },
       { path: 'inventory/counts', element: <CountsPage /> },
       { path: 'inventory/counts/:id', element: <CountDetailPage /> },
+      { path: 'clients', element: <ClientListPage /> },
+      { path: 'clients/:id', element: <ClientDetailPage /> },
       { path: 'purchasing', element: <PurchaseOrdersPage /> },
       { path: 'purchasing/orders/new', element: <PurchaseOrderNewPage /> },
       { path: 'purchasing/orders/:id', element: <PurchaseOrderDetailPage /> },

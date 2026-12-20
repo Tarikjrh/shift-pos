@@ -38,4 +38,7 @@ describe('filterValueLabel', () => {
   it('matches numbers and strings alike', () => {
     expect(filterValueLabel({ options: [{ value: 1, label: 'One' }] }, '1')).toBe('One');
   });
+  it('uses formatValue when given', () => {
+    expect(filterValueLabel({ formatValue: (v) => `$${v}` }, '500')).toBe('$500');
+  });
 });

@@ -12,6 +12,8 @@ export * from './client';
 
 export * from './errors';
 
+export * from './clients';
+
 export * from './records';
 
 export * from './catalog';
@@ -31,3 +33,5 @@ export * from './currencies';
 export * from './purchasing';
 
 export * from './staff-access';
+
+export * from './client-filters';

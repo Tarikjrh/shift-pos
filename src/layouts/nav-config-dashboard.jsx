@@ -18,6 +18,7 @@ const ICONS = {
   product: icon('ic-product'),
   inventory: icon('ic-kanban'),
   purchasing: icon('ic-invoice'),
+  clients: icon('ic-booking'),
 };
 
 // ----------------------------------------------------------------------
@@ -50,6 +51,18 @@ export const navData = [
         path: paths.dashboard.products.root,
         icon: ICONS.product,
         permission: 'products.view',
+        deepMatch: true,
+      },
+    ],
+  },
+  {
+    subheader: 'Sales',
+    items: [
+      {
+        title: 'Clients',
+        path: paths.dashboard.clients.root,
+        icon: ICONS.clients,
+        permission: 'clients.view',
         deepMatch: true,
       },
     ],

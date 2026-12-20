@@ -46,6 +46,10 @@ export const paths = {
       counts: `${ROOTS.DASHBOARD}/inventory/counts`,
       count: (id) => `${ROOTS.DASHBOARD}/inventory/counts/${id}`,
     },
+    clients: {
+      root: `${ROOTS.DASHBOARD}/clients`,
+      detail: (id) => `${ROOTS.DASHBOARD}/clients/${id}`,
+    },
     purchasing: {
       root: `${ROOTS.DASHBOARD}/purchasing`,
       newOrder: `${ROOTS.DASHBOARD}/purchasing/orders/new`,
