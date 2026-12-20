@@ -145,13 +145,16 @@ describe('location filter', () => {
     expect(resolveLocationFilter('', null)).toBeNull();
   });
 
-  it('offers the other locations and "all"', () => {
+  it('offers every location and "all"', () => {
     const def = locationFilterDef({ locations: [A, B], working: A });
-    expect(def.allLabel).toBe('Downtown');
+    expect(def.allLabel).toBe('Working location · Downtown');
     expect(def.options).toEqual([
+      { value: 'a', label: 'Downtown' },
       { value: 'b', label: 'Warehouse' },
       { value: 'all', label: 'All locations' },
     ]);
-    expect(locationFilterDef({ locations: [A], working: A }).options).toEqual([]);
+    expect(locationFilterDef({ locations: [A], working: A }).options).toEqual([
+      { value: 'a', label: 'Downtown' },
+    ]);
   });
 });

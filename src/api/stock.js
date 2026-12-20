@@ -294,7 +294,7 @@ export async function fetchStockTransferItems(transferId) {
         'id, variant_id, product_id, label, sku, quantity, quantity_received, discrepancy, from_on_hand'
       )
       .eq('transfer_id', transferId)
-      .order('created_at')
+      .order('label')
       .order('id')
   );
 }

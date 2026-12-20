@@ -90,8 +90,8 @@ export function TransferListView() {
     {
       field: 'route',
       headerName: 'From → To',
-      flex: 1.2,
-      minWidth: 220,
+      flex: 1.6,
+      minWidth: 280,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ gap: 1, display: 'flex', alignItems: 'center', minWidth: 0 }}>

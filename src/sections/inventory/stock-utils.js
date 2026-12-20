@@ -124,15 +124,19 @@ export function resolveLocationFilter(value, workingLocationId) {
   return value || workingLocationId || null;
 }
 
-/** A <ListFilters> definition whose blank choice is the working location. */
+/**
+ * A <ListFilters> definition whose blank choice is the working location (it
+ * follows the header); every location can also be picked explicitly, or all.
+ */
 export function locationFilterDef({ locations = [], working, label = 'Location' }) {
   return {
     key: 'location',
     label,
-    allLabel: working?.name ?? 'All locations',
-    minWidth: 180,
+    allLabel: working ? `Working location · ${working.name}` : 'All locations',
+    showAllLabel: true,
+    minWidth: 200,
     options: [
-      ...locations.filter((l) => l.id !== working?.id).map((l) => ({ value: l.id, label: l.name })),
+      ...locations.map((l) => ({ value: l.id, label: l.name })),
       ...(working && locations.length > 1
         ? [{ value: ALL_LOCATIONS, label: 'All locations' }]
         : []),

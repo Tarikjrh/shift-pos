@@ -58,6 +58,7 @@ export function TransferEditView({ id }) {
   const [note, setNote] = useState('');
   const [lines, setLines] = useState([]);
   const [tried, setTried] = useState(false);
+  const [triedSend, setTriedSend] = useState(false);
   const [loaded, setLoaded] = useState(!id);
 
   const existing = useQuery({
@@ -194,6 +195,7 @@ export function TransferEditView({ id }) {
 
   const submit = (send) => {
     setTried(true);
+    setTriedSend(send);
     if (formError) return;
     if (send && notices.some((n) => n?.severity === 'error')) return;
     save.mutate({ send });
@@ -400,6 +402,12 @@ export function TransferEditView({ id }) {
       {tried && formError && (
         <Alert severity="error" sx={{ mt: 3 }}>
           {formError}
+        </Alert>
+      )}
+      {tried && !formError && triedSend && notices.some((n) => n?.severity === 'error') && (
+        <Alert severity="error" sx={{ mt: 3 }}>
+          Some items don’t have enough stock at {from?.name ?? 'the source'} to send. Lower the
+          quantities, or save a draft and send it later.
         </Alert>
       )}
       {save.error && (

@@ -17,6 +17,7 @@ import { chipProps, FiltersBlock, FiltersResult } from '../filters-result';
  *   table={table}
  *   searchPlaceholder="Search name or SKU…"      // omit (or false) for no search box
  *   filters={[{ key: 'status', label: 'Status', allLabel: 'Any status', options: [...] }]}
+ *   // showAllLabel: true shows allLabel in the field when nothing is picked
  * >
  *   {extra buttons}
  * </ListFilters>
@@ -56,7 +57,12 @@ export function ListFilters({ table, searchPlaceholder, filters = [], children, 
           onChange={(e) => table.setFilter(def.key, e.target.value)}
           sx={{ minWidth: def.minWidth ?? 160 }}
           slotProps={{
-            select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 360 } } } } },
+            select: {
+              // showAllLabel: the blank choice means something (e.g. "Working location"), so show it
+              displayEmpty: !!def.showAllLabel,
+              MenuProps: { slotProps: { paper: { sx: { maxHeight: 360 } } } },
+            },
+            ...(def.showAllLabel && { inputLabel: { shrink: true } }),
           }}
         >
           <MenuItem value="">{def.allLabel ?? 'All'}</MenuItem>
