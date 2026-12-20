@@ -26,6 +26,7 @@ import { AccountDrawer } from '../components/account-drawer';
 import { SettingsButton } from '../components/settings-button';
 import { LockTillButton } from '../components/lock-till-button';
 import { LanguagePopover } from '../components/language-popover';
+import { LocationPopover } from '../components/location-popover';
 import { navData as dashboardNavData } from '../nav-config-dashboard';
 import { dashboardLayoutVars, dashboardNavColorVars } from './css-vars';
 import { MainSection, layoutClasses, HeaderSection, LayoutSection } from '../core';
@@ -99,7 +100,8 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
           {isNavHorizontal && (
             <VerticalDivider sx={{ [theme.breakpoints.up(layoutQuery)]: { display: 'flex' } }} />
           )}
-          {/** @slot Location switcher: TODO(phase-2) reuse components/workspaces-popover */}
+          {/** @slot Location switcher (working location) */}
+          <LocationPopover />
         </>
       ),
       rightArea: (
