@@ -157,7 +157,8 @@ function PinLogin({ person, deviceToken, onBack }) {
     onSuccess: async () => {
       queryClient.clear();
       await checkUserSession?.();
-      router.replace(paths.dashboard.root);
+      // the sale screen sends people who can't sell on to the back office
+      router.replace(paths.pos);
     },
     onError: () => setPin(''),
   });

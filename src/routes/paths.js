@@ -13,6 +13,7 @@ export const paths = {
   page500: '/error/500',
   setup: '/setup',
   till: '/till',
+  pos: '/pos',
   // AUTH
   auth: {
     signIn: `${ROOTS.AUTH}/sign-in`,

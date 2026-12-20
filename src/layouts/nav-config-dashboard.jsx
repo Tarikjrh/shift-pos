@@ -19,6 +19,7 @@ const ICONS = {
   inventory: icon('ic-kanban'),
   purchasing: icon('ic-invoice'),
   clients: icon('ic-booking'),
+  till: icon('ic-ecommerce'),
 };
 
 // ----------------------------------------------------------------------
@@ -58,6 +59,12 @@ export const navData = [
   {
     subheader: 'Sales',
     items: [
+      {
+        title: 'Till',
+        path: paths.pos,
+        icon: ICONS.till,
+        permission: ['pos.sell', 'pos.register.open_close'],
+      },
       {
         title: 'Clients',
         path: paths.dashboard.clients.root,

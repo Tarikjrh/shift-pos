@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(71);
+select plan(72);
 
 create or replace function pg_temp.act_as(p_permissions text[], p_staff uuid default 'c7500000-0000-0000-0000-0000000000aa')
 returns void language sql as $$
@@ -129,6 +129,10 @@ select is((select price from public.pos_variants('zz-till-token', 'a7500000-0000
   'the price here is the location price');
 select is((select on_hand from public.pos_products('zz-till-token', 'zz POS Shampoo')), 10.0000,
   'product tiles show stock here');
+select is(
+  (select array_agg(price order by price) from public.pos_cart_variants('zz-till-token',
+     array['e7500000-0000-0000-0000-000000000001', 'e7500000-0000-0000-0000-000000000002']::uuid[])),
+  array[10.0000, 22.0000]::numeric[], 'a held cart''s items come back at today''s prices here');
 
 -- ---------------------------------------------------------------------------
 -- A simple cash sale

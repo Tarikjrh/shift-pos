@@ -36,7 +36,6 @@ import {
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
-import { EmptyContent } from 'src/components/empty-content';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { RecordHistory } from 'src/components/record-history';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
@@ -44,6 +43,7 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { usePermissions } from 'src/auth/hooks';
 
 import { ClientNotes } from '../client-notes';
+import { ClientPurchases } from '../client-purchases';
 import { ClientFormDialog } from '../client-form-dialog';
 import { useClientTags, ClientTagLabels } from '../client-tags';
 import { formatBirthday, CONSENT_CHANNELS } from '../client-utils';
@@ -359,13 +359,7 @@ export function ClientDetailView({ id }) {
           </Tabs>
           <Box sx={{ p: 3 }}>
             {tab === 'notes' && <ClientNotes clientId={id} readOnly={deleted} />}
-            {tab === 'purchases' && (
-              <EmptyContent
-                title="No purchases yet"
-                description="Sales made at the till with this client attached will be listed here."
-                sx={{ py: 6 }}
-              />
-            )}
+            {tab === 'purchases' && <ClientPurchases clientId={id} />}
             {tab === 'history' && (
               <RecordHistory
                 table="clients"

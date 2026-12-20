@@ -1,0 +1,200 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import Box from '@mui/material/Box';
+import List from '@mui/material/List';
+import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import Tooltip from '@mui/material/Tooltip';
+import ListItem from '@mui/material/ListItem';
+import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import DialogTitle from '@mui/material/DialogTitle';
+import ListItemText from '@mui/material/ListItemText';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+
+import { fFromNow } from 'src/utils/format-time';
+
+import { hardware } from 'src/hardware';
+import { useCurrencies } from 'src/hooks';
+import {
+  posKeys,
+  fetchHeldSales,
+  discardHeldSale,
+  getErrorMessage,
+  brandingFileUrl,
+  fetchSaleReceipt,
+  fetchPosCartVariants,
+} from 'src/api';
+
+import { toast } from 'src/components/snackbar';
+import { Iconify } from 'src/components/iconify';
+import { EmptyContent } from 'src/components/empty-content';
+
+import { buildReceiptHtml } from './receipt-html';
+
+// ----------------------------------------------------------------------
+
+/** Fetches a sale's receipt and prints it. */
+export async function printSaleReceipt(saleId) {
+  const receipt = await fetchSaleReceipt(saleId);
+  const html = buildReceiptHtml(receipt, { logoUrl: brandingFileUrl(receipt.business?.logo_path) });
+  return hardware.printReceipt(html);
+}
+
+/** After a sale: the change to hand back, print, next sale. */
+export function SaleDoneDialog({ summary, onClose }) {
+  const { format, base } = useCurrencies();
+  const [printing, setPrinting] = useState(false);
+
+  const print = async () => {
+    setPrinting(true);
+    try {
+      await printSaleReceipt(summary.id);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const change = summary.change ?? [];
+
+  return (
+    <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
+      <DialogContent sx={{ pt: 4, textAlign: 'center' }}>
+        <Iconify icon="solar:check-circle-bold" width={56} sx={{ color: 'success.main' }} />
+        <Typography variant="h5" sx={{ mt: 1 }}>
+          Sale {summary.number}
+        </Typography>
+        <Typography sx={{ color: 'text.secondary' }}>
+          {format(summary.total, base?.code)}
+        </Typography>
+        {summary.repeated && (
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            (already completed: nothing was charged twice)
+          </Typography>
+        )}
+        {change.length > 0 && (
+          <Box sx={{ mt: 3, p: 2, borderRadius: 1.5, bgcolor: 'success.lighter' }}>
+            <Typography variant="overline" sx={{ color: 'success.darker' }}>
+              Give back
+            </Typography>
+            {change.map((c) => (
+              <Typography key={c.currency} variant="h3" sx={{ color: 'success.darker' }}>
+                {format(c.amount, c.currency)}
+              </Typography>
+            ))}
+          </Box>
+        )}
+      </DialogContent>
+      <DialogActions sx={{ justifyContent: 'center' }}>
+        <Button
+          variant="outlined"
+          loading={printing}
+          onClick={print}
+          startIcon={<Iconify icon="solar:printer-minimalistic-bold" />}
+        >
+          Print receipt
+        </Button>
+        <Button variant="contained" autoFocus onClick={onClose}>
+          New sale
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+// ----------------------------------------------------------------------
+
+/** Held sales at this store: resume one into the cart, or discard it. */
+export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
+  const queryClient = useQueryClient();
+  const { format, base } = useCurrencies();
+
+  const held = useQuery({ queryKey: posKeys.held, queryFn: fetchHeldSales });
+
+  const resume = useMutation({
+    mutationFn: async (sale) => {
+      const ids = [...new Set((sale.cart?.items ?? []).map((i) => i.variant_id))];
+      const variants = await fetchPosCartVariants(ids);
+      return { sale, variants };
+    },
+    onSuccess: ({ sale, variants }) => {
+      const gone = variants.filter((v) => !v.is_active);
+      onResume(sale, Object.fromEntries(variants.map((v) => [v.variant_id, v])));
+      if (gone.length)
+        toast.warning(`${gone.length} item(s) can't be sold anymore: check the cart`);
+      onClose();
+    },
+  });
+
+  const discard = useMutation({
+    mutationFn: (sale) => discardHeldSale(sale.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: posKeys.held });
+      toast.success('Held sale discarded');
+    },
+  });
+
+  return (
+    <Dialog open fullWidth maxWidth="sm" onClose={onClose}>
+      <DialogTitle>Held sales</DialogTitle>
+      <DialogContent>
+        {!cartIsEmpty && (
+          <Typography variant="body2" sx={{ color: 'warning.main', mb: 1 }}>
+            Resuming replaces the current cart: hold it first if you need it.
+          </Typography>
+        )}
+        {held.data && !held.data.length && <EmptyContent title="Nothing on hold" sx={{ py: 5 }} />}
+        <List>
+          {(held.data ?? []).map((s) => (
+            <ListItem
+              key={s.id}
+              divider
+              secondaryAction={
+                <Stack direction="row" spacing={1}>
+                  <Tooltip title="Discard">
+                    <IconButton
+                      color="error"
+                      aria-label="Discard held sale"
+                      disabled={discard.isPending}
+                      onClick={() => discard.mutate(s)}
+                    >
+                      <Iconify icon="solar:trash-bin-trash-bold" />
+                    </IconButton>
+                  </Tooltip>
+                  <Button
+                    variant="contained"
+                    loading={resume.isPending && resume.variables?.id === s.id}
+                    onClick={() => resume.mutate(s)}
+                  >
+                    Resume
+                  </Button>
+                </Stack>
+              }
+            >
+              <ListItemText
+                primary={`${s.client_name ?? 'Walk-in'} · ${format(s.total, base?.code)}`}
+                secondary={[
+                  `${Number(s.item_count)} item(s)`,
+                  s.staff_name,
+                  fFromNow(s.held_at),
+                  s.note,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                sx={{ pr: 18 }}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

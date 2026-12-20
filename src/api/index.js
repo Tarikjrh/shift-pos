@@ -1,3 +1,5 @@
+export * from './pos';
+
 export * from './audit';
 
 export * from './roles';

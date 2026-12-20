@@ -3,6 +3,7 @@ import { Navigate } from 'react-router';
 
 import { CONFIG } from 'src/global-config';
 
+import { posRoutes } from './pos';
 import { authRoutes } from './auth';
 import { tillRoutes } from './till';
 import { errorRoutes } from './error';
@@ -22,8 +23,9 @@ export const routesSection = [
   // First-run setup
   ...setupRoutes,
 
-  // Till sign-in (PIN)
+  // Till sign-in (PIN) and the sale screen
   ...tillRoutes,
+  ...posRoutes,
 
   // Dashboard
   ...dashboardRoutes,
