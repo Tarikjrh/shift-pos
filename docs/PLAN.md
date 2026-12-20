@@ -391,7 +391,8 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] First-run setup: the first sign-up becomes Admin, names the business and first store (then turn off public sign-ups in Supabase Auth settings)
 - [x] Register devices as tills; till sign-in screen; PIN rules and lockouts; manager PIN approvals (database)
 - [x] Edge Functions written: `staff-login` (invite / PIN-only login), `pin-login`
-- [ ] Deploy the Edge Functions and test PIN sign-in end-to-end
+- [x] Deploy the Edge Functions and test PIN sign-in end-to-end (cashier session verified: role, permissions, location, UI and database enforcement)
+- [ ] Sign-in log (who signed in at which till, when): PIN sign-ins are only in Supabase's own auth logs today
 - [ ] "Set my PIN" for the signed-in user; manager-approval dialog (used by the POS in phase 5)
 - [x] `usePermissions()` / `can()`, `<PermissionGuard>`, nav filtered by permission
 - [x] Branding engine (`generatePalette`, brand colors from the DB before sign-in, cached)
