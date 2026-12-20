@@ -46,9 +46,9 @@ select is(private.normalize_phone('  '), null, 'blank');
 -- Fixtures (as the system)
 -- ---------------------------------------------------------------------------
 insert into public.client_tags (id, name, color) values
-  ('c7100000-0000-0000-0000-000000000001', 'zz VIP', 'warning'),
-  ('c7100000-0000-0000-0000-000000000002', 'zz Regular', 'info'),
-  ('c7100000-0000-0000-0000-000000000003', 'zz Old tag', 'default');
+  ('c7100000-0000-0000-0000-000000000001', 'zz70 VIP', 'warning'),
+  ('c7100000-0000-0000-0000-000000000002', 'zz70 Regular', 'info'),
+  ('c7100000-0000-0000-0000-000000000003', 'zz70 Old tag', 'default');
 update public.client_tags set deleted_at = now() where id = 'c7100000-0000-0000-0000-000000000003';
 
 set local role authenticated;
