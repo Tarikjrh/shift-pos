@@ -24,6 +24,7 @@ import { Searchbar } from '../components/searchbar';
 import { MenuButton } from '../components/menu-button';
 import { AccountDrawer } from '../components/account-drawer';
 import { SettingsButton } from '../components/settings-button';
+import { LockTillButton } from '../components/lock-till-button';
 import { LanguagePopover } from '../components/language-popover';
 import { navData as dashboardNavData } from '../nav-config-dashboard';
 import { dashboardLayoutVars, dashboardNavColorVars } from './css-vars';
@@ -108,6 +109,9 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
 
           {/** @slot Language popover */}
           <LanguagePopover data={allLangs} />
+
+          {/** @slot Lock till (only on registered tills) */}
+          <LockTillButton />
 
           {/** @slot Settings button */}
           <SettingsButton />

@@ -31,7 +31,8 @@
     "db:dev:test": "node scripts/dev-db.mjs test",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:dev:query": "node scripts/dev-db.mjs query"
+    "db:dev:query": "node scripts/dev-db.mjs query",
+    "db:dev:functions": "node scripts/dev-db.mjs functions"
   },
   "engines": {
     "node": ">=22.12.0"

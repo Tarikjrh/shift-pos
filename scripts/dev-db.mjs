@@ -3,6 +3,7 @@
 //   yarn db:dev:push     apply pending migrations
 //   yarn db:dev:test     run the pgTAP tests (each test file rolls back its changes)
 //   yarn db:dev:query "select ..."   run one SQL statement
+//   yarn db:dev:functions  deploy all Edge Functions (needs SUPABASE_ACCESS_TOKEN)
 //
 // Needs SUPABASE_DB_URL in .env or .env.local: the session pooler connection string from
 // the project's Connect dialog. It has no VITE_ prefix, so it never reaches the browser bundle.
@@ -16,6 +17,21 @@ const env = {
   ...readEnvFile(path.join(ROOT, '.env.local')),
   ...process.env,
 };
+
+if (process.argv[2] === 'functions') {
+  const ref = (env.VITE_SUPABASE_URL ?? '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1];
+  if (!ref) fail('VITE_SUPABASE_URL must be https://<project-ref>.supabase.co');
+  if (!env.SUPABASE_ACCESS_TOKEN) {
+    fail('SUPABASE_ACCESS_TOKEN is not set in .env (Supabase dashboard > Account > Access Tokens)');
+  }
+  process.exit(
+    supabaseCli(['functions', 'deploy', `--remote=${ref}`, '--yes'], {
+      env: { SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN },
+    })
+      ? 0
+      : 1
+  );
+}
 
 const dbUrl = env.SUPABASE_DB_URL;
 if (!dbUrl) fail('SUPABASE_DB_URL is not set in .env or .env.local (see .env.example)');

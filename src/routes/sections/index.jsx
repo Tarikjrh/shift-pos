@@ -4,6 +4,7 @@ import { Navigate } from 'react-router';
 import { CONFIG } from 'src/global-config';
 
 import { authRoutes } from './auth';
+import { tillRoutes } from './till';
 import { errorRoutes } from './error';
 import { setupRoutes } from './setup';
 import { dashboardRoutes } from './dashboard';
@@ -20,6 +21,9 @@ export const routesSection = [
 
   // First-run setup
   ...setupRoutes,
+
+  // Till sign-in (PIN)
+  ...tillRoutes,
 
   // Dashboard
   ...dashboardRoutes,

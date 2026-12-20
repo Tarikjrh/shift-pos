@@ -23,6 +23,12 @@ export const SETTINGS_TABS = [
     permission: ['roles.manage'],
   },
   {
+    label: 'Tills',
+    icon: 'solar:monitor-smartphone-bold-duotone',
+    href: paths.dashboard.settings.tills,
+    permission: ['registers.manage'],
+  },
+  {
     label: 'Locations',
     icon: 'solar:map-point-bold-duotone',
     href: paths.dashboard.settings.locations,

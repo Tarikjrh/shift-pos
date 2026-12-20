@@ -14,6 +14,10 @@ export * from './records';
 
 export * from './business';
 
+export * from './functions';
+
 export * from './locations';
 
 export * from './currencies';
+
+export * from './staff-access';

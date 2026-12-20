@@ -389,7 +389,10 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] `business`, `locations`, `staff`, `roles`, `permissions` + seed defaults (incl. Client role), with anti-escalation guards
 - [x] Custom access token hook (role, permissions, staff id, locations in JWT). **Must be enabled per project:** Authentication → Hooks → Customize Access Token → `public.custom_access_token_hook`
 - [x] First-run setup: the first sign-up becomes Admin, names the business and first store (then turn off public sign-ups in Supabase Auth settings)
-- [ ] Invite staff; register device; **PIN login Edge Function**; manager-PIN approval
+- [x] Register devices as tills; till sign-in screen; PIN rules and lockouts; manager PIN approvals (database)
+- [x] Edge Functions written: `staff-login` (invite / PIN-only login), `pin-login`
+- [ ] Deploy the Edge Functions and test PIN sign-in end-to-end
+- [ ] "Set my PIN" for the signed-in user; manager-approval dialog (used by the POS in phase 5)
 - [x] `usePermissions()` / `can()`, `<PermissionGuard>`, nav filtered by permission
 - [x] Branding engine (`generatePalette`, brand colors from the DB before sign-in, cached)
 - [x] Branding settings page (color presets/picker, live preview), logo upload (public `branding` bucket)
@@ -397,10 +400,11 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Currencies & exchange rates in the DB (USD base, LBP 5,000 rounding, rate history) + `src/money` helpers (unit-tested)
 - [x] Settings → Currencies page: set the rate (with % change warning), history, cash rounding, active currencies
 - [x] Settings area (permission-filtered tabs): business & rules, branding, currencies & rates, locations
-- [ ] Settings → Roles & permissions, Staff (with invites)
+- [x] Settings → Roles & permissions; Settings → Tills; Staff page (server-side list, add/edit, PINs, logins)
 
 ### Phase 2: Catalog
-- [ ] `useServerTable` + filter toolbar (the reusable list pattern)
+- [x] `useServerTable` (built in phase 1 for Staff)
+- [ ] Reusable filter toolbar / filter chips
 - [ ] Categories, brands, products & services, **options & variants**, barcodes, images, cost/sale price + currency, tax class
 - [ ] Per-location price override, service components
 - [ ] Record **History** tab (audit log viewer, reused everywhere)

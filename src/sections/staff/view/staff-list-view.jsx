@@ -25,6 +25,7 @@ import {
   fetchLocations,
   fetchStaffList,
   getErrorMessage,
+  createStaffLogin,
 } from 'src/api';
 
 import { Label } from 'src/components/label';
@@ -63,6 +64,18 @@ export function StaffListView() {
     () => Object.fromEntries((locations.data ?? []).map((l) => [l.id, l.name])),
     [locations.data]
   );
+
+  const createLogin = useMutation({
+    mutationFn: createStaffLogin,
+    onSuccess: (_d, { mode, staff }) => {
+      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.success(
+        mode === 'invite'
+          ? `Invite sent to ${staff.email}`
+          : `${staff.display_name} can now sign in at tills with their PIN`
+      );
+    },
+  });
 
   const remove = useMutation({
     mutationFn: (staff) => deleteStaff(staff.id),
@@ -175,6 +188,24 @@ export function StaffListView() {
               icon={<Iconify icon="solar:lock-password-bold" />}
               label={row.pin_set_at ? 'Change PIN' : 'Set PIN'}
               onClick={() => setPinFor(row)}
+            />
+          ),
+          can('staff.manage') && !row.user_id && row.email && (
+            <GridActionsCellItem
+              key="invite"
+              showInMenu
+              icon={<Iconify icon="solar:letter-bold" />}
+              label="Invite by email"
+              onClick={() => createLogin.mutate({ staffId: row.id, mode: 'invite', staff: row })}
+            />
+          ),
+          can('staff.manage') && !row.user_id && (
+            <GridActionsCellItem
+              key="pin-login"
+              showInMenu
+              icon={<Iconify icon="solar:monitor-smartphone-bold" />}
+              label="Allow PIN sign-in only"
+              onClick={() => createLogin.mutate({ staffId: row.id, mode: 'pin', staff: row })}
             />
           ),
           can('staff.delete') && row.id !== myStaffId && (

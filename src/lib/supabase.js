@@ -1,10 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 
-import { getTenantConfig, isTenantConfigured, getRequestContextHeaders } from 'src/tenant';
+import {
+  getTillDevice,
+  getTenantConfig,
+  isTenantConfigured,
+  setCurrentLocationId,
+  getRequestContextHeaders,
+} from 'src/tenant';
 
 // ----------------------------------------------------------------------
 
 const tenant = getTenantConfig();
+
+// On a till, changes are recorded against the till's location.
+setCurrentLocationId(getTillDevice()?.locationId ?? null);
 
 /**
  * Adds device/location headers to every request so the audit log knows where

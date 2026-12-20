@@ -12,6 +12,7 @@ export const paths = {
   page404: '/error/404',
   page500: '/error/500',
   setup: '/setup',
+  till: '/till',
   // AUTH
   auth: {
     signIn: `${ROOTS.AUTH}/sign-in`,
@@ -31,6 +32,7 @@ export const paths = {
       currencies: `${ROOTS.DASHBOARD}/settings/currencies`,
       locations: `${ROOTS.DASHBOARD}/settings/locations`,
       roles: `${ROOTS.DASHBOARD}/settings/roles`,
+      tills: `${ROOTS.DASHBOARD}/settings/tills`,
     },
   },
 };

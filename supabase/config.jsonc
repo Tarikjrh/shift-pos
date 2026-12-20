@@ -465,6 +465,13 @@
     // },
   },
 
+  // Edge Functions. pin-login is called by a till before anyone is signed in,
+  // so it can't require a user JWT; it checks the device token + PIN instead.
+  "functions": {
+    "pin-login": { "verify_jwt": false },
+    "staff-login": { "verify_jwt": true }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
