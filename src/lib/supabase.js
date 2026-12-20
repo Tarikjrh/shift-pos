@@ -1,15 +1,29 @@
 import { createClient } from '@supabase/supabase-js';
 
-import { CONFIG } from 'src/global-config';
+import { getTenantConfig, isTenantConfigured, getRequestContextHeaders } from 'src/tenant';
 
 // ----------------------------------------------------------------------
 
-const { url, key } = CONFIG.supabase;
+const tenant = getTenantConfig();
 
-if (!url || !key) {
-  console.warn(
-    '[supabase] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set (see .env.example).'
-  );
+/**
+ * Adds device/location headers to every request so the audit log knows where
+ * a change came from.
+ */
+function fetchWithRequestContext(input, init = {}) {
+  const headers = new Headers(init.headers);
+
+  Object.entries(getRequestContextHeaders()).forEach(([key, value]) => headers.set(key, value));
+
+  return fetch(input, { ...init, headers });
 }
 
-export const supabase = createClient(url || 'http://localhost:54321', key || 'missing-anon-key');
+/**
+ * The tenant's Supabase client. When the tenant isn't configured the app shows
+ * <TenantMissingView /> and never uses this, but the export must still exist.
+ */
+export const supabase = createClient(
+  isTenantConfigured() ? tenant.supabaseUrl : 'http://localhost:54321',
+  isTenantConfigured() ? tenant.supabaseAnonKey : 'tenant-not-configured',
+  { global: { fetch: fetchWithRequestContext } }
+);

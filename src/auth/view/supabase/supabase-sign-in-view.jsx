@@ -27,10 +27,7 @@ import { signInWithPassword } from '../../context/supabase';
 
 export const SignInSchema = z.object({
   email: schemaUtils.email(),
-  password: z
-    .string()
-    .min(1, { error: 'Password is required!' })
-    .min(6, { error: 'Password must be at least 6 characters!' }),
+  password: z.string().min(1, { error: 'Password is required!' }),
 });
 
 // ----------------------------------------------------------------------
@@ -90,7 +87,7 @@ export function SupabaseSignInView() {
         <Field.Text
           name="password"
           label="Password"
-          placeholder="6+ characters"
+          placeholder="Password"
           type={showPassword.value ? 'text' : 'password'}
           slotProps={{
             inputLabel: { shrink: true },

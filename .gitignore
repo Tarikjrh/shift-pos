@@ -16,3 +16,6 @@ dist-electron/
 .vscode/
 .idea/
 eslint-show-config.json
+
+# tenant ops (secrets + client list)
+scripts/tenants/tenants.json

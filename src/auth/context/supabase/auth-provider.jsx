@@ -2,6 +2,7 @@ import { useSetState } from 'minimal-shared/hooks';
 import { useMemo, useEffect, useCallback } from 'react';
 
 import { supabase } from 'src/lib/supabase';
+import { queryClient } from 'src/lib/query-client';
 
 import { AuthContext } from '../auth-context';
 
@@ -44,7 +45,11 @@ export function AuthProvider({ children }) {
 
     // Keep state in sync with token refresh and sign-in/out in other tabs.
     // Do not call other supabase methods inside this callback (it can deadlock).
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Never let one user's cached data show up for the next user on a shared till.
+      if (event === 'SIGNED_OUT') queryClient.clear();
+      applySession(session);
+    });
 
     return () => data?.subscription?.unsubscribe();
   }, [checkUserSession, applySession]);

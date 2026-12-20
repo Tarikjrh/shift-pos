@@ -1,0 +1,3 @@
+-- Local development seed data (runs after migrations on `yarn db:reset`).
+-- Never runs on tenant projects. Default roles/permissions/currencies that every
+-- tenant needs belong in migrations, not here.

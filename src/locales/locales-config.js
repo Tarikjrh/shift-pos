@@ -1,32 +1,20 @@
 import resourcesToBackend from 'i18next-resources-to-backend';
 
 // MUI Core Locales
-import {
-  frFR as frFRCore,
-  viVN as viVNCore,
-  zhCN as zhCNCore,
-  arSA as arSACore,
-} from '@mui/material/locale';
+import { frFR as frFRCore, arSA as arSACore } from '@mui/material/locale';
 // MUI Date Pickers Locales
-import {
-  enUS as enUSDate,
-  frFR as frFRDate,
-  viVN as viVNDate,
-  zhCN as zhCNDate,
-} from '@mui/x-date-pickers/locales';
+import { enUS as enUSDate, frFR as frFRDate } from '@mui/x-date-pickers/locales';
 // MUI Data Grid Locales
 import {
   enUS as enUSDataGrid,
   frFR as frFRDataGrid,
-  viVN as viVNDataGrid,
-  zhCN as zhCNDataGrid,
   arSD as arSDDataGrid,
 } from '@mui/x-data-grid/locales';
 
 // ----------------------------------------------------------------------
 
 // Supported languages
-export const supportedLngs = ['en', 'fr', 'vi', 'cn', 'ar'];
+export const supportedLngs = ['en', 'ar', 'fr'];
 
 // Fallback and default namespace
 export const fallbackLng = 'en';
@@ -50,7 +38,7 @@ export const allLangs = [
   {
     value: 'en',
     label: 'English',
-    countryCode: 'GB',
+    countryCode: 'US',
     adapterLocale: 'en',
     numberFormat: { code: 'en-US', currency: 'USD' },
     systemValue: {
@@ -59,40 +47,20 @@ export const allLangs = [
   },
   {
     value: 'fr',
-    label: 'French',
+    label: 'Français',
     countryCode: 'FR',
     adapterLocale: 'fr',
-    numberFormat: { code: 'fr-Fr', currency: 'EUR' },
+    numberFormat: { code: 'fr-FR', currency: 'USD' },
     systemValue: {
       components: { ...frFRCore.components, ...frFRDate.components, ...frFRDataGrid.components },
     },
   },
   {
-    value: 'vi',
-    label: 'Vietnamese',
-    countryCode: 'VN',
-    adapterLocale: 'vi',
-    numberFormat: { code: 'vi-VN', currency: 'VND' },
-    systemValue: {
-      components: { ...viVNCore.components, ...viVNDate.components, ...viVNDataGrid.components },
-    },
-  },
-  {
-    value: 'cn',
-    label: 'Chinese',
-    countryCode: 'CN',
-    adapterLocale: 'zh-cn',
-    numberFormat: { code: 'zh-CN', currency: 'CNY' },
-    systemValue: {
-      components: { ...zhCNCore.components, ...zhCNDate.components, ...zhCNDataGrid.components },
-    },
-  },
-  {
     value: 'ar',
-    label: 'Arabic',
-    countryCode: 'SA',
-    adapterLocale: 'ar-sa',
-    numberFormat: { code: 'ar-SA', currency: 'SAR' },
+    label: 'العربية',
+    countryCode: 'LB',
+    adapterLocale: 'ar-iq', // Levantine month names, Western digits
+    numberFormat: { code: 'ar-LB-u-nu-latn', currency: 'USD' },
     systemValue: {
       components: { ...arSACore.components, ...arSDDataGrid.components },
     },

@@ -1,18 +1,45 @@
 # Shift POS — Product & Build Plan
 
-> Living document. Update it as decisions are made. Items marked **❓** are open questions (see the end).
+> Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
 > Last updated: 2026-12-20
 
 ---
 
 ## 1. What we're building
 
-An all-in-one, multi-tenant point-of-sale system sold to many businesses ("tenants"). Each tenant gets their own branding, staff, locations, catalog, stock, clients, payroll and reports. It runs:
+**Shift POS** is an all-in-one point-of-sale system sold to many businesses. Each business (a "tenant") gets its own branding, staff, locations, catalog, stock, clients, payroll and reports. It runs:
 
 - **In the browser** (back office + POS), and
-- **As an Electron desktop app** (same UI) that adds silent receipt printing, cash-drawer kick, and serial-mode barcode scanners.
+- **As an Electron desktop app for Windows and macOS** (same UI). Electron adds silent receipt printing, cash-drawer kick and serial-mode barcode scanners.
 
-**Stack:** React 19 + Vite + MUI 7 (Minimals design system) · Supabase (Postgres, Auth, RLS, Edge Functions, Storage) · Electron.
+**Stack:** React 19 + Vite + MUI 7 (Minimals design system), **JavaScript** · Supabase (Postgres, Auth, RLS, Edge Functions, Storage) · Electron.
+
+**Main market:** Lebanon. Prices and payments in **USD and Lebanese pounds (LBP)**, often both on the same sale. Built to support other currencies too.
+
+### Decisions so far
+
+| # | Decision |
+|---|---|
+| Tenancy | **One Supabase project per tenant** (§4) |
+| "Client" | A **customer** who shops in the store. The Client role is their login (§5) |
+| Lists | **Server-side** pagination, sorting, search and filters on every data grid (§14) |
+| Auth | Email login for owners/managers + **PIN login** for staff on registered tills (§5) |
+| Variants | **Yes**: size/color/etc., each with its own stock, barcode and price (§7) |
+| Purchasing | **Yes in v1**: suppliers, purchase orders, receiving (§7) |
+| Offline | **Not for now**. The till needs internet. |
+| Desktop OS | **Windows and macOS** |
+| Currencies | Multi-currency, mainly **USD + LBP**, mixed payments, exchange rate history (§8) |
+| Language | Stay in **JavaScript** |
+| Exchange rate | **One rate**, set in **Settings** by permitted users; every change kept in history (§8) |
+| Prices | **Everything is priced in USD** (the base currency) |
+| LBP cash rounding | Configurable per business, default **5,000 LBP** |
+| Tax / VAT | **Optional**: off by default; when on, rates + inclusive/exclusive prices are configurable (§9) |
+| Languages | **English, Arabic (RTL), French**, for the UI and receipts |
+| Messaging | **Twilio** (SMS + WhatsApp), built **last**, after launch hardening (§13, Phase 11) |
+| Web hosting | **One Vercel project per tenant**, each with its own Supabase env vars (§4) |
+| Client portal | **Not for now**. The Client role is seeded but no portal is built (§16) |
+| Later, not v1 | Gift cards, store credit, loyalty, appointments, layaway/deposits, selling on credit, client portal (§16) |
+| Out of scope | Billing tenants for their subscriptions |
 
 ---
 
@@ -20,14 +47,15 @@ An all-in-one, multi-tenant point-of-sale system sold to many businesses ("tenan
 
 | Principle | What it means in practice |
 |---|---|
-| **Tenant isolation** | Every business table has `org_id`. Row-Level Security (RLS) enforces `org_id = current_org()` on every query. No exceptions. |
+| **Isolation by project** | Each tenant has its own Supabase project (own database, auth, storage). Tenants never share a database. RLS controls *who inside a tenant* sees what (roles, permissions, locations). |
 | **Nothing is deleted** | Every table has `deleted_at timestamptz` + `deleted_by uuid`. No `DELETE` policy exists; a trigger blocks hard deletes. "Delete" in the UI = soft delete. Default queries filter `deleted_at is null`. |
 | **Full audit trail** | One generic trigger writes every INSERT/UPDATE/soft-DELETE to `audit_log` (table, row id, action, old/new JSON, changed fields, actor, device, location, timestamp). A "History" tab on every record reads from it. |
-| **Money & stock change only through server functions** | Completing a sale, refunding, adjusting stock and running payroll are Postgres functions (RPC) running in one transaction. The client never writes `stock_levels`, totals or commissions directly. |
+| **Money & stock change only through server functions** | Completing a sale, refunding, adjusting stock, receiving purchases and running payroll are Postgres functions (RPC) that run in one transaction. The client never writes stock levels, totals or commissions directly. |
 | **Ledgers, not counters** | Stock = sum of `stock_movements`. Commissions = rows in `commission_entries`. Cached totals (stock level, client spend) are kept in sync by triggers but can always be rebuilt from the ledger. |
-| **Snapshots on documents** | A sale stores the price, name, tax, discount and commission rate *as they were at the time of sale*. Later catalog edits never change history. |
+| **Snapshots on documents** | A sale stores the price, name, tax, discount, commission rate **and exchange rate** as they were at the time of sale. Later edits to the catalog or rates never change history. |
+| **Money is currency-tagged** | Every money amount has a currency (`amount` + `currency`). The database never adds amounts in different currencies without an explicit rate. |
 | **Server-side lists** | Every list paginates, sorts, searches and filters on the server. Filter state lives in the URL (shareable, survives refresh). |
-| **Permissions, not role names** | Code checks `can('sales.refund')`, never `role === 'manager'`. Roles are just named bundles of permissions, editable per tenant. |
+| **Permissions, not role names** | Code checks `can('sales.refund')`, never `role === 'manager'`. Roles are named bundles of permissions, editable per tenant. |
 | **Same app, two shells** | Hardware features go through one `hardware` interface with a web adapter and an Electron adapter. Feature code never checks "am I in Electron?". |
 
 ---
@@ -37,17 +65,17 @@ An all-in-one, multi-tenant point-of-sale system sold to many businesses ("tenan
 ```
 ┌─────────────────────────── React app (src/) ───────────────────────────┐
 │  pages / sections (UI)  →  hooks (TanStack Query)  →  src/api/*        │
-│                                   │                                    │
-│  src/hardware/  ── web adapter (window.print, keyboard-wedge, WebSerial)│
-│                 └─ electron adapter (window.shiftpos bridge)           │
+│  src/tenant/   resolves which Supabase project to talk to              │
+│  src/hardware/ ── web adapter (window.print, keyboard-wedge, WebSerial)│
+│                └─ electron adapter (window.shiftpos bridge)            │
 └───────────────────────────────────┼────────────────────────────────────┘
                                     │ supabase-js (REST/RPC/Realtime)
 ┌───────────────────────────────────▼────────────────────────────────────┐
-│ Supabase                                                               │
+│ Supabase project, one per tenant (same schema everywhere)              │
 │  Postgres: tables + RLS + triggers (audit, soft delete, stock, stats)  │
-│            RPC functions: complete_sale, refund_sale, adjust_stock,…   │
-│  Auth: owner/manager email login + staff PIN sessions                  │
-│  Edge Functions: pin-login, send-messages, payroll-export, webhooks    │
+│            RPC: complete_sale, refund_sale, adjust_stock, receive_po…  │
+│  Auth: owner/manager email login + staff PIN sessions + client login   │
+│  Edge Functions: pin-login, send-messages, webhooks                    │
 │  Storage: logos, product images, receipts/payslips PDFs                │
 └────────────────────────────────────────────────────────────────────────┘
 ┌──────────── Electron (electron/) ────────────┐
@@ -57,246 +85,329 @@ An all-in-one, multi-tenant point-of-sale system sold to many businesses ("tenan
 └───────────────────────────────────────────────┘
 ```
 
-**About "server-side rendering":** I'm reading this as *server-side pagination/filtering/sorting* for lists. True SSR (Next.js) doesn't fit an Electron app well and isn't needed for a logged-in tool. **❓ Q3**
-
 ### Proposed `src/` layout (additions to the template)
 
 ```
 src/
   api/            # one file per domain: products.js, sales.js… (supabase calls only)
-  hooks/          # useServerTable, usePermission, useCurrentLocation, …
+  hooks/          # useServerTable, usePermission, useCurrentLocation, useRates…
+  tenant/         # tenant resolution + supabase client factory
+  money/          # currency formatting, rounding, conversion helpers
   hardware/       # printer, drawer, scanner — web + electron adapters
   pos/            # the POS terminal screen (cart, payment, park, receipts)
   sections/<domain>/   # back-office screens (template convention)
   pages/<domain>/      # route pages (template convention)
 supabase/
-  migrations/     # SQL, versioned (Supabase CLI)
+  migrations/     # SQL, versioned. The same migrations go to every tenant project
   functions/      # Edge Functions
-  seed.sql
+  seed.sql        # default roles, permissions, currencies
 electron/
   main.js, preload.js, printer.js, serial.js
+scripts/
+  tenants/        # provision a tenant, migrate all tenants, deploy functions to all
 ```
 
 ---
 
-## 4. Tenancy, users, roles & authentication
+## 4. Tenancy: one Supabase project per tenant
 
-### Tenancy
-- **Recommended:** one Supabase project, shared tables, `org_id` + RLS. Cheapest to run and one deploy updates everyone. **❓ Q1**
-- `orgs` (tenant) → `locations` (stores + warehouses) → `registers` (POS devices).
-- A platform "super admin" area (just for you) to create tenants, set their plan, and suspend them.
+**What this gives us:** full data isolation, per-tenant backups and restores, one tenant's load can't slow another, and a tenant can be moved or handed over on its own. No `org_id` column is needed on tables.
+
+**What it costs and how we handle it:**
+
+| Concern | Plan |
+|---|---|
+| Hosting cost | Each project has its own compute cost on Supabase's paid plans. Factor it into your pricing per tenant. |
+| Keeping schemas in sync | One `supabase/migrations` folder is the single source. `scripts/tenants/migrate-all` applies pending migrations to every tenant project in turn, stops on the first failure and reports which tenants are on which version. Supabase's own migration history table in each database shows which version a tenant is on. |
+| Edge Functions | `scripts/tenants/deploy-functions` deploys the same functions to every project. |
+| Which project does the app talk to? | **Web:** one **Vercel project per tenant**, all built from this repo, each with its own `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` env vars (and its own domain). The build also publishes `/tenant.json` (name + public URL + anon key). **Electron:** on first launch you type the tenant's web address; the app reads its `/tenant.json` and stores the config on the device. |
+| Creating a tenant | Create the Supabase project + Vercel project, add the tenant to `tenants.json`, then `scripts/tenants` pushes migrations, deploys functions and creates the first admin (see `scripts/tenants/README.md`). Full automation through the Supabase/Vercel APIs can come later. |
+| Secrets | Only the **public anon key** is shipped to browsers. Database passwords and service-role keys live only in your local `.env.tenants` (git-ignored) and in each project's Edge Function secrets. |
+| Platform admin | No in-app super-admin across tenants. Tenant management is done by the scripts above (and the Supabase dashboard). |
+
+Each tenant database has a single `business` row (name, logo, settings) instead of an `orgs` table.
+
+---
+
+## 5. Users, roles & authentication
 
 ### Roles & permissions
-- Default roles seeded per tenant: **Admin, Manager, Staff, Warehouse, Client**. A tenant admin can edit them or add their own.
+- Default roles seeded in every tenant: **Admin, Manager, Staff, Warehouse, Client**. A tenant admin can edit them or add their own.
 - `permissions` are fixed keys, grouped by module, e.g.
-  `pos.sell`, `pos.discount.apply`, `pos.discount.override_limit`, `pos.price.override`, `sales.view_all`, `sales.edit`, `sales.edit_after_close`, `sales.refund`, `sales.void`, `stock.adjust`, `stock.transfer`, `stock.count`, `products.manage`, `clients.manage`, `staff.manage`, `payroll.run`, `reports.view`, `reports.financial`, `settings.manage`, `audit.view`, `messaging.send`.
-- Staff can be limited to specific locations (`staff_locations`).
-- Permissions are put into the JWT through a Supabase **Custom Access Token Hook**, so RLS can check `has_permission('sales.refund')` cheaply. The UI uses the same keys (`can()` hook, nav `allowedRoles` → `requiredPermission`).
-- **❓ Q2:** what does the **Client** role mean? See questions.
+  `pos.sell`, `pos.discount.apply`, `pos.discount.override_limit`, `pos.price.override`, `sales.view_all`, `sales.edit`, `sales.edit_after_close`, `sales.refund`, `sales.void`, `rates.manage`, `stock.adjust`, `stock.transfer`, `stock.count`, `purchasing.manage`, `purchasing.receive`, `products.manage`, `clients.manage`, `staff.manage`, `payroll.run`, `reports.view`, `reports.financial`, `settings.manage`, `audit.view`, `messaging.send`.
+- Staff can be limited to specific locations (`staff_locations`). The Warehouse role typically gets stock, transfers, counts and receiving, but no POS.
+- Permissions go into the JWT through a Supabase **Custom Access Token Hook**, so RLS can check `has_permission('sales.refund')` cheaply. The UI uses the same keys (`can()` hook, nav items declare a `permission`).
 
-### Authentication (recommendation)
-Email login on its own is clunky at a till, so use two layers:
+### The Client role (customers)
+- A **client** is a customer who shops in the store. For now clients are records the staff create at the till; they **don't log in**.
+- The **Client role** is seeded (with no permissions) so a customer login can be added later without changing the role model. No portal is built for now (§16).
 
+### Staff authentication
 1. **Owners/managers (back office, web):** email + password (or magic link). Normal Supabase Auth.
 2. **The register device:** a manager signs in once on the till and "registers" it to a location. The device gets a long-lived device token.
 3. **Staff at the till:** tap your name → enter a **4–6 digit PIN** → you're in. Fast user switching between sales, auto-lock after X minutes idle.
-   - Implemented with an Edge Function `pin-login`. It checks the device token and the hashed PIN, rate-limits and locks out after failed tries, then issues a real Supabase session for that staff user. RLS and the audit log therefore always know *which* staff member did what.
-   - Staff without an email still get an auth user (internal synthetic login). They never see it.
-4. Optional later: badge or barcode card login (scan your staff card instead of typing a PIN).
-
-**❓ Q4** confirms this approach.
+   - Implemented with an Edge Function `pin-login`. It checks the device token and the hashed PIN, rate-limits and locks out after failed attempts, then issues a real Supabase session for that staff member. RLS and the audit log therefore always know *who* did what.
+   - Staff without an email still get an auth user (internal synthetic login they never see).
+4. **Manager approval at the till:** actions over a staff member's limit (big discount, refund, void) pop up "Manager PIN". The approver is recorded on the document.
+5. Later: staff badge/barcode login.
 
 ---
 
-## 5. Branding & theming (per tenant)
+## 6. Branding & theming (per tenant)
 
-The template already supports runtime palette changes (`src/theme/with-settings`). We extend it:
+The template already supports changing the palette at runtime (`src/theme/with-settings`). We extend it:
 
-- `org_settings.branding = { primary: '#hex', secondary: '#hex', logo_url, logo_dark_url, default_mode, font, radius }`.
+- `business.branding = { primary: '#hex', secondary: '#hex', logo_url, logo_dark_url, default_mode, font, radius }`.
 - A `generatePalette(hex)` helper builds the full MUI scale (lighter/light/main/dark/darker + contrastText) from **one** chosen color. The admin just picks a color.
-- Branding loads at sign-in, before the first paint (cached in localStorage to avoid a color flash).
-- A **Branding settings page** with a live preview, color pickers, the existing presets as quick picks, and logo upload. The receipt template uses the logo too.
-- Individual users keep personal display prefs only (light/dark, nav layout, font size), via the existing settings drawer, minus the color picker.
-- Sign-in page: shows the tenant's logo/colors when opened from that tenant's link or device.
+- Branding is publicly readable (anon), so the **sign-in page already shows the tenant's logo and colors**. Cached in localStorage to avoid a color flash.
+- **Branding settings page** with a live preview, color pickers, the existing presets as quick picks, and logo upload. The receipt template uses the logo too.
+- Individual users keep personal display preferences only (light/dark, nav layout, font size) through the existing settings drawer, without the color picker.
 
 ---
 
-## 6. Domain model (first cut)
+## 7. Domain model (first cut)
 
-Every table below also has: `id uuid`, `org_id`, `created_at/by`, `updated_at/by`, `deleted_at/by`.
+Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `deleted_at/by`. Money columns are `numeric(20,4)`, always paired with a currency code.
 
-**Org & people**
-- `orgs`, `org_settings` (branding, tax, receipt, POS rules, negative stock, edit rules…)
-- `locations` (type: `store` | `warehouse`, address, receipt header, tax overrides)
-- `registers` (device, location, printer config)
-- `staff` (linked `auth.users`, name, phone, PIN hash, role, pay type, base salary/hourly rate, default commission rate, hire date, status)
+**Business & people**
+- `business` (single row: name, branding, settings: tax, receipt, POS rules, negative stock, sale-edit rules, currencies…)
+- `locations` (type: `store` | `warehouse`, address, receipt header, overrides)
+- `registers` (device, location, printer/scanner config)
+- `staff` (linked `auth.users`, name, phone, PIN hash, role, pay currency, pay type, base salary/hourly rate, default commission rate, hire date, status)
 - `roles`, `role_permissions`, `staff_locations`
+
+**Currencies** (see §8)
+- `currencies` (code, name, symbol, decimals, cash rounding step, active)
+- `exchange_rates` (history: currency, rate against the base currency, effective_from, set_by, note)
 
 **Catalog**
 - `categories` (tree), `brands`
-- `products` (type: `product` | `service`; name, SKU, barcode(s), cost, **sale price**, tax class, track_stock, commission rule, image, active)
-- `product_barcodes` (several barcodes per product)
-- `product_location_prices` (optional price override per location)
-- `product_components` (a service or bundle that **consumes stock**, e.g. "Hair coloring" uses 1 × dye tube)
-- **❓ Q5:** variants (size/color) needed?
+- `products` (type: `product` | `service`; name, description, category, brand, tax class, track_stock, commission rule, images, active)
+- `product_options` + `product_option_values` (e.g. Size: S/M/L, Color: Black/White)
+- `product_variants`: **the sellable item**. SKU, barcode(s), option values, **cost**, **sale price** (base currency), weight, active. A product without options has exactly one default variant, so all code works with variants only.
+- `variant_barcodes` (several barcodes per variant)
+- `variant_location_prices` (optional price override per location)
+- `product_components` (a service or bundle that **consumes stock**, e.g. "Hair coloring" uses 1 × dye tube variant)
 
 **Inventory**
-- `stock_levels` (product × location → on_hand, reserved, reorder_point). Cache maintained by trigger.
-- `stock_movements` (ledger: sale, refund, adjustment, transfer_out/in, count_correction, receive, service_consumption; qty, unit cost, reference doc)
-- `stock_transfers` + items (draft → sent → received, between any two locations)
+- `stock_levels` (variant × location → on_hand, reserved, incoming, reorder_point, reorder_qty). Cache maintained by trigger.
+- `stock_movements` (ledger: sale, refund, adjustment, transfer_out/in, count_correction, purchase_receipt, purchase_return, service_consumption; qty, unit cost + currency, reference document)
+- `stock_transfers` + items (draft → sent → received, between any two locations, with discrepancy handling)
 - `stock_counts` + items (stocktake: full or partial, blind-count option, expected vs counted → posts corrections)
-- `suppliers`, `purchase_orders` + items, receiving. **❓ Q6**
+
+**Purchasing**
+- `suppliers` (contact, currency, payment terms, notes)
+- `supplier_variants` (supplier SKU, last cost, pack size)
+- `purchase_orders` + items (draft → ordered → partially received → received → closed/cancelled; currency + rate snapshot)
+- `purchase_receipts` + items (receive into a location, partial receipts, actual cost updates variant cost)
+- `purchase_returns` (send goods back to a supplier)
+- Reorder suggestions: variants under their reorder point, grouped by preferred supplier → draft PO.
 
 **Clients**
-- `clients` (name, phone, email, birthday, notes, marketing consent per channel, **tags**)
-- Cached stats on the client row (kept by triggers, filterable/sortable on the server): `total_spent`, `visit_count`, `avg_ticket`, `first_visit_at`, `last_visit_at`, `total_refunded`, `outstanding_balance`
+- `clients` (name, phone, email, birthday, preferred language, notes, marketing consent per channel, tags)
+- Cached stats on the client row (kept by triggers, filterable/sortable on the server; money in base currency): `total_spent`, `visit_count`, `avg_ticket`, `first_visit_at`, `last_visit_at`, `total_refunded`
 - `client_tags`, `client_notes`
 
 **Sales**
-- `sales` (number per location, location, register, cashier, client **or walk-in**, status: `held` | `completed` | `voided` | `refunded` | `partially_refunded`, subtotal, discount, tax, total, notes)
-- `sale_items` (snapshot of product name/price/tax, qty, line discount **% or amount**, assigned **staff member** for commission, commission snapshot)
+- `sales` (number per location, location, register, cashier, client **or walk-in**, status: `held` | `completed` | `voided` | `refunded` | `partially_refunded`, **sale currency**, **rate snapshot**, subtotal, discount, tax, total, total_in_base, notes)
+- `sale_items` (variant, snapshot of name/price/tax, qty, line discount **% or amount**, assigned **staff member** for commission, commission snapshot)
 - `sale_discounts` (cart-level discounts: % or fixed, reason, approved_by)
-- `payments` (split tender: cash, card, transfer, store credit, other; amount, reference, change given)
-- `refunds` + `refund_items` (linked to the original sale, restock yes/no, refund method, reason, approved_by)
+- `payments` (method: cash, card, transfer, other; **currency, amount, rate used, amount_in_base**, reference)
+- `sale_change` (change given back, per currency, see §8)
+- `refunds` + `refund_items` (linked to the original sale, restock yes/no, refund method + currency, reason, approved_by)
 - `sale_revisions` (when a closed sale is edited: before/after + compensating stock/commission movements)
-- `register_sessions` (open with float, cash in/out, close with counted cash, expected vs actual, Z-report)
+- `register_sessions` + `register_session_currencies` (open with a float **per currency**, cash in/out, close with counted cash per currency, expected vs actual, Z-report)
 
 **Staff & payroll**
 - `time_entries` (clock in/out at the POS with PIN, breaks, manager corrections are audited)
 - `commission_rules` (rate by staff, by product/category/service, or flat; % or fixed per item)
-- `commission_entries` (ledger: + on sale, − on refund)
-- `payroll_runs` (period, location(s), status: draft → approved → paid, locked after paid)
-- `payroll_lines` (per staff: base pay, hours × rate, overtime, commissions, bonuses, deductions, advances, net), payslip PDFs
+- `commission_entries` (ledger: + on sale, − on refund; in base currency)
+- `payroll_runs` (period, location(s), status: draft → approved → paid, locked once paid)
+- `payroll_lines` (per staff: base pay, hours × rate, overtime, commissions, bonuses, deductions, advances, net; amount per currency if paid in both), payslip PDFs
 
 **Messaging**
-- `message_templates`, `segments` (saved rules: tags + stats, e.g. "spent > 500 and no visit in 60 days")
+- `message_templates`, `segments` (saved rules: tags + stats, e.g. "spent > $500 and no visit in 60 days")
 - `campaigns` (segment, channel, template, schedule), `messages` (per recipient, status, provider id, cost), `opt_outs`
 
 **System**
-- `audit_log`, `numbering_sequences` (receipt/refund/transfer numbers per location), `devices`, `attachments`
+- `audit_log`, `numbering_sequences` (receipt/refund/transfer/PO numbers per location), `devices`, `attachments`
 
 ---
 
-## 7. Key business rules
+## 8. Multi-currency (USD + LBP and others)
 
-- **Discounts:** per line or whole cart, as **%** or **fixed amount**. Max discount % per role (beyond it needs manager PIN approval). Discount reasons optional or required (setting).
-- **Hold / park orders:** a sale saved with status `held`, which doesn't touch stock. Resume from any register at the same location. Optional auto-expiry.
-- **Negative stock:** setting `allow_negative_stock` (per org, overridable per location). When allowed: warn and continue. When not: block the sale line. Low-stock warning at the reorder point.
-- **Services:** never tracked themselves, but consume their `product_components` from the selling location when sold.
-- **Walk-in vs client:** sales default to walk-in. Attach a client by phone/name search or quick-create at the till. Client stats update only for attached sales.
-- **Commission:** each line can be assigned to a staff member (default = the cashier, or the "seller" picked for the whole sale). Rate resolves in order: product rule → category rule → staff default. Stored on the line at sale time. Refunds reverse it automatically.
+### Concepts
+- **Base currency:** the currency the business keeps its books in. Set once per tenant (USD for most Lebanese businesses). All reports, client stats, commissions and profit are calculated in it.
+- **Enabled currencies:** e.g. USD and LBP. Each has its own decimals and **cash rounding** (USD to 0.01; LBP to a step such as 1,000 or 5,000, configurable).
+- **Exchange rate:** how many units of a currency equal 1 base unit (e.g. `1 USD = 89,500 LBP`). Stored as **history** in `exchange_rates`. Each change records who set it, when, and an optional note.
+
+### Exchange rate management
+- **One rate per currency**, set in **Settings → Currencies** (permission `rates.manage`). The same page shows the full history and who changed it.
+- The current rate is visible in the POS header. Changing it takes effect immediately for new sales and shows a notice on open tills.
+- Optional daily reminder: "the LBP rate hasn't been updated today".
+
+### Prices
+- **Everything is priced in the base currency (USD).** Variants have no price-currency column.
+- At the till the cart is shown in USD and LBP. LBP amounts use the LBP cash-rounding step (configurable, default 5,000).
+
+### Paying in both currencies
+Example: total **$23.50** at 89,500 LBP/USD.
+1. The customer pays **$20 cash** → remaining $3.50 = **313,250 LBP** → rounded to **315,000 LBP** (5,000 step).
+2. The customer hands over **400,000 LBP** → change due **85,000 LBP** (or **$0.95**). The cashier chooses which currency to give the change in, or a mix.
+
+How it's stored:
+- Each `payments` row keeps its own currency, amount, the rate used, and the base equivalent.
+- `sale_change` records the change given per currency.
+- The rate is snapshotted on the sale, so the receipt and reports show exactly what happened, even after the rate changes.
+- Rounding differences go to a visible "rounding" amount on the sale, so the books always balance.
+- The receipt shows the total in both currencies, the rate used, and each tender and change by currency.
+
+### Cash drawer per currency
+- A register session opens with a float **per currency** and closes with a count **per currency**.
+- Expected cash per currency = float + cash payments in that currency − change given in that currency ± cash in/out.
+- The Z-report shows over/short per currency plus the base-currency total.
+
+### Elsewhere
+- **Refunds:** default to the original payment currencies at the **original sale rate**. With permission, refund in another currency at today's rate.
+- **Purchasing:** POs in the supplier's currency with a rate snapshot. Variant cost is kept in base currency for margin reports.
+- **Payroll:** each staff member has a pay currency (or a split). Payroll lines are stored per currency.
+- **Reports:** in base currency by default, with a breakdown by tender currency where it matters (cash, payments, Z-reports).
+
+---
+
+## 9. Key business rules
+
+- **Discounts:** per line or whole cart, as **%** or **fixed amount** (fixed amounts in the sale's display currency, stored with base equivalent). A maximum discount % per role; beyond it needs manager PIN approval. Discount reasons optional or required (setting).
+- **Hold / park orders:** a sale saved with status `held` that doesn't touch stock. Resume from any register at the same location. Optional auto-expiry.
+- **Negative stock:** setting `allow_negative_stock` (for the business, overridable per location). When allowed: warn and continue. When not allowed: block the line. Low-stock warning at the reorder point.
+- **Services:** not stocked themselves, but consume their `product_components` from the selling location when sold.
+- **Walk-in vs client:** sales default to walk-in. Attach a client at the till by phone/name search, or quick-create one. Client stats update only for attached sales.
+- **Commission:** each line can be assigned to a staff member (default = the cashier, or a "seller" picked for the whole sale). The rate resolves in order: product rule → category rule → staff default. Stored on the line at sale time. Refunds reverse it automatically.
 - **Editing sales:** controlled by settings + permissions:
   - `held` sales: freely editable.
-  - `completed` same day / open register session: `sales.edit`.
+  - `completed`, register session still open: `sales.edit`.
   - After the session closes: `sales.edit_after_close`, or disabled entirely by setting.
-  - Every edit makes a revision plus compensating stock/commission movements. Never silent.
-- **Refunds:** full or partial by line, restock toggle, refund to original method or store credit, reason, permission-gated with optional manager approval.
+  - Every edit creates a revision plus compensating stock/commission movements. Never silent.
+- **Refunds:** full or partial by line, restock toggle, refund method and currency, reason, permission-gated with optional manager approval.
 - **Void/cancel:** only before the register session closes. Reverses everything. Reason required.
-- **Numbering:** gapless per location (e.g. `DT-000123`), generated server-side.
+- **Numbering:** sequential per location (e.g. `DT-000123`), generated on the server.
+- **Tax (optional):** `tax_enabled` is off by default. When on: tax classes with rates (e.g. VAT 11%), a business-wide choice of **tax-inclusive or tax-exclusive** prices, per-product tax class, and tax shown on receipts and in reports.
+- **Languages:** the UI is available in English, Arabic (right-to-left) and French; each user picks theirs. Receipts print in the business's receipt language (or the client's preferred language).
 
 ---
 
-## 8. POS terminal (the till screen)
+## 10. POS terminal (the till screen)
 
 - Full-screen, touch-friendly, works with keyboard + scanner. Separate from the back-office layout.
-- Product grid (categories, favorites) + search + **scan to add**.
-- Cart: qty, line discount, assign staff, notes, price override (permission).
+- Header: location, register, cashier, **current exchange rate**, session status.
+- Product grid (categories, favorites) + search + **scan to add** (scanning a variant barcode adds that exact variant; picking a product with options opens a variant picker).
+- Cart: qty, line discount, assign staff, notes, price override (permission). Totals shown in **USD and LBP**.
 - Client picker / walk-in, with the client's quick stats shown.
-- Pay: split tender, cash change calculator, open drawer, print/email/WhatsApp receipt.
+- Pay: split tender **across methods and currencies**, change calculator per currency, open drawer, print/WhatsApp receipt.
 - Park/hold and resume orders, quick staff switch (PIN), lock screen.
-- Register session open/close with cash count and Z-report.
-- **❓ Q7:** does the till need to work **offline**?
+- Register session open/close with cash count per currency and Z-report.
+- Requires internet (no offline mode for now). Shows a clear "connection lost, sale not saved" state and retries safely without creating duplicate sales (idempotency key per sale).
 
 ---
 
-## 9. Electron app & hardware
+## 11. Electron app & hardware (Windows + macOS)
 
 | Capability | Electron | Browser fallback |
 |---|---|---|
 | Receipt printing | Silent print to a named printer (`webContents.print({silent, deviceName})`) or raw ESC/POS to thermal printers | Print dialog (`window.print`) with an 80 mm/58 mm receipt layout |
-| Cash drawer | ESC/POS "kick" pulse via the receipt printer (most drawers plug into the printer), or a serial/USB drawer | Not available (or kick via printer if the driver supports it) |
-| Barcode scanner | Serial mode via `serialport` (COM/USB-CDC) **and** keyboard-wedge mode | Keyboard-wedge mode (fast-keystroke detection); optional Web Serial API in Chrome/Edge |
-| Label printing | Later: barcode labels for products | Later |
-| Customer display | Later: second-window pole/customer screen | — |
+| Cash drawer | ESC/POS "kick" pulse through the receipt printer (most drawers plug into the printer), or a serial/USB drawer | Not available |
+| Barcode scanner | Serial mode via `serialport` (COM on Windows, `/dev/tty.*` on macOS, USB-CDC) **and** keyboard-wedge mode | Keyboard-wedge mode (fast-keystroke detection); optional Web Serial API in Chrome/Edge |
+| Label printing | Later: barcode labels for variants | Later |
+| Customer display | Later: second window facing the customer | — |
 
 - `src/hardware/index.js` exposes `printReceipt()`, `openDrawer()`, `onScan()`, `listPrinters()`. It picks the Electron adapter when `window.shiftpos` exists.
 - Electron loads the **bundled** app (not a remote URL), with `contextIsolation: true` and a minimal preload bridge.
-- Per-register hardware settings (which printer, paper width, scanner port/baud, drawer pin) are stored on the device and synced to `registers`.
-- Packaging: `electron-builder` (Windows first, then macOS), auto-update via `electron-updater`. **❓ Q8:** which OS and hardware do your clients use?
+- Tenant setup on first launch: enter the tenant code → stores Supabase URL + anon key → manager signs in → register the device.
+- Per-register hardware settings (printer, paper width, scanner port/baud, drawer pin) are stored on the device and synced to `registers`.
+- Packaging: `electron-builder` → Windows installer (NSIS) + macOS DMG (signed and notarized: needs an Apple Developer account). Auto-update via `electron-updater`. A Windows code-signing certificate is recommended so SmartScreen doesn't warn.
 
 ---
 
-## 10. Reports
+## 12. Reports
 
-All built as Postgres functions/views with date range, location, staff and category filters, and CSV/PDF export:
+All built as Postgres functions/views with date range, location, staff, category and currency filters, and CSV/PDF export. Amounts are in base currency unless the report is about tenders.
 
-- **Sales:** by day/week/month, by location, register, staff, product, category, payment method, hour of day; discounts given; voids; refunds
+- **Sales:** by day/week/month, location, register, staff, product/variant, category, payment method, hour of day; discounts given; voids; refunds
+- **Currency:** payments received per currency, change given per currency, rate history, rounding totals
 - **Profit:** revenue, cost (COGS), gross margin by product/category
 - **Inventory:** stock on hand & value per location, low stock, movement history, dead stock, transfer and count variance
+- **Purchasing:** open POs, received vs ordered, spend by supplier, supplier price history
 - **Clients:** top clients, new vs returning, lapsed clients, visit frequency
 - **Staff:** sales per staff, commissions, hours worked, payroll summary
-- **Cash:** register sessions, Z-reports, cash over/short
+- **Cash:** register sessions, Z-reports, cash over/short per currency
 - **Tax:** tax collected by rate/period
-- **Dashboard:** today's sales, live register status, low-stock alerts, top sellers
+- **Dashboard:** today's sales, live register status, current rate, low-stock alerts, top sellers
 
 ---
 
-## 11. Messaging (WhatsApp + SMS)
+## 13. Messaging (WhatsApp + SMS via Twilio)
 
 - Build a **segment** from tags + stats (spent, visits, last visit, birthday month, location) → preview the recipient count → pick a **template** → send now or schedule.
-- Also **automations** later: birthday message, "we miss you" after N days, receipt via WhatsApp.
-- Sending runs through an Edge Function + queue, with provider delivery webhooks updating status.
+- **Automations** later: birthday message, "we miss you" after N days, receipt by WhatsApp.
+- Sending runs through an Edge Function + a queue table; Twilio status callbacks update each message's delivery status. Twilio credentials are stored as Edge Function secrets in each tenant project.
 - Consent: per-client opt-in per channel, automatic opt-out handling ("STOP").
-- WhatsApp marketing messages must use **Meta-approved templates**. Free-form text only within 24 h of the client messaging you.
-- **❓ Q9:** provider and country.
+- WhatsApp marketing messages must use **approved templates** (submitted through Twilio to Meta). Free-form text is only allowed within 24 h of the client messaging the business.
+- Templates support English, Arabic and French, picked by the client's preferred language.
 
 ---
 
-## 12. Lists: the server-side pattern (built once, reused everywhere)
+## 14. Lists: the server-side data grid pattern (built once, reused everywhere)
+
+Applies to clients, products/variants, sales, stock, suppliers, POs, staff, audit log and every other list.
 
 - `useServerTable({ resource, columns, defaultSort })`: syncs page/pageSize/sort/search/filters with URL search params and builds the Supabase query (`.range()`, `.order()`, `.ilike()`/full-text, filters, `count: 'exact'`).
-- MUI DataGrid in `paginationMode/sortingMode/filterMode="server"`, or the template's custom table for simpler lists.
-- Postgres indexes per filterable column; `pg_trgm` for fuzzy name/phone search.
+- MUI DataGrid with `paginationMode`, `sortingMode` and `filterMode` set to `"server"`.
+- Complex lists (e.g. clients filtered by stats, stock across locations) read from Postgres views or RPCs, so filtering stays on the server.
+- Postgres indexes on every filterable/sortable column; `pg_trgm` for fuzzy name/phone/SKU search.
 - Reusable filter toolbar + "filters result" chips (the template has these components).
-- Export CSV of the *filtered* result (server-side).
+- Export CSV of the *filtered* result, generated on the server.
 
 ---
 
-## 13. Build phases
+## 15. Build phases
 
 Each phase ends with something usable and demoable. Check items off as we go.
 
-### Phase 0: Foundation ✅ (in progress)
+### Phase 0: Foundation
 - [x] Strip the template (demo apps, mock data, 4 unused auth providers, ~40 unused packages)
 - [x] Supabase-only auth wiring, clean routes (`/auth/*`, `/dashboard`, `/error/*`)
-- [ ] Decide TypeScript vs JavaScript **❓ Q10**
-- [ ] Supabase CLI local dev (`supabase/` folder, migrations, seed), `.env.local`
-- [ ] Add TanStack Query + `src/api` layer + error/toast conventions
-- [ ] Base migration: `orgs`, soft-delete + audit triggers, `current_org()` / `has_permission()` helpers, RLS template
+- [x] Decide language: JavaScript
+- [x] Languages: English, Arabic (Lebanese month names, Western digits, RTL), French
+- [x] Supabase CLI local dev (`supabase/` folder, migrations, seed, `yarn db:*` scripts)
+- [x] Tenant config (`src/tenant`): env vars per Vercel project for web, `/tenant.json` emitted at build, device-stored override for Electron, "not connected" screen
+- [x] Tenant scripts: `tenants:status`, `tenants:migrate`, `tenants:deploy-functions` + new-tenant checklist (`scripts/tenants/README.md`)
+- [x] TanStack Query + `src/api` layer (`unwrap`, `ApiError`, soft delete/restore, record history) + error/toast conventions; cache cleared on sign-out
+- [x] Base migration: soft-delete + audit triggers, block-delete trigger, `has_permission()` helper, RLS conventions (`supabase/README.md`)
+- [ ] Database tests for the foundation (pgTAP)
 
-### Phase 1: Tenancy, auth, roles, branding
-- [ ] `orgs`, `org_settings`, `locations`, `staff`, `roles`, `permissions` + seed defaults
-- [ ] Custom access token hook (org, role, permissions, locations in JWT)
-- [ ] Owner/manager email sign-in; invite staff; register device; **PIN login Edge Function**
+### Phase 1: Business setup, auth, roles, branding, currencies
+- [ ] `business`, `locations`, `staff`, `roles`, `permissions` + seed defaults (incl. Client role)
+- [ ] Custom access token hook (role, permissions, locations, client id in JWT)
+- [ ] Owner/manager email sign-in; invite staff; register device; **PIN login Edge Function**; manager-PIN approval
 - [ ] `can()` hook, `<PermissionGuard>`, nav filtered by permission
-- [ ] Branding engine (`generatePalette`), branding settings page, logo upload
-- [ ] Settings area skeleton (general, locations, roles & permissions, POS rules)
-- [ ] Platform super-admin: create tenant + first admin
+- [ ] Branding engine (`generatePalette`), branding settings page, logo upload, branded sign-in page
+- [ ] **Currencies & exchange rates:** currencies setup, base currency, rounding rules, rates page with history, `src/money` helpers
+- [ ] Settings area skeleton (general, locations, roles & permissions, currencies, POS rules)
 
 ### Phase 2: Catalog
 - [ ] `useServerTable` + filter toolbar (the reusable list pattern)
-- [ ] Categories, products & services CRUD, barcodes, images, cost/sale price, tax class
+- [ ] Categories, brands, products & services, **options & variants**, barcodes, images, cost/sale price + currency, tax class
 - [ ] Per-location price override, service components
-- [ ] Record **History** tab (audit log viewer component, reused everywhere)
-- [ ] CSV import/export of products
+- [ ] Record **History** tab (audit log viewer, reused everywhere)
+- [ ] CSV import/export of products and variants
 
-### Phase 3: Inventory & locations
-- [ ] Stock levels per location, movement ledger, manual adjustments with reasons
+### Phase 3: Inventory, locations & purchasing
+- [ ] Stock levels per variant × location, movement ledger, manual adjustments with reasons
 - [ ] Transfers store ⇄ warehouse ⇄ store
 - [ ] Stock counts (stocktake) with variance posting
 - [ ] Negative-stock setting + warnings, low-stock alerts
 - [ ] Location switcher in the header (reuse `workspaces-popover`)
-- [ ] (if Q6 = yes) Suppliers, purchase orders, receiving
+- [ ] Suppliers, purchase orders (multi-currency), receiving (partial), purchase returns, reorder suggestions
 
 ### Phase 4: Clients
 - [ ] Clients CRUD, tags, notes, consent flags
@@ -304,49 +415,67 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [ ] Client profile: purchase history, stats, history tab
 
 ### Phase 5: POS terminal
-- [ ] Register sessions (open/close, cash in/out, Z-report)
-- [ ] Till UI: grid/search/scan, cart, line & cart discounts (%/$), staff assignment, client/walk-in
-- [ ] `complete_sale` RPC (stock, commission, client stats, numbering, audit, all in one transaction)
-- [ ] Split payments, change, hold/park & resume
+- [ ] Register sessions (open/close, float and count **per currency**, cash in/out, Z-report)
+- [ ] Till UI: grid/search/scan, variant picker, cart, line & cart discounts (%/$), staff assignment, client/walk-in, USD/LBP totals
+- [ ] `complete_sale` RPC (stock, commission, client stats, numbering, rate snapshot, audit, all in one transaction, idempotent)
+- [ ] **Mixed-currency payments** and change per currency, rounding, hold/park & resume
 - [ ] Receipt template (browser print first), quick PIN switch, idle lock
 - [ ] `src/hardware` interface with the web adapter (keyboard-wedge scanner, print dialog)
 
-### Phase 6: Electron
-- [ ] Electron shell + preload bridge, dev & build scripts
+### Phase 6: Electron (Windows + macOS)
+- [ ] Electron shell + preload bridge, dev & build scripts, tenant setup screen
 - [ ] Silent printing / ESC-POS receipts, drawer kick, serial barcode scanner
-- [ ] Per-register hardware settings, test page
-- [ ] Installer + auto-update
+- [ ] Per-register hardware settings, hardware test page
+- [ ] Installers (NSIS + DMG), signing/notarization, auto-update
 
 ### Phase 7: Sales management
-- [ ] Sales list (server-side) + sale detail
-- [ ] Refunds (full/partial, restock, method), voids
+- [ ] Sales list (server-side) + sale detail (payments and change per currency)
+- [ ] Refunds (full/partial, restock, method + currency), voids
 - [ ] Rule-based sale editing with revisions
-- [ ] Reprint/email/WhatsApp receipt
+- [ ] Reprint / WhatsApp receipt
 
 ### Phase 8: Staff, time & payroll
-- [ ] Staff profiles, pay setup, commission rules
+- [ ] Staff profiles, pay setup (pay currency), commission rules
 - [ ] Time clock at the POS, timesheets, manager corrections
 - [ ] Commission ledger & statements
 - [ ] Payroll runs (draft → approve → paid), payslip PDFs, export
 
 ### Phase 9: Reports & dashboard
-- [ ] Report functions + report pages (section 10), CSV/PDF export
+- [ ] Report functions + report pages (§12), CSV/PDF export
 - [ ] Real dashboard widgets (reuse template chart/widget patterns from git history)
 
-### Phase 10: Messaging
-- [ ] Provider integration (Edge Function + webhooks), templates, consent/opt-out
+### Phase 10: Hardening & launch
+- [ ] RLS & permission test suite (each role sees only what it should)
+- [ ] Multi-tenant ops: migrate-all dry run, version report, rollback plan
+- [ ] Performance: indexes, report query plans, large seed data
+- [ ] Backups/PITR per project, error monitoring, logging
+- [ ] Onboarding wizard for new tenants, docs, demo tenant
+
+### Phase 11: Messaging (last)
+- [ ] Twilio integration (SMS + WhatsApp via Edge Function + status callbacks), templates, consent/opt-out
 - [ ] Segments builder, campaigns, scheduling, delivery log
 - [ ] Automations (birthday, win-back, receipt by WhatsApp)
 
-### Phase 11: Hardening & launch
-- [ ] RLS test suite (tenant A can never see tenant B), permission tests
-- [ ] Performance: indexes, report query plans, large-tenant seed
-- [ ] Backups/PITR, error monitoring, logging
-- [ ] Onboarding wizard for new tenants, docs, demo tenant
+---
+
+## 16. Later (not v1), but designed for now
+
+These are not built in v1, but the v1 schema leaves room for them so they slot in without rework:
+
+| Feature | What v1 does to prepare |
+|---|---|
+| **Gift cards** | `payments.method` is an extensible list; numbering sequences exist; gift cards become a document with a balance ledger + a payment method. |
+| **Store credit** | Refunds already record a "refund method"; store credit becomes a method that writes to a `client_balance_entries` ledger. |
+| **Loyalty points** | Client stats triggers already run on sale/refund; points become another ledger fed by the same triggers. |
+| **Appointments / booking** | Services already exist as products with staff assignment and commission; appointments become a calendar referencing service + staff + client, converted to a sale at checkout. |
+| **Layaway / deposits** | The `held` sale status + multiple partial `payments` rows already support it; add a `layaway` status and payment schedule. |
+| **Selling on credit (client debt)** | Payments are separate from sales, so a sale can be completed with an unpaid balance that goes to the client balance ledger. |
+| **Client portal** | The Client role is seeded; adding a login means linking `clients` to `auth.users` and adding "own rows only" RLS policies. |
+| **Offline till** | Sale completion is a single idempotent RPC with client-generated IDs, which is what an offline queue needs later. |
 
 ---
 
-## 14. Template notes
+## 17. Template notes
 
 - The original Minimals template is preserved in git commit `f3c4954`. To reuse a removed screen as a design reference:
   `git show f3c4954:src/sections/user/view/user-list-view.jsx`
@@ -356,18 +485,6 @@ Each phase ends with something usable and demoable. Check items off as we go.
 
 ---
 
-## 15. Open questions ❓
+## 18. Open questions ❓
 
-1. **Tenancy model:** one shared Supabase project for all tenants (recommended), or a separate project per client? Do any clients need their data hosted separately?
-2. **"Client" role:** is this the *end customer* logging in (a portal to see their purchases/points), the *business owner who buys the software*, or something else?
-3. **"Server-side rendering":** OK to read this as server-side pagination/filtering/sorting on all lists (keeping the Vite SPA)?
-4. **Auth:** OK with email login for owners/managers + PIN login on registered tills for staff?
-5. **Variants:** do products need variants (size/color/etc.), each with its own stock and barcode?
-6. **Purchasing:** do you want suppliers, purchase orders and receiving stock in v1?
-7. **Offline:** must the till keep selling when the internet drops? (Big scope item: affects architecture, mainly in Electron.)
-8. **Hardware/OS:** Windows, macOS, or both? Which receipt printers (thermal ESC/POS 80 mm?), drawers, scanners?
-9. **Market:** which country/countries, currency(ies) and languages (Arabic/RTL?), tax setup (VAT inclusive or exclusive prices, multiple rates?), any fiscal/e-invoicing rules? And which messaging provider (Twilio, Meta WhatsApp Cloud API, a local SMS gateway)?
-10. **Language:** stay with JavaScript (matches the template) or move to TypeScript (safer for money/stock logic, generated Supabase types)?
-11. **Also needed in v1?** Gift cards, store credit, loyalty points, appointments/booking (for service businesses), layaway/deposits, client debts (sell on credit), customer-facing display.
-12. **Billing your tenants:** should the app handle tenant subscriptions/plans, or do you invoice them outside the app?
-13. **Product name:** is "Shift POS" the name to use in the UI?
+None right now. New questions go here as they come up.
