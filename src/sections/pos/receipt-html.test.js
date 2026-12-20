@@ -53,10 +53,10 @@ describe('buildReceiptHtml', () => {
     expect(html).not.toContain('<Rita>');
   });
 
-  it('shows the total in every currency at the sale rate', () => {
+  it('shows the total in every currency at the sale rate, cash-rounded', () => {
     expect(html).toContain('$23.50');
-    expect(html).toContain('LBP');
-    expect(html).toMatch(/2,103,250/);
+    expect(html).toMatch(/2,105,000/);
+    expect(html).not.toMatch(/2,103,250/);
   });
 
   it('lists tenders, change and the rate', () => {

@@ -71,7 +71,7 @@ export async function printSessionReport(report, currencies) {
 /** Shown while the till is closed: count the float into the drawer and open. */
 export function OpenTillCard({ canOpen }) {
   const queryClient = useQueryClient();
-  const { currencies } = useCurrencies();
+  const { currencies, isPending: loadingCurrencies } = useCurrencies();
   const [floats, setFloats] = useState({});
   const [note, setNote] = useState('');
 
@@ -122,7 +122,7 @@ export function OpenTillCard({ canOpen }) {
         <Button
           size="large"
           variant="contained"
-          disabled={!canOpen}
+          disabled={!canOpen || loadingCurrencies}
           loading={open.isPending}
           onClick={() => open.mutate()}
           startIcon={<Iconify icon="solar:wad-of-money-bold" />}

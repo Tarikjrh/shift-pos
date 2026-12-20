@@ -1,4 +1,4 @@
-import { formatMoney } from 'src/money';
+import { formatMoney, roundToStep } from 'src/money';
 
 // ----------------------------------------------------------------------
 
@@ -139,12 +139,17 @@ export function buildReceiptHtml(receipt, { logoUrl = null, width = 80 } = {}) {
     row('TOTAL', m(sale.total), 'big'),
   ].join('');
 
-  // the total in the other currencies, at the sale's rates
+  // the total in the other currencies at the sale's rates, rounded to their cash step
+  // (what the till asked for)
   const others = Object.entries(sale.rates ?? {})
     .filter(([code]) => code !== base)
-    .map(([code, rate]) =>
-      row(`&nbsp;&nbsp;in ${escapeHtml(code)}`, m(Number(sale.total) * Number(rate), code))
-    )
+    .map(([code, rate]) => {
+      const amount = roundToStep(
+        Number(sale.total) * Number(rate),
+        currencyOf(code, currencies).cashRounding
+      );
+      return row(`&nbsp;&nbsp;in ${escapeHtml(code)}`, m(amount, code));
+    })
     .join('');
 
   const payments = (receipt.payments ?? [])

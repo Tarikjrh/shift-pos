@@ -153,7 +153,22 @@ describe('settle (PLAN.md §8: $23.50 at 89,500)', () => {
     });
     expect(s.overBase).toBeCloseTo(0.969274, 5);
     expect(changeIn(s.overBase, LBP)).toBe(85000);
-    expect(changeIn(s.overBase, USD)).toBe(0.96);
+    expect(changeIn(s.overBase, USD)).toBe(0.97);
+  });
+
+  it('change is rounded to the nearest step (84,000 -> 85,000)', () => {
+    expect(changeIn(84000 / 89500, LBP)).toBe(85000);
+    const s = settle({
+      totalBase: 18,
+      payments: [
+        { method: 'cash', currency: 'USD', amount: 10 },
+        { method: 'cash', currency: 'LBP', amount: 800000 },
+      ],
+      change: [{ currency: 'LBP', amount: 85000 }],
+      byCode,
+    });
+    expect(s.isSettled).toBe(true);
+    expect(s.rounding).toBe(-0.0112);
   });
 
   it('no change from a card', () => {

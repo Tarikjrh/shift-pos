@@ -67,13 +67,13 @@ export function dueIn(amountBase, currency) {
 }
 
 /**
- * Change to hand back for `overBase` in one currency, rounded down to its cash step so
- * the shop never gives more than owed. What's left is under one cash step, which is within
+ * Change to hand back for `overBase` in one currency, rounded to the nearest cash step
+ * (PLAN.md §8: $0.97 back is 85,000 LBP). The gap, under half a step either way, is within
  * the server's tolerance and recorded as the sale's rounding.
  */
 export function changeIn(overBase, currency) {
   if (!currency?.rate || overBase <= 0) return 0;
-  return cashAmount(overBase, currency, 'down');
+  return cashAmount(overBase, currency, 'nearest');
 }
 
 /** The exact amount in `currency` (card, transfer…) for `amountBase`, rounded up to its decimals. */
