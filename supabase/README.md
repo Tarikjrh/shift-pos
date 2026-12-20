@@ -77,6 +77,13 @@ What the foundation gives you:
 JWT claims they read (added by the access token hook in phase 1): `app_role`,
 `app_permissions` (text array, `*` = all), `staff_id`, `location_ids` (text array, `*` = all).
 
+## Gotcha: UPDATE/DELETE always need WHERE
+
+Supabase loads the `safeupdate` extension for API requests, so an `UPDATE` or `DELETE`
+without `WHERE` fails with "UPDATE requires a WHERE clause", even inside functions, while
+working fine in migrations and tests. Always add a `WHERE` (on single-row tables:
+`where singleton`). `tests/database/01_api_safety.test.sql` scans every function for this.
+
 ## Money & stock
 
 Never let clients write money or stock tables directly. Expose a `SECURITY DEFINER` function
