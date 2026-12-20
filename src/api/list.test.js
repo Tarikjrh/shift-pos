@@ -26,3 +26,26 @@ describe('searchFilter', () => {
     expect(quoteFilterValue('a\\b')).toBe('"a\\\\b"');
   });
 });
+
+describe('historyFilter', () => {
+  const id = '11111111-1111-1111-1111-111111111111';
+  const v1 = '22222222-2222-2222-2222-222222222222';
+
+  it('covers the record and its related rows', async () => {
+    const { historyFilter } = await import('./audit');
+    expect(
+      historyFilter({
+        table: 'products',
+        id,
+        related: [{ table: 'variant_barcodes', column: 'variant_id', values: [v1, 'not-a-uuid'] }],
+      })
+    ).toBe(
+      `and(table_name.eq.products,record_id.eq.${id}),and(table_name.eq.variant_barcodes,new_data->>variant_id.in.("${v1}"))`
+    );
+  });
+
+  it('refuses anything that is not a table name and uuid', async () => {
+    const { historyFilter } = await import('./audit');
+    expect(() => historyFilter({ table: 'x,y', id })).toThrow();
+  });
+});
