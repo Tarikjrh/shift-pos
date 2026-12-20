@@ -1,7 +1,23 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-20
+> Last updated: 2026-12-20 · **Status: Phase 0 and Phase 1 done; Phase 2 (catalog) next.**
+
+## Status: what's built so far
+
+| Area | State |
+|---|---|
+| **Foundation** | Soft delete everywhere, hard deletes blocked, append-only audit log, permission helpers, RLS conventions, first-run setup |
+| **Tenancy & ops** | One Supabase project per tenant; per-tenant Vercel env; `/tenant.json`; scripts to migrate / check / deploy functions to every tenant |
+| **Roles & permissions** | 50+ permission keys, 5 system roles + custom roles, editable in Settings; anti-escalation rules enforced in the database |
+| **Staff** | Server-side staff list, add/edit, roles & locations, PINs, email invites or PIN-only logins, sign-in log |
+| **Tills** | Register a device to a store, "Who's working?" screen with PIN sign-in, lock/switch user, lockouts, manager PIN approvals |
+| **Settings** | Business & rules, branding (color + logo), currencies & LBP rate history, roles, tills, locations |
+| **Money** | USD base, LBP with 5,000 cash rounding, mixed-currency balance/change helpers (unit-tested) |
+| **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
+| **Tests** | 151 database tests (pgTAP, on the dev project), 31 unit tests (Vitest) |
+
+**Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
 ---
 
@@ -74,8 +90,8 @@
 │ Supabase project, one per tenant (same schema everywhere)              │
 │  Postgres: tables + RLS + triggers (audit, soft delete, stock, stats)  │
 │            RPC: complete_sale, refund_sale, adjust_stock, receive_po…  │
-│  Auth: owner/manager email login + staff PIN sessions + client login   │
-│  Edge Functions: pin-login, send-messages, webhooks                    │
+│  Auth: owner/manager email login + staff PIN sessions at tills         │
+│  Edge Functions: pin-login, staff-login (later: messaging, webhooks)   │
 │  Storage: logos, product images, receipts/payslips PDFs                │
 └────────────────────────────────────────────────────────────────────────┘
 ┌──────────── Electron (electron/) ────────────┐
@@ -85,26 +101,30 @@
 └───────────────────────────────────────────────┘
 ```
 
-### Proposed `src/` layout (additions to the template)
+### Code layout (as built; additions to the template)
 
 ```
 src/
-  api/            # one file per domain: products.js, sales.js… (supabase calls only)
-  hooks/          # useServerTable, usePermission, useCurrentLocation, useRates…
-  tenant/         # tenant resolution + supabase client factory
-  money/          # currency formatting, rounding, conversion helpers
-  hardware/       # printer, drawer, scanner — web + electron adapters
-  pos/            # the POS terminal screen (cart, payment, park, receipts)
-  sections/<domain>/   # back-office screens (template convention)
-  pages/<domain>/      # route pages (template convention)
+  api/            # data access, one file per domain (business, staff, roles, currencies,
+                  #   locations, staff-access, sign-ins, setup…) + client/errors/list helpers
+  hooks/          # useServerTable (server-side lists, state in the URL)
+  tenant/         # which Supabase project (env / device), till device token, request headers
+  money/          # currency rounding, conversion, mixed-payment balance, formatting
+  auth/           # Supabase session, permissions from JWT claims, guards (Auth/Setup/Permission)
+  theme/branding/ # one brand color -> palette, business branding loaded before sign-in
+  components/pin-pad/   # shared touch + keyboard PIN keypad
+  sections/       # screens: settings, staff, till (lock screen, manager approval), setup
+  pages/, routes/ # route pages and route config (template convention)
+  hardware/, pos/ # (phase 5/6) printer/drawer/scanner adapters, the till sale screen
 supabase/
-  migrations/     # SQL, versioned. The same migrations go to every tenant project
-  functions/      # Edge Functions
-  seed.sql        # default roles, permissions, currencies
-electron/
-  main.js, preload.js, printer.js, serial.js
+  migrations/     # versioned SQL; the same migrations go to every tenant project
+  functions/      # Edge Functions: pin-login, staff-login (+ _shared helpers)
+  tests/database/ # pgTAP tests (run on the dev project)
+  seed.sql        # local-only sample data (defaults every tenant needs live in migrations)
 scripts/
-  tenants/        # provision a tenant, migrate all tenants, deploy functions to all
+  dev-db.mjs      # dev project: status, push, test, query, deploy functions
+  tenants/        # all tenants: status, migrate, deploy functions + new-tenant checklist
+electron/         # (phase 6) main, preload, printer, serial
 ```
 
 ---
@@ -135,21 +155,27 @@ Each tenant database has a single `business` row (name, logo, settings) instead 
 - Default roles seeded in every tenant: **Admin, Manager, Staff, Warehouse, Client**. A tenant admin can edit them or add their own.
 - `permissions` are fixed keys, grouped by module, e.g.
   `pos.sell`, `pos.discount.apply`, `pos.discount.override_limit`, `pos.price.override`, `sales.view_all`, `sales.edit`, `sales.edit_after_close`, `sales.refund`, `sales.void`, `rates.manage`, `stock.adjust`, `stock.transfer`, `stock.count`, `purchasing.manage`, `purchasing.receive`, `products.manage`, `clients.manage`, `staff.manage`, `payroll.run`, `reports.view`, `reports.financial`, `settings.manage`, `audit.view`, `messaging.send`.
-- Staff can be limited to specific locations (`staff_locations`). The Warehouse role typically gets stock, transfers, counts and receiving, but no POS.
+- Staff can be limited to specific locations (`staff.location_ids`, or "all locations" which only admins can grant). The Warehouse role gets stock, transfers, counts and receiving, but no POS.
 - Permissions go into the JWT through a Supabase **Custom Access Token Hook**, so RLS can check `has_permission('sales.refund')` cheaply. The UI uses the same keys (`can()` hook, nav items declare a `permission`).
 
 ### The Client role (customers)
 - A **client** is a customer who shops in the store. For now clients are records the staff create at the till; they **don't log in**.
 - The **Client role** is seeded (with no permissions) so a customer login can be added later without changing the role model. No portal is built for now (§16).
 
-### Staff authentication
-1. **Owners/managers (back office, web):** email + password (or magic link). Normal Supabase Auth.
-2. **The register device:** a manager signs in once on the till and "registers" it to a location. The device gets a long-lived device token.
-3. **Staff at the till:** tap your name → enter a **4–6 digit PIN** → you're in. Fast user switching between sales, auto-lock after X minutes idle.
-   - Implemented with an Edge Function `pin-login`. It checks the device token and the hashed PIN, rate-limits and locks out after failed attempts, then issues a real Supabase session for that staff member. RLS and the audit log therefore always know *who* did what.
-   - Staff without an email still get an auth user (internal synthetic login they never see).
-4. **Manager approval at the till:** actions over a staff member's limit (big discount, refund, void) pop up "Manager PIN". The approver is recorded on the document.
-5. Later: staff badge/barcode login.
+### Staff authentication (as built)
+1. **First run:** on a new tenant, the first person to sign up completes setup (their name, the business name, the first store) and becomes **Admin**. After that, sign-up is closed in the app; turn off public sign-ups in Supabase Auth settings.
+2. **Owners/managers (back office, web):** email + password. Normal Supabase Auth.
+3. **Staff logins**, created from the Staff page by the `staff-login` Edge Function:
+   - **Invite by email:** they get an email to set a password (and can also use a PIN at tills).
+   - **PIN sign-in only:** no email needed; the login uses an internal address they never see.
+4. **Tills:** a manager registers a device to a store (Settings → Tills). The device keeps a secret token (only its hash is stored).
+5. **Staff at the till:** "Who's working?" → tap your name → **4–6 digit PIN** → signed in. The `pin-login` Edge Function checks the device, the PIN and that the person works at that store, then returns a **real session for that person** (never a shared till account), so permissions and history always show who did what. **Lock** in the header switches user.
+   - PINs are **unique per business**, trivial PINs are refused, stored as bcrypt hashes in the private schema.
+   - **5 wrong PINs lock that person for 5 minutes.**
+   - Everyone can set their own PIN (account menu); managers set PINs for staff.
+6. **Manager approval:** `useManagerApproval().ensure(permission, reason)` passes straight through if the person has the permission; otherwise it asks for a manager PIN and returns an approval that is **single-use, tied to the person who asked and the permission, and expires in 2 minutes**. Actions (refunds, discounts…) consume it and record the approver. 5 wrong approval PINs lock approvals on that till for 5 minutes.
+7. **Sign-in log** (Staff → Sign-ins): every PIN attempt (success, wrong PIN, locked out, not allowed here) with till and store, plus email/password sign-ins. Append-only.
+8. Later: auto-lock after X minutes idle; staff badge/barcode login.
 
 ---
 
@@ -169,12 +195,15 @@ The template already supports changing the palette at runtime (`src/theme/with-s
 
 Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `deleted_at/by`. Money columns are `numeric(20,4)`, always paired with a currency code.
 
-**Business & people**
-- `business` (single row: name, branding, settings: tax, receipt, POS rules, negative stock, sale-edit rules, currencies…)
-- `locations` (type: `store` | `warehouse`, address, receipt header, overrides)
-- `registers` (device, location, printer/scanner config)
-- `staff` (linked `auth.users`, name, phone, PIN hash, role, pay currency, pay type, base salary/hourly rate, default commission rate, hire date, status)
-- `roles`, `role_permissions`, `staff_locations`
+**Business & people** (built)
+- `business` (single row: name, contact, tax number, logo, branding, base currency, languages, timezone, tax on/off + inclusive prices, negative-stock rule, sale-edit-after-close rule, discount-reason rule)
+- `locations` (store | warehouse, short code for document numbers, address, receipt header/footer, negative-stock override)
+- `permissions` (fixed catalog of permission keys, changed only by migrations)
+- `roles` (name, permissions as a text array or `{*}`, max discount % without approval, system flag)
+- `staff` (login, name, email, phone, role, status, all locations or a list of location ids, default location, language, till color, `pin_set_at`). Pay fields arrive in phase 8.
+- `registers` (tills: location, name, active). Private: `register_tokens` (token hash, last seen, approval lockout)
+- Private: `staff_pins` (bcrypt hash, failed attempts, lockout), `pin_approvals` (single-use manager approvals)
+- `sign_ins` (append-only: who, login, method, result, till, location)
 
 **Currencies** (see §8)
 - `currencies` (code, name, symbol, decimals, cash rounding step, active)
@@ -230,7 +259,7 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `campaigns` (segment, channel, template, schedule), `messages` (per recipient, status, provider id, cost), `opt_outs`
 
 **System**
-- `audit_log`, `numbering_sequences` (receipt/refund/transfer/PO numbers per location), `devices`, `attachments`
+- `audit_log` (built), `sign_ins` (built); later: `numbering_sequences` (receipt/refund/transfer/PO numbers per location), `attachments`
 
 ---
 
@@ -455,6 +484,7 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [ ] Real dashboard widgets (reuse template chart/widget patterns from git history)
 
 ### Phase 10: Hardening & launch
+- [ ] Translation pass: every screen in Arabic and French (UI text is mostly English so far; RTL already works)
 - [ ] RLS & permission test suite (each role sees only what it should)
 - [ ] Multi-tenant ops: migrate-all dry run, version report, rollback plan
 - [ ] Performance: indexes, report query plans, large seed data

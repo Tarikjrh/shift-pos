@@ -9,7 +9,7 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - `yarn dev` — dev server on http://localhost:3030
 - `yarn lint` / `yarn lint:fix`, `yarn fm:fix` (prettier), `yarn build`
 - `yarn test`: Vitest unit tests (`src/**/*.test.js`) for pure logic: money, permissions, palette
-- `yarn db:dev:status|push|test|query`: dev database = the user's test Supabase project (from `.env`, never a client's). `yarn db:new <name>` for migrations. Docker (`db:start`…) is optional. See `supabase/README.md`
+- `yarn db:dev:status|push|test|query|functions`: dev database = the user's test Supabase project (from `.env`, never a client's). `yarn db:new <name>` for migrations. Docker (`db:start`…) is optional. See `supabase/README.md`
 - `yarn tenants:status|migrate|deploy-functions`: push schema to tenant projects; see `scripts/tenants/README.md`
 
 ## Where things go
@@ -19,6 +19,15 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - **Never edit a migration that has been pushed** (dev project or tenants). Fix forward with a new migration.
 - Functions in `private` don't get EXECUTE by default: grant to `authenticated` if RLS/triggers call them as the user.
 - Languages: en, ar (RTL), fr. Messaging (Twilio) is the last phase.
+- Lists: `useServerTable` (`src/hooks`) + `applyListParams` (`src/api/list.js`). Never load a whole table to filter in the browser.
+- Actions that may need a manager: `useManagerApproval().ensure(permission, reason)` (`src/sections/till/manager-approval.jsx`); the RPC consumes the approval id.
+- Icons: only icons listed in `src/components/iconify/icon-sets.js` work offline (tills). Add new ones there.
+
+## Gotchas learned the hard way
+- **UPDATE/DELETE need a WHERE**, even in functions on single-row tables (`where singleton`): Supabase's API loads `safeupdate`. `01_api_safety.test.sql` scans for this.
+- Database tests run on the dev project, which has real data: isolate fixtures (unique names/PINs, set other staff inactive inside the test transaction).
+- Inside a `SECURITY DEFINER` function, permission checks still apply to the caller; use `private.begin_system_action()` only for trusted one-off system work.
+- Refusals that must be recorded (failed PINs, lockouts) are **returned**, not raised: raising rolls back the log row.
 
 ## Non-negotiables (see PLAN.md §2)
 - Every table: `deleted_at`/`deleted_by` + audit trigger. Never hard-delete. (No `org_id`: tenancy is per Supabase project.)
