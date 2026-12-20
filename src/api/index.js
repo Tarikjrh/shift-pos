@@ -28,4 +28,6 @@ export * from './locations';
 
 export * from './currencies';
 
+export * from './purchasing';
+
 export * from './staff-access';

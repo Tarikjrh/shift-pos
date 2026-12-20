@@ -35,6 +35,16 @@ const TransferEditPage = lazy(() => import('src/pages/dashboard/inventory/transf
 const TransferDetailPage = lazy(() => import('src/pages/dashboard/inventory/transfer-detail'));
 const CountsPage = lazy(() => import('src/pages/dashboard/inventory/counts'));
 const CountDetailPage = lazy(() => import('src/pages/dashboard/inventory/count-detail'));
+// Purchasing
+const PurchaseOrdersPage = lazy(() => import('src/pages/dashboard/purchasing/orders'));
+const PurchaseOrderNewPage = lazy(() => import('src/pages/dashboard/purchasing/order-new'));
+const PurchaseOrderEditPage = lazy(() => import('src/pages/dashboard/purchasing/order-edit'));
+const PurchaseOrderDetailPage = lazy(() => import('src/pages/dashboard/purchasing/order-detail'));
+const SuppliersPage = lazy(() => import('src/pages/dashboard/purchasing/suppliers'));
+const SupplierDetailPage = lazy(() => import('src/pages/dashboard/purchasing/supplier-detail'));
+const ReorderPage = lazy(() => import('src/pages/dashboard/purchasing/reorder'));
+const PurchaseReturnsPage = lazy(() => import('src/pages/dashboard/purchasing/returns'));
+const PurchaseReturnNewPage = lazy(() => import('src/pages/dashboard/purchasing/return-new'));
 // Settings
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
@@ -96,6 +106,15 @@ export const dashboardRoutes = [
       { path: 'inventory/transfers/:id/edit', element: <TransferEditPage /> },
       { path: 'inventory/counts', element: <CountsPage /> },
       { path: 'inventory/counts/:id', element: <CountDetailPage /> },
+      { path: 'purchasing', element: <PurchaseOrdersPage /> },
+      { path: 'purchasing/orders/new', element: <PurchaseOrderNewPage /> },
+      { path: 'purchasing/orders/:id', element: <PurchaseOrderDetailPage /> },
+      { path: 'purchasing/orders/:id/edit', element: <PurchaseOrderEditPage /> },
+      { path: 'purchasing/suppliers', element: <SuppliersPage /> },
+      { path: 'purchasing/suppliers/:id', element: <SupplierDetailPage /> },
+      { path: 'purchasing/reorder', element: <ReorderPage /> },
+      { path: 'purchasing/returns', element: <PurchaseReturnsPage /> },
+      { path: 'purchasing/returns/new', element: <PurchaseReturnNewPage /> },
       {
         path: 'settings',
         element: settingsLayout(),
