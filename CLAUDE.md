@@ -22,6 +22,7 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - Lists: `useServerTable` (`src/hooks`) + `applyListParams` (`src/api/list.js`). Never load a whole table to filter in the browser. Filters UI: `<ListFilters>` + `<ListFiltersResult>` (`src/components/list-filters`).
 - History of a record: `<RecordHistory table id related>` or `<HistoryDialog>` (`src/components/record-history`), reads `audit_log` (needs `audit.view`).
 - Products are saved whole through `save_product(jsonb)` (options, variants, barcodes, prices, components, images in one transaction); CSV through `import_products` / `export_products`. Categories, brands, tax classes are plain table writes.
+- Stock: only server functions post movements, through `private.post_stock_movement()` (it updates `stock_levels` and enforces the negative-stock rule). Inventory lists read the `stock_*_list` views. Screens default to the header's working location (`useWorkingLocation()`).
 - Actions that may need a manager: `useManagerApproval().ensure(permission, reason)` (`src/sections/till/manager-approval.jsx`); the RPC consumes the approval id.
 - Icons: only icons listed in `src/components/iconify/icon-sets.js` work offline (tills). Add new ones there.
 

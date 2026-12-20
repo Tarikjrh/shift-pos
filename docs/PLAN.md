@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-20 · **Status: Phases 0–2 done (foundation, setup, catalog); Phase 3 (inventory & purchasing) next.**
+> Last updated: 2026-12-20 · **Status: Phases 0–2 done (foundation, setup, catalog); Phase 3 inventory done, purchasing next.**
 
 ## Status: what's built so far
 
@@ -14,10 +14,11 @@
 | **Tills** | Register a device to a store, "Who's working?" screen with PIN sign-in, lock/switch user, lockouts, manager PIN approvals |
 | **Settings** | Business & rules, branding (color + logo), currencies & LBP rate history, roles, tills, locations |
 | **Catalog** | Products & services with up to 3 options → variants (SKU, several barcodes, price, cost hidden without `products.view_cost`), categories (tree), brands, tax classes, per-location prices, service components (stock a service uses), pictures, History tab, CSV import (checked preview, all or nothing) and export |
+| **Inventory** | Stock ledger (`stock_movements`) + on-hand cache per variant × location (rebuildable), manual adjustments with reasons, transfers between any two locations (draft → sent → received, discrepancies, cancel), stock counts (full/partial, blind, scan to count, post corrections), reorder points + low-stock list, negative-stock rule enforced, movement history per item, header location switcher (working location) |
 | **Lists** | Server-side lists with a reusable filter toolbar + filter chips; reusable History view for any record |
 | **Money** | USD base, LBP with 5,000 cash rounding, mixed-currency balance/change helpers (unit-tested) |
 | **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
-| **Tests** | 228 database tests (pgTAP, on the dev project), 72 unit tests (Vitest) |
+| **Tests** | 305 database tests (pgTAP, on the dev project), 90 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -117,9 +118,11 @@ src/
   components/pin-pad/   # shared touch + keyboard PIN keypad
   components/list-filters/    # filter toolbar + filter chips for server-side lists
   components/record-history/  # History tab / dialog (audit log viewer)
+  hooks/use-working-location  # the device's working location (header switcher, x-location-id)
   utils/csv.js    # CSV parse / write (BOM, quoting, formula-safe)
   sections/       # screens: settings, staff, till (lock screen, manager approval), setup,
-                  #   catalog (categories, brands), product (list, editor, CSV, history)
+                  #   catalog (categories, brands), product (list, editor, CSV, history),
+                  #   inventory (stock, movements, adjustments, transfers, counts)
   pages/, routes/ # route pages and route config (template convention)
   hardware/, pos/ # (phase 5/6) printer/drawer/scanner adapters, the till sale screen
 supabase/
@@ -227,11 +230,14 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `product_images` (public `product-images` bucket; first = main picture)
 - Saved as a whole by `save_product(jsonb)`; CSV through `import_products(payloads, dry_run)` / `export_products(filters)`; list read model `product_list` (search over name, SKUs, variant titles and barcodes), `category_tree` (paths, depth, product counts)
 
-**Inventory**
-- `stock_levels` (variant × location → on_hand, reserved, incoming, reorder_point, reorder_qty). Cache maintained by trigger.
-- `stock_movements` (ledger: sale, refund, adjustment, transfer_out/in, count_correction, purchase_receipt, purchase_return, service_consumption; qty, unit cost + currency, reference document)
-- `stock_transfers` + items (draft → sent → received, between any two locations, with discrepancy handling)
-- `stock_counts` + items (stocktake: full or partial, blind-count option, expected vs counted → posts corrections)
+**Inventory** (built)
+- `stock_movements`: the ledger, **append-only** (like `audit_log`): adjustment, transfer_out/in, count_correction, sale, refund, service_consumption, purchase_receipt, purchase_return; signed qty, `on_hand_after`, unit cost (snapshot of the variant cost unless given) + currency (base), reason, reference document, staff. Written only by server functions through `private.post_stock_movement()`.
+- `stock_levels` (variant × location → on_hand, reorder_point, reorder_qty, last_movement_at). `on_hand` is a cache kept by the movement trigger (changes only while a movement posts; cache-only updates aren't audited), rebuildable with `rebuild_stock_levels()` (admin). `reserved` / `incoming` come with sales holds / purchasing if needed.
+- `stock_adjustments` (number, location, reason, note; its lines are the movements) via `adjust_stock(location, reason, items[{variant_id, quantity | set_to}], note)` (`stock.adjust`)
+- `stock_transfers` + items: `save_stock_transfer` (draft) → `send_stock_transfer` (out of "from") → `receive_stock_transfer` (what arrived goes into "to" at the sent cost; shortages stay as discrepancies, a note is required) or `cancel_stock_transfer` (a sent one puts the stock back). Sender needs access to "from"; any active location can be the destination (`transfer_destinations()`); only "to" receives (`stock.transfer`).
+- `stock_counts` + items: `start_stock_count` (full = every stocked variant, partial = a category or scanned items; blind hides expected from people without `stock.adjust`), `save_stock_count`, `post_stock_count` (counted − on hand at posting → count_correction; full counts zero what wasn't found), `cancel_stock_count` (`stock.count`)
+- Document numbers per kind and location: `ADJ-`, `TR-`, `CNT-<code>-000001` (`private.next_document_number`, reused for sales later)
+- Read models (filter by `stock.view` + location access themselves, costs only with `products.view_cost`): `stock_level_list` (every stocked variant × location, status ok/low/out/negative), `stock_movement_list`, `stock_adjustment_list`, `stock_transfer_list`, `stock_transfer_item_list`, `stock_count_list`, `stock_count_item_list`; `search_stock_variants(q, location)` for pickers (exact barcode/SKU first)
 
 **Purchasing**
 - `suppliers` (contact, currency, payment terms, notes)
@@ -450,11 +456,11 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] CSV import/export of products and variants (export follows the list filters; import previews, then saves all or nothing)
 
 ### Phase 3: Inventory, locations & purchasing
-- [ ] Stock levels per variant × location, movement ledger, manual adjustments with reasons
-- [ ] Transfers store ⇄ warehouse ⇄ store
-- [ ] Stock counts (stocktake) with variance posting
-- [ ] Negative-stock setting + warnings, low-stock alerts
-- [ ] Location switcher in the header (reuse `workspaces-popover`)
+- [x] Stock levels per variant × location, movement ledger, manual adjustments with reasons (Inventory → Stock, Movements, Adjustments)
+- [x] Transfers store ⇄ warehouse ⇄ store (draft → sent → received, discrepancies, cancel)
+- [x] Stock counts (stocktake) with variance posting (full/partial, blind, scan to count)
+- [x] Negative-stock setting + warnings (enforced on every movement that takes stock out), low-stock list at the reorder point
+- [x] Location switcher in the header (reuse `workspaces-popover`): the device's working location
 - [ ] Suppliers, purchase orders (multi-currency), receiving (partial), purchase returns, reorder suggestions
 
 ### Phase 4: Clients
@@ -537,6 +543,13 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 3, inventory):**
+- A transfer shortage is written off in transit (recorded on the line, not booked anywhere else). If the sender simply sent less, fix the source with an adjustment.
+- Count "expected" is on hand when posting, so sales during a count are counted as if they happened before it. Count when the store is closed, or post soon after counting.
+- Blind counts hide expected quantities on the count screen only; people with `stock.view` can still open the stock list. Give counters a role with `stock.count` but not `stock.view` for a strict blind count.
+- The stock list builds every stocked variant × location row on the fly (fine for thousands of variants; revisit with an index-backed table if catalogs grow much larger).
+- Phase 5's `complete_sale` must post `sale` / `service_consumption` movements through `private.post_stock_movement()`; the negative-stock rule already applies to them.
 
 **Known limits to revisit (phase 2):**
 - Removing a variant, barcode, location price or picture is a soft delete, so it needs `products.delete` as well as `products.manage` (Admin and Manager have both; matters only for custom roles).
