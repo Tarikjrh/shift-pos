@@ -24,7 +24,7 @@ if (!secrets.SUPABASE_ACCESS_TOKEN) fail('SUPABASE_ACCESS_TOKEN is not set');
 forEachTenant(
   loadTenants(args),
   (tenant) =>
-    supabaseCli(['functions', 'deploy', `--remote=${tenant.projectRef}`, '--yes'], {
+    supabaseCli(['functions', 'deploy', `--remote=${tenant.projectRef}`, '--use-api', '--yes'], {
       env: { SUPABASE_ACCESS_TOKEN: secrets.SUPABASE_ACCESS_TOKEN },
     }),
   { keepGoing: args.flags.has('continue') }

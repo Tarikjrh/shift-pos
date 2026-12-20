@@ -25,7 +25,7 @@ if (process.argv[2] === 'functions') {
     fail('SUPABASE_ACCESS_TOKEN is not set in .env (Supabase dashboard > Account > Access Tokens)');
   }
   process.exit(
-    supabaseCli(['functions', 'deploy', `--remote=${ref}`, '--yes'], {
+    supabaseCli(['functions', 'deploy', `--remote=${ref}`, '--use-api', '--yes'], {
       env: { SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN },
     })
       ? 0
