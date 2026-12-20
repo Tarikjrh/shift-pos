@@ -15,6 +15,8 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - Data access: `src/api/*` (see `src/api/README.md`), used through TanStack Query. No `supabase` calls in components.
 - Which Supabase project: `src/tenant` (env per Vercel project; device override for Electron).
 - New tables: migration + `private.enable_standard_features('public.x', 'module')` + RLS with `private.has_permission(...)`. Add pgTAP tests in `supabase/tests/database`.
+- **Never edit a migration that has been pushed** (dev project or tenants). Fix forward with a new migration.
+- Functions in `private` don't get EXECUTE by default: grant to `authenticated` if RLS/triggers call them as the user.
 - Languages: en, ar (RTL), fr. Messaging (Twilio) is the last phase.
 
 ## Non-negotiables (see PLAN.md §2)

@@ -30,7 +30,7 @@ const target = `--remote=${dbUrl}`;
 const commands = {
   status: ['migration', 'list', target],
   push: ['db', 'push', target, '--yes'],
-  test: ['test', 'db', target],
+  test: ['test', 'db', target, '--yes'],
 };
 
 const command = commands[process.argv[2]];
