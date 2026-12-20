@@ -1,0 +1,18 @@
+# deps
+node_modules/
+# builds
+dist/
+build/
+out/
+release/
+dist-electron/
+# env
+.env
+.env.*
+!.env.example
+# misc
+.DS_Store
+*.log
+.vscode/
+.idea/
+eslint-show-config.json
