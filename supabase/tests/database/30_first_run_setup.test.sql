@@ -43,7 +43,7 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ select public.complete_first_run_setup('Tarek', 'Haddad', 'Cedar Market', 'Hamra', 'hm') $$,
+  $$ select public.complete_first_run_setup('Tarek', 'Haddad', 'Cedar Market', 'Setup Test Store', 'sts') $$,
   'the first user completes setup'
 );
 
@@ -66,13 +66,13 @@ select ok(
 );
 select is((select name from public.business), 'Cedar Market', 'the business is named');
 select is(
-  (select code from public.locations where name = 'Hamra' and deleted_at is null),
-  'HM',
+  (select code from public.locations where name = 'Setup Test Store' and deleted_at is null),
+  'STS',
   'the first store is created with an uppercase code'
 );
 select is(
   (select default_location_id from public.staff where user_id = 'd0000000-0000-0000-0000-000000000001'),
-  (select id from public.locations where name = 'Hamra' and deleted_at is null),
+  (select id from public.locations where name = 'Setup Test Store' and deleted_at is null),
   'the store is the admin''s default location'
 );
 select is(
