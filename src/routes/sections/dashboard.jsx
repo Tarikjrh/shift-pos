@@ -18,6 +18,7 @@ const IndexPage = lazy(() => import('src/pages/dashboard'));
 const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
 // Staff
 const StaffListPage = lazy(() => import('src/pages/dashboard/staff'));
+const StaffSignInsPage = lazy(() => import('src/pages/dashboard/staff-sign-ins'));
 // Settings
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
@@ -62,6 +63,7 @@ export const dashboardRoutes = [
       { index: true, element: <IndexPage /> },
       { path: 'blank', element: <BlankPage /> },
       { path: 'staff', element: <StaffListPage /> },
+      { path: 'staff/sign-ins', element: <StaffSignInsPage /> },
       {
         path: 'settings',
         element: settingsLayout(),

@@ -26,6 +26,7 @@ export const paths = {
     root: ROOTS.DASHBOARD,
     blank: `${ROOTS.DASHBOARD}/blank`,
     staff: `${ROOTS.DASHBOARD}/staff`,
+    staffSignIns: `${ROOTS.DASHBOARD}/staff/sign-ins`,
     settings: {
       root: `${ROOTS.DASHBOARD}/settings`,
       business: `${ROOTS.DASHBOARD}/settings/business`,

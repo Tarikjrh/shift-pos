@@ -36,6 +36,7 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { usePermissions } from 'src/auth/hooks';
 
+import { StaffTabs } from '../staff-tabs';
 import { SetPinDialog } from '../set-pin-dialog';
 import { StaffFormDialog } from '../staff-form-dialog';
 
@@ -240,6 +241,8 @@ export function StaffListView() {
         }
         sx={{ mb: 3 }}
       />
+
+      <StaffTabs sx={{ mb: 3 }} />
 
       <Card>
         <Box sx={{ p: 2.5, gap: 2, display: 'flex', flexWrap: 'wrap' }}>

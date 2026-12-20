@@ -12,6 +12,8 @@ export * from './errors';
 
 export * from './records';
 
+export * from './sign-ins';
+
 export * from './business';
 
 export * from './functions';

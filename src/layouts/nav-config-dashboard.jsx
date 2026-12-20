@@ -42,7 +42,13 @@ export const navData = [
   {
     subheader: 'Administration',
     items: [
-      { title: 'Staff', path: paths.dashboard.staff, icon: ICONS.staff, permission: 'staff.view' },
+      {
+        title: 'Staff',
+        path: paths.dashboard.staff,
+        icon: ICONS.staff,
+        permission: ['staff.view', 'audit.view'],
+        deepMatch: true,
+      },
       {
         title: 'Settings',
         path: paths.dashboard.settings.root,
