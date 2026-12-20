@@ -8,7 +8,8 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 ## Commands
 - `yarn dev` — dev server on http://localhost:3030
 - `yarn lint` / `yarn lint:fix`, `yarn fm:fix` (prettier), `yarn build`
-- `yarn db:dev:status|push|test`: dev database = the user's test Supabase project (from `.env`, never a client's). `yarn db:new <name>` for migrations. Docker (`db:start`…) is optional. See `supabase/README.md`
+- `yarn test`: Vitest unit tests (`src/**/*.test.js`) for pure logic: money, permissions, palette
+- `yarn db:dev:status|push|test|query`: dev database = the user's test Supabase project (from `.env`, never a client's). `yarn db:new <name>` for migrations. Docker (`db:start`…) is optional. See `supabase/README.md`
 - `yarn tenants:status|migrate|deploy-functions`: push schema to tenant projects; see `scripts/tenants/README.md`
 
 ## Where things go

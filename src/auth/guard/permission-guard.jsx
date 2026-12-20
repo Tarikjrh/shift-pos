@@ -1,0 +1,55 @@
+import { m } from 'framer-motion';
+
+import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
+
+import { ForbiddenIllustration } from 'src/assets/illustrations';
+
+import { varBounce, MotionContainer } from 'src/components/animate';
+
+import { usePermissions } from '../hooks';
+
+// ----------------------------------------------------------------------
+
+/**
+ * Renders children only with the permission (string) or any of the permissions (array).
+ *
+ *   <PermissionGuard permission="settings.manage" hasContent>…page…</PermissionGuard>
+ *
+ * hasContent: show a "no access" message instead of rendering nothing.
+ * UI only: the database enforces the same permissions with RLS.
+ */
+export function PermissionGuard({ sx, children, hasContent, permission }) {
+  const { can, canAny, isStaff } = usePermissions();
+
+  const allowed = Array.isArray(permission) ? canAny(permission) : can(permission);
+
+  if (allowed) return <>{children}</>;
+
+  if (!hasContent) return null;
+
+  return (
+    <Container
+      component={MotionContainer}
+      sx={[{ textAlign: 'center', py: 5 }, ...(Array.isArray(sx) ? sx : [sx])]}
+    >
+      <m.div variants={varBounce('in')}>
+        <Typography variant="h3" sx={{ mb: 2 }}>
+          {isStaff ? 'No access' : 'Your account isn’t set up yet'}
+        </Typography>
+      </m.div>
+
+      <m.div variants={varBounce('in')}>
+        <Typography sx={{ color: 'text.secondary' }}>
+          {isStaff
+            ? 'Your role doesn’t allow this. Ask a manager if you need access.'
+            : 'You’re signed in, but you’re not linked to an active staff member. Ask an admin to add you.'}
+        </Typography>
+      </m.div>
+
+      <m.div variants={varBounce('in')}>
+        <ForbiddenIllustration sx={{ my: { xs: 5, sm: 10 } }} />
+      </m.div>
+    </Container>
+  );
+}

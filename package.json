@@ -28,7 +28,10 @@
     "tenants:deploy-functions": "node scripts/tenants/deploy-functions.mjs",
     "db:dev:status": "node scripts/dev-db.mjs status",
     "db:dev:push": "node scripts/dev-db.mjs push",
-    "db:dev:test": "node scripts/dev-db.mjs test"
+    "db:dev:test": "node scripts/dev-db.mjs test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:dev:query": "node scripts/dev-db.mjs query"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -90,7 +93,8 @@
     "prettier": "^3.7.4",
     "supabase": "^3.7.0",
     "vite": "^7.2.7",
-    "vite-plugin-checker": "^0.12.0"
+    "vite-plugin-checker": "^0.12.0",
+    "vitest": "^5.1.2"
   },
   "license": "UNLICENSED"
 }

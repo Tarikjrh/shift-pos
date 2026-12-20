@@ -253,7 +253,7 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 ### Paying in both currencies
 Example: total **$23.50** at 89,500 LBP/USD.
 1. The customer pays **$20 cash** → remaining $3.50 = **313,250 LBP** → rounded to **315,000 LBP** (5,000 step).
-2. The customer hands over **400,000 LBP** → change due **85,000 LBP** (or **$0.95**). The cashier chooses which currency to give the change in, or a mix.
+2. The customer hands over **400,000 LBP** → overpaid by $0.97 (86,750 LBP) → change **$0.97**, or **85,000 LBP** after LBP cash rounding. The cashier chooses which currency to give the change in, or a mix. (These exact numbers are unit-tested in `src/money/money.test.js`.)
 
 How it's stored:
 - Each `payments` row keeps its own currency, amount, the rate used, and the base equivalent.
@@ -383,15 +383,17 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Tenant scripts: `tenants:status`, `tenants:migrate`, `tenants:deploy-functions` + new-tenant checklist (`scripts/tenants/README.md`)
 - [x] TanStack Query + `src/api` layer (`unwrap`, `ApiError`, soft delete/restore, record history) + error/toast conventions; cache cleared on sign-out
 - [x] Base migration: soft-delete + audit triggers, block-delete trigger, `has_permission()` helper, RLS conventions (`supabase/README.md`)
-- [ ] Database tests for the foundation (pgTAP)
+- [x] Database tests for the foundation (pgTAP), run against the dev Supabase project
 
 ### Phase 1: Business setup, auth, roles, branding, currencies
-- [ ] `business`, `locations`, `staff`, `roles`, `permissions` + seed defaults (incl. Client role)
-- [ ] Custom access token hook (role, permissions, locations, client id in JWT)
+- [x] `business`, `locations`, `staff`, `roles`, `permissions` + seed defaults (incl. Client role), with anti-escalation guards
+- [x] Custom access token hook (role, permissions, staff id, locations in JWT). **Must be enabled per project:** Authentication → Hooks → Customize Access Token → `public.custom_access_token_hook`
 - [ ] Owner/manager email sign-in; invite staff; register device; **PIN login Edge Function**; manager-PIN approval
-- [ ] `can()` hook, `<PermissionGuard>`, nav filtered by permission
-- [ ] Branding engine (`generatePalette`), branding settings page, logo upload, branded sign-in page
-- [ ] **Currencies & exchange rates:** currencies setup, base currency, rounding rules, rates page with history, `src/money` helpers
+- [x] `usePermissions()` / `can()`, `<PermissionGuard>`, nav filtered by permission
+- [x] Branding engine (`generatePalette`, brand colors from the DB before sign-in, cached)
+- [ ] Branding settings page, logo upload (storage bucket), logo on sign-in page
+- [x] Currencies & exchange rates in the DB (USD base, LBP 5,000 rounding, rate history) + `src/money` helpers (unit-tested)
+- [ ] Settings → Currencies page: set the rate, see history
 - [ ] Settings area skeleton (general, locations, roles & permissions, currencies, POS rules)
 
 ### Phase 2: Catalog

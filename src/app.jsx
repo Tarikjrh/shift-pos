@@ -7,6 +7,7 @@ import { usePathname } from 'src/routes/hooks';
 
 import { queryClient } from 'src/lib/query-client';
 import { LocalizationProvider } from 'src/locales';
+import { BrandingProvider } from 'src/theme/branding';
 import { themeConfig, ThemeProvider } from 'src/theme';
 import { I18nProvider } from 'src/locales/i18n-provider';
 import { TenantMissingView, isTenantConfigured } from 'src/tenant';
@@ -29,24 +30,26 @@ export default function App({ children }) {
     <I18nProvider>
       <SettingsProvider defaultSettings={defaultSettings}>
         <LocalizationProvider>
-          <ThemeProvider
-            modeStorageKey={themeConfig.modeStorageKey}
-            defaultMode={themeConfig.defaultMode}
-          >
-            <MotionLazy>
-              <Snackbar />
-              <ProgressBar />
-              <SettingsDrawer defaultSettings={defaultSettings} />
+          <BrandingProvider>
+            <ThemeProvider
+              modeStorageKey={themeConfig.modeStorageKey}
+              defaultMode={themeConfig.defaultMode}
+            >
+              <MotionLazy>
+                <Snackbar />
+                <ProgressBar />
+                <SettingsDrawer defaultSettings={defaultSettings} />
 
-              {tenantConfigured ? (
-                <QueryClientProvider client={queryClient}>
-                  <AuthProvider>{children}</AuthProvider>
-                </QueryClientProvider>
-              ) : (
-                <TenantMissingView />
-              )}
-            </MotionLazy>
-          </ThemeProvider>
+                {tenantConfigured ? (
+                  <QueryClientProvider client={queryClient}>
+                    <AuthProvider>{children}</AuthProvider>
+                  </QueryClientProvider>
+                ) : (
+                  <TenantMissingView />
+                )}
+              </MotionLazy>
+            </ThemeProvider>
+          </BrandingProvider>
         </LocalizationProvider>
       </SettingsProvider>
     </I18nProvider>

@@ -5,6 +5,7 @@ import { useTranslate } from 'src/locales';
 
 import { useSettingsContext } from 'src/components/settings';
 
+import { useBranding } from './branding';
 import { createTheme } from './create-theme';
 import { Rtl } from './with-settings/right-to-left';
 
@@ -14,8 +15,15 @@ export function ThemeProvider({ themeOverrides, children, ...other }) {
   const settings = useSettingsContext();
   const { currentLang } = useTranslate();
 
+  const branding = useBranding();
+
+  // The business's brand colors win over personal settings.
   const theme = createTheme({
-    settingsState: settings.state,
+    settingsState: {
+      ...settings.state,
+      primaryColor: branding.primary ?? 'default',
+      secondaryColor: branding.secondary ?? 'default',
+    },
     localeComponents: currentLang?.systemValue,
     themeOverrides,
   });

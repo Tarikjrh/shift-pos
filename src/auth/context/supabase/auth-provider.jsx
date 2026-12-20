@@ -5,13 +5,14 @@ import { supabase } from 'src/lib/supabase';
 import { queryClient } from 'src/lib/query-client';
 
 import { AuthContext } from '../auth-context';
+import { claimsFromToken } from '../../permissions';
 
 // ----------------------------------------------------------------------
 
 /**
- * TODO(phase-1): after the session resolves, load the staff profile
- * (role, permissions, allowed locations) from the database instead of
- * reading it from the JWT metadata.
+ * Role, permissions, staff id and locations come from the access token claims
+ * (custom access token hook). They refresh with the token, so after changing
+ * someone's role call supabase.auth.refreshSession() (or they re-login).
  */
 
 export function AuthProvider({ children }) {
@@ -65,10 +66,10 @@ export function AuthProvider({ children }) {
       user: state.user
         ? {
             ...state.user,
+            ...claimsFromToken(state.user.access_token),
             id: state.user?.id,
             accessToken: state.user?.access_token,
-            displayName: state.user?.user_metadata?.display_name,
-            role: state.user?.app_metadata?.role ?? null,
+            displayName: state.user?.user_metadata?.display_name ?? state.user?.email,
           }
         : null,
       checkUserSession,

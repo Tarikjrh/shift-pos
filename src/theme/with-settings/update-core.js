@@ -2,6 +2,7 @@ import { setFont, hexToRgbChannel, createPaletteChannel } from 'minimal-shared/u
 
 import { primaryColorPresets } from './color-presets';
 import { createShadowColor } from '../core/custom-shadows';
+import { isHexColor, generatePalette } from '../branding/generate-palette';
 
 // ----------------------------------------------------------------------
 
@@ -18,25 +19,32 @@ export function applySettingsToTheme(theme, settingsState) {
     fontFamily,
     contrast = 'default',
     primaryColor = 'default',
+    secondaryColor = 'default',
   } = settingsState ?? {};
 
   const isDefaultContrast = contrast === 'default';
-  const isDefaultPrimaryColor = primaryColor === 'default';
+
+  // A color is either a preset name or a brand hex color (#RRGGBB).
+  const resolve = (value) =>
+    isHexColor(value) ? generatePalette(value) : (primaryColorPresets[value] ?? null);
+
+  const primaryPreset = primaryColor === 'default' ? null : resolve(primaryColor);
+  const secondaryPreset = isHexColor(secondaryColor) ? generatePalette(secondaryColor) : null;
+
+  const isDefaultPrimaryColor = !primaryPreset;
 
   const lightPalette = theme.colorSchemes?.light?.palette;
 
-  const primaryColorPalette = createPaletteChannel(primaryColorPresets[primaryColor]);
-  // const secondaryColorPalette = createPaletteChannel(secondaryColorPresets[primaryColor]);
+  const primaryColorPalette = primaryPreset ? createPaletteChannel(primaryPreset) : null;
+  const secondaryColorPalette = secondaryPreset ? createPaletteChannel(secondaryPreset) : null;
 
   const updateColorScheme = (schemeName) => {
     const currentScheme = theme.colorSchemes?.[schemeName];
 
     const updatedPalette = {
       ...currentScheme?.palette,
-      ...(!isDefaultPrimaryColor && {
-        primary: primaryColorPalette,
-        // secondary: secondaryColorPalette,
-      }),
+      ...(!isDefaultPrimaryColor && { primary: primaryColorPalette }),
+      ...(secondaryColorPalette && { secondary: secondaryColorPalette }),
       ...(schemeName === 'light' && {
         background: {
           ...lightPalette?.background,
@@ -52,7 +60,9 @@ export function applySettingsToTheme(theme, settingsState) {
       ...currentScheme?.customShadows,
       ...(!isDefaultPrimaryColor && {
         primary: createShadowColor(primaryColorPalette.mainChannel),
-        // secondary: createShadowColor(secondaryColorPalette.mainChannel),
+      }),
+      ...(secondaryColorPalette && {
+        secondary: createShadowColor(secondaryColorPalette.mainChannel),
       }),
     };
 

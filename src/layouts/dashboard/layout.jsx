@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { merge } from 'es-toolkit';
 import { useBoolean } from 'minimal-shared/hooks';
 
@@ -11,7 +12,8 @@ import { allLangs } from 'src/locales';
 import { Logo } from 'src/components/logo';
 import { useSettingsContext } from 'src/components/settings';
 
-import { useAuthContext } from 'src/auth/hooks';
+import { usePermissions } from 'src/auth/hooks';
+import { filterNavByPermission } from 'src/auth/permissions';
 
 import { NavMobile } from './nav-mobile';
 import { VerticalDivider } from './content';
@@ -32,7 +34,7 @@ import { MainSection, layoutClasses, HeaderSection, LayoutSection } from '../cor
 export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery = 'lg' }) {
   const theme = useTheme();
 
-  const { user } = useAuthContext();
+  const { can } = usePermissions();
 
   const settings = useSettingsContext();
 
@@ -40,15 +42,14 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
 
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
-  const navData = slotProps?.nav?.data ?? dashboardNavData;
+  const navData = useMemo(
+    () => filterNavByPermission(slotProps?.nav?.data ?? dashboardNavData, can),
+    [slotProps?.nav?.data, can]
+  );
 
   const isNavMini = settings.state.navLayout === 'mini';
   const isNavHorizontal = settings.state.navLayout === 'horizontal';
   const isNavVertical = isNavMini || settings.state.navLayout === 'vertical';
-
-  // Returns true when the nav item should be HIDDEN.
-  // TODO(phase-1): switch to permission keys (e.g. 'sales.refund') instead of role names.
-  const canDisplayItemByRole = (allowedRoles) => !allowedRoles?.includes(user?.role);
 
   const renderHeader = () => {
     const headerSlotProps = {
@@ -72,12 +73,7 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
         </Alert>
       ),
       bottomArea: isNavHorizontal ? (
-        <NavHorizontal
-          data={navData}
-          layoutQuery={layoutQuery}
-          cssVars={navVars.section}
-          checkPermissions={canDisplayItemByRole}
-        />
+        <NavHorizontal data={navData} layoutQuery={layoutQuery} cssVars={navVars.section} />
       ) : null,
       leftArea: (
         <>
@@ -86,13 +82,7 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
             onClick={onOpen}
             sx={{ mr: 1, ml: -1, [theme.breakpoints.up(layoutQuery)]: { display: 'none' } }}
           />
-          <NavMobile
-            data={navData}
-            open={open}
-            onClose={onClose}
-            cssVars={navVars.section}
-            checkPermissions={canDisplayItemByRole}
-          />
+          <NavMobile data={navData} open={open} onClose={onClose} cssVars={navVars.section} />
 
           {/** @slot Logo */}
           {isNavHorizontal && (
@@ -146,7 +136,6 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
       isNavMini={isNavMini}
       layoutQuery={layoutQuery}
       cssVars={navVars.section}
-      checkPermissions={canDisplayItemByRole}
       onToggleNav={() =>
         settings.setField(
           'navLayout',
