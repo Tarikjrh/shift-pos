@@ -12,7 +12,7 @@ export function FiltersResult({ sx, onReset, children, totalResults, ...other })
     <ResultRoot sx={sx} {...other}>
       <ResultLabel>
         <strong>{totalResults}</strong>
-        <span> results found</span>
+        <span> {totalResults === 1 ? 'result' : 'results'} found</span>
       </ResultLabel>
 
       <ResultContent>

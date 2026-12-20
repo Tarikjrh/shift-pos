@@ -4,10 +4,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
 import { DataGrid } from '@mui/x-data-grid';
-import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
@@ -20,6 +17,7 @@ import { staffKeys, signInKeys, fetchSignIns, fetchStaffList, getErrorMessage } 
 
 import { Label } from 'src/components/label';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 
 import { StaffTabs } from '../staff-tabs';
 
@@ -141,6 +139,29 @@ export function StaffSignInsView() {
     },
   ];
 
+  const filterDefs = [
+    {
+      key: 'staff',
+      label: 'Person',
+      allLabel: 'Everyone',
+      minWidth: 200,
+      options: (staff.data?.rows ?? []).map((s) => ({ value: s.id, label: s.display_name })),
+    },
+    {
+      key: 'outcome',
+      label: 'Result',
+      allLabel: 'Any result',
+      options: Object.entries(OUTCOMES).map(([value, { label }]) => ({ value, label })),
+    },
+    {
+      key: 'method',
+      label: 'How',
+      allLabel: 'Any way',
+      minWidth: 170,
+      options: Object.entries(METHODS).map(([value, label]) => ({ value, label })),
+    },
+  ];
+
   const hasFilters = Object.keys(table.filters).length > 0;
 
   return (
@@ -158,55 +179,8 @@ export function StaffSignInsView() {
       <StaffTabs sx={{ mb: 3 }} />
 
       <Card>
-        <Box sx={{ p: 2.5, gap: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
-          <TextField
-            select
-            label="Person"
-            value={table.filters.staff ?? ''}
-            onChange={(e) => table.setFilter('staff', e.target.value)}
-            sx={{ minWidth: 200 }}
-          >
-            <MenuItem value="">Everyone</MenuItem>
-            {(staff.data?.rows ?? []).map((s) => (
-              <MenuItem key={s.id} value={s.id}>
-                {s.display_name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label="Result"
-            value={table.filters.outcome ?? ''}
-            onChange={(e) => table.setFilter('outcome', e.target.value)}
-            sx={{ minWidth: 160 }}
-          >
-            <MenuItem value="">Any result</MenuItem>
-            {Object.entries(OUTCOMES).map(([value, { label }]) => (
-              <MenuItem key={value} value={value}>
-                {label}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label="How"
-            value={table.filters.method ?? ''}
-            onChange={(e) => table.setFilter('method', e.target.value)}
-            sx={{ minWidth: 170 }}
-          >
-            <MenuItem value="">Any way</MenuItem>
-            {Object.entries(METHODS).map(([value, label]) => (
-              <MenuItem key={value} value={value}>
-                {label}
-              </MenuItem>
-            ))}
-          </TextField>
-          {hasFilters && (
-            <Button color="inherit" onClick={table.resetFilters}>
-              Clear filters
-            </Button>
-          )}
-        </Box>
+        <ListFilters table={table} filters={filterDefs} />
+        <ListFiltersResult table={table} filters={filterDefs} />
 
         {table.error && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>

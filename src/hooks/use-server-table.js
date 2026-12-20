@@ -94,6 +94,9 @@ export function useServerTable({
     sortingMode: 'server',
     filterMode: 'server',
     disableColumnFilter: true,
+    // the grid's own toolbar (quick search, export) only sees the current page: lists use
+    // <ListFilters> and server-side export instead
+    showToolbar: false,
     pageSizeOptions: [10, 25, 50, 100],
     paginationModel: { page, pageSize },
     onPaginationModelChange: (model) =>

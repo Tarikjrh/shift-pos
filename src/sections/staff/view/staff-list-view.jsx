@@ -6,10 +6,7 @@ import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import InputAdornment from '@mui/material/InputAdornment';
 import { DataGrid, GridActionsCellItem } from '@mui/x-data-grid';
 
 import { paths } from 'src/routes/paths';
@@ -33,6 +30,7 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 
 import { usePermissions } from 'src/auth/hooks';
 
@@ -87,6 +85,25 @@ export function StaffListView() {
       setDeleting(null);
     },
   });
+
+  const filterDefs = [
+    {
+      key: 'role',
+      label: 'Role',
+      allLabel: 'All roles',
+      options: (roles.data ?? []).map((r) => ({ value: r.id, label: r.name })),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      allLabel: 'Any status',
+      minWidth: 140,
+      options: [
+        { value: 'active', label: 'Active' },
+        { value: 'inactive', label: 'Inactive' },
+      ],
+    },
+  ];
 
   const columns = [
     {
@@ -245,48 +262,12 @@ export function StaffListView() {
       <StaffTabs sx={{ mb: 3 }} />
 
       <Card>
-        <Box sx={{ p: 2.5, gap: 2, display: 'flex', flexWrap: 'wrap' }}>
-          <TextField
-            value={table.search}
-            onChange={(e) => table.setSearch(e.target.value)}
-            placeholder="Search name, email or phone…"
-            sx={{ flex: 1, minWidth: 220 }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Iconify icon="eva:search-fill" sx={{ color: 'text.disabled' }} />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-          <TextField
-            select
-            label="Role"
-            value={table.filters.role ?? ''}
-            onChange={(e) => table.setFilter('role', e.target.value)}
-            sx={{ minWidth: 160 }}
-          >
-            <MenuItem value="">All roles</MenuItem>
-            {(roles.data ?? []).map((r) => (
-              <MenuItem key={r.id} value={r.id}>
-                {r.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label="Status"
-            value={table.filters.status ?? ''}
-            onChange={(e) => table.setFilter('status', e.target.value)}
-            sx={{ minWidth: 140 }}
-          >
-            <MenuItem value="">Any status</MenuItem>
-            <MenuItem value="active">Active</MenuItem>
-            <MenuItem value="inactive">Inactive</MenuItem>
-          </TextField>
-        </Box>
+        <ListFilters
+          table={table}
+          searchPlaceholder="Search name, email or phone…"
+          filters={filterDefs}
+        />
+        <ListFiltersResult table={table} filters={filterDefs} />
 
         {table.error && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>
