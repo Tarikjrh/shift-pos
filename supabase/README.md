@@ -68,6 +68,13 @@ What the foundation gives you:
   values, changed fields, user, staff id, role, device (`x-device-id` header), location
   (`x-location-id` header) and IP. Updates that change nothing are skipped. Readable with
   `audit.view`; nobody can edit it.
+- **Cache columns kept by triggers** (e.g. `stock_levels.on_hand`, later client stats):
+  `select private.set_audit_ignored_fields('public.x', '{col_a,col_b}')` so updates that only
+  touch them aren't logged (run it again after re-running `enable_standard_features`).
+- **Ledgers** (`stock_movements`, like `audit_log` and `sign_ins`) are append-only instead:
+  no soft delete, edits blocked by `private.tg_immutable()`, corrections are new rows.
+- **Document numbers:** `private.next_document_number('TR', location_id)` → `TR-DT-000001`,
+  sequential per kind and location.
 - **Helpers** (in the non-exposed `private` schema):
   - `private.has_permission('sales.refund')`
   - `private.has_location_access(location_id)`
