@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-20 · **Status: Phases 0–3 done (foundation, setup, catalog, inventory & purchasing); Phase 4 (clients) next.**
+> Last updated: 2026-12-20 · **Status: Phases 0–4 done (foundation, setup, catalog, inventory & purchasing, clients); Phase 5 (POS terminal) next.**
 
 ## Status: what's built so far
 
@@ -19,7 +19,8 @@
 | **Money** | USD base, LBP with 5,000 cash rounding, mixed-currency balance/change helpers (unit-tested) |
 | **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
 | **Purchasing** | Suppliers (currency, terms) and their items (supplier SKU, pack size, last cost, preferred supplier), purchase orders in any currency (rate fixed when placed), partial receiving (weighted-average cost, receivers needn't see prices), close/cancel, returns to suppliers, reorder suggestions → draft orders per supplier |
-| **Tests** | 354 database tests (pgTAP, on the dev project), 101 unit tests (Vitest) |
+| **Clients** | Clients with phones normalized for Lebanon (unique, searchable in any format), email, birthday (year optional), language, important notes, marketing consent per channel (who/when recorded by the database), tags, timestamped staff notes; cached stats (spent, refunded, visits, average ticket, first/last visit) recomputed from a ledger the sale functions will feed; list filtered/sorted on tags, consent, birthday month and stats; profile with stats, notes and History; add/edit dialog with a quick mode for the till |
+| **Tests** | 428 database tests (pgTAP, on the dev project), 138 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -121,9 +122,11 @@ src/
   components/record-history/  # History tab / dialog (audit log viewer)
   hooks/use-working-location  # the device's working location (header switcher, x-location-id)
   utils/csv.js    # CSV parse / write (BOM, quoting, formula-safe)
+  utils/phone.js  # client phone normalization / display (mirrors private.normalize_phone)
   sections/       # screens: settings, staff, till (lock screen, manager approval), setup,
                   #   catalog (categories, brands), product (list, editor, CSV, history),
-                  #   inventory (stock, movements, adjustments, transfers, counts)
+                  #   inventory (stock, movements, adjustments, transfers, counts),
+                  #   purchasing, client (list, profile, form/quick create, tags, notes)
   pages/, routes/ # route pages and route config (template convention)
   hardware/, pos/ # (phase 5/6) printer/drawer/scanner adapters, the till sale screen
 supabase/
@@ -249,10 +252,10 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `reorder_suggestions(location)`: variants whose on hand + still on order (drafts included) is at or under the reorder point; quantity = reorder quantity (else enough to get back above the point) rounded up to the supplier's packs; supplier = preferred, else last received from. `create_reorder_purchase_orders` → one draft per supplier priced at the last cost.
 - Costs in all purchasing views are visible with `products.view_cost` or `purchasing.manage`
 
-**Clients**
-- `clients` (name, phone, email, birthday, preferred language, notes, marketing consent per channel, tags)
-- Cached stats on the client row (kept by triggers, filterable/sortable on the server; money in base currency): `total_spent`, `visit_count`, `avg_ticket`, `first_visit_at`, `last_visit_at`, `total_refunded`
-- `client_tags`, `client_notes`
+**Clients** (built)
+- `clients` (first/last name, phone, email, birthday as day + month + optional year, preferred language (null = the business's), important notes, `tag_ids`, marketing consent per channel `sms|whatsapp|email_consent` with `*_consent_at/_by` (staff) stamped by the database). Phone: typed any way (03 123 456, 70-123-456, +961…, 00961…; other countries need + or 00), stored as E.164 by `private.normalize_phone()` (mirrored in `src/utils/phone.js`), unique among live clients with a readable error naming the owner. `search` (lowercase names, email, phone in E.164 and local forms) has a trigram index. Plain table writes (`clients.manage`); column grants keep stamps, consent who/when and stats out of the app's reach. Deleting/restoring needs `clients.delete`.
+- Cached stats on the client row, base currency, not audited and not counted as an edit: `total_spent` (net: sales − voids − refunds), `total_refunded`, `visit_count`, `avg_ticket` (sales after voids ÷ visits, before refunds), `first_visit_at`, `last_visit_at`. Source of truth: the append-only `private.client_activity` ledger. Phase 5/7 feed it with `private.apply_client_sale(client, sale, amount_base, at)`, `private.reverse_client_sale(client, sale)` (void / sale moved to another client) and `private.apply_client_refund(client, sale, refund, amount_base, at)`; each recomputes that client's cache. `rebuild_client_stats(client?)` (admin). A deleted client's cache catches up when restored.
+- `client_tags` (name, color; deleting hides the tag, clients keep the id), `client_notes` (body, pinned, author staff id; only the author edits the text; deleting needs `clients.delete`), read with authors through `client_note_list`
 
 **Sales**
 - `sales` (number per location, location, register, cashier, client **or walk-in**, status: `held` | `completed` | `voided` | `refunded` | `partially_refunded`, **sale currency**, **rate snapshot**, subtotal, discount, tax, total, total_in_base, notes)
@@ -466,9 +469,9 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Suppliers, purchase orders (multi-currency), receiving (partial), purchase returns, reorder suggestions (Purchasing → Orders, Suppliers, Reorder, Returns)
 
 ### Phase 4: Clients
-- [ ] Clients CRUD, tags, notes, consent flags
-- [ ] Stats triggers (spent, visits, last visit…), server-side filter/sort on them
-- [ ] Client profile: purchase history, stats, history tab
+- [x] Clients CRUD, tags, notes, consent flags (Clients → list, profile, Tags; add/edit dialog with a quick mode for the till)
+- [x] Stats triggers (spent, visits, last visit…), server-side filter/sort on them (ledger + hooks for phase 5, rebuild for admins)
+- [x] Client profile: stats, notes, History tab; purchase history is a placeholder until sales exist (phase 5)
 
 ### Phase 5: POS terminal
 - [ ] Register sessions (open/close, float and count **per currency**, cash in/out, Z-report)
@@ -545,6 +548,13 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 4, clients):**
+- Phones without + or 00 are read as Lebanese (the main market); a business elsewhere would need a default country setting.
+- The Purchases tab on a client is empty until phase 5 lists sales there. Phase 5's `complete_sale` must call `private.apply_client_sale` for attached clients; refunds call `private.apply_client_refund`, voids `private.reverse_client_sale`. Voiding a sale that was partly refunded leaves its refunds counted: phase 7 should reverse refunds first (or refuse such voids).
+- Consent who/when is the latest change only; the full trail is in History. Opt-out by reply ("STOP") arrives with messaging (phase 11).
+- History shows the phone in E.164 (+9613123456) and the birthday month as a number.
+- No client CSV import/export yet.
 
 **Known limits to revisit (phase 3, purchasing):**
 - Receipts use the rate fixed when the order was placed, not the rate on the invoice date. If the supplier invoices at another rate, adjust the unit cost while receiving.

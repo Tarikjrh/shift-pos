@@ -24,7 +24,7 @@ returns bigint language sql security definer as $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- Phone normalization (same cases as src/sections/client/phone.test.js)
+-- Phone normalization (same cases as src/utils/phone.test.js)
 -- ---------------------------------------------------------------------------
 select is(private.normalize_phone('03 123 456'), '+9613123456', 'mobile with trunk 0');
 select is(private.normalize_phone('3123456'), '+9613123456', 'mobile without trunk 0');

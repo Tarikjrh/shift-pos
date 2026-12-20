@@ -24,6 +24,7 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - Products are saved whole through `save_product(jsonb)` (options, variants, barcodes, prices, components, images in one transaction); CSV through `import_products` / `export_products`. Categories, brands, tax classes are plain table writes.
 - Stock: only server functions post movements, through `private.post_stock_movement()` (it updates `stock_levels` and enforces the negative-stock rule). Inventory lists read the `stock_*_list` views. Screens default to the header's working location (`useWorkingLocation()`).
 - Purchasing: orders/receipts/returns are RPCs (`save_purchase_order`, `receive_purchase_order`, …); receiving sets the variant cost (weighted average) through `private.apply_receipt_cost()`. Format other currencies with `useCurrencies().format(amount, code)`.
+- Clients: plain table writes; the database normalizes phones (`private.normalize_phone`, mirrored in `src/utils/phone.js`), stamps consent who/when and owns the stats cache. Sales/refunds/voids update stats only through `private.apply_client_sale` / `apply_client_refund` / `reverse_client_sale`. Reuse `<ClientFormDialog quick onUseExisting>` (`src/sections/client`) to create clients from the till.
 - Actions that may need a manager: `useManagerApproval().ensure(permission, reason)` (`src/sections/till/manager-approval.jsx`); the RPC consumes the approval id.
 - Icons: only icons listed in `src/components/iconify/icon-sets.js` work offline (tills). Add new ones there.
 
