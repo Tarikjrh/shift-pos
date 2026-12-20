@@ -15,6 +15,7 @@ const ICONS = {
   blank: icon('ic-blank'),
   settings: icon('ic-params'),
   staff: icon('ic-user'),
+  product: icon('ic-product'),
 };
 
 // ----------------------------------------------------------------------
@@ -37,6 +38,18 @@ export const navData = [
         permission: 'dashboard.view',
       },
       { title: 'Blank', path: paths.dashboard.blank, icon: ICONS.blank },
+    ],
+  },
+  {
+    subheader: 'Catalog',
+    items: [
+      {
+        title: 'Products',
+        path: paths.dashboard.products.root,
+        icon: ICONS.product,
+        permission: 'products.view',
+        deepMatch: true,
+      },
     ],
   },
   {

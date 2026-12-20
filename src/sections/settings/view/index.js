@@ -2,6 +2,8 @@ export * from './settings-roles-view';
 
 export * from './settings-tills-view';
 
+export * from './settings-taxes-view';
+
 export * from './settings-business-view';
 
 export * from './settings-locations-view';

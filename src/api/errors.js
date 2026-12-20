@@ -37,6 +37,17 @@ const MESSAGES_BY_CODE = {
   PGRST116: 'Record not found.',
 };
 
+const UNIQUE_MESSAGES = {
+  categories_name_unique: 'There is already a category with this name here.',
+  brands_name_unique: 'There is already a brand with this name.',
+  tax_classes_name_unique: 'There is already a tax class with this name.',
+  product_variants_sku_unique: 'This SKU is already used by another item.',
+  variant_barcodes_unique: 'This barcode is already used by another item.',
+  product_options_name_unique: 'Two options have the same name.',
+  product_option_values_unique: 'An option has the same value twice.',
+  product_variants_combo_unique: 'Two variants have the same options.',
+};
+
 /** A short, user-facing message for toasts and form errors. */
 export function getErrorMessage(error) {
   const apiError = toApiError(error);
@@ -49,8 +60,14 @@ export function getErrorMessage(error) {
   if (apiError.code === '42501' && apiError.message?.startsWith('Missing permission')) {
     return apiError.message;
   }
-  if (apiError.code === '55000' || apiError.code === 'P0001') {
+  if (['55000', 'P0001', '22023'].includes(apiError.code)) {
     return apiError.message;
+  }
+  // Unique violations: our functions raise a readable message; the raw index error names a constraint.
+  if (apiError.code === '23505') {
+    const constraint = apiError.message?.match(/unique constraint "([^"]+)"/)?.[1];
+    if (!constraint) return apiError.message;
+    return UNIQUE_MESSAGES[constraint] ?? MESSAGES_BY_CODE[23505];
   }
 
   return MESSAGES_BY_CODE[apiError.code] ?? apiError.message;

@@ -12,9 +12,13 @@ export * from './errors';
 
 export * from './records';
 
+export * from './catalog';
+
 export * from './sign-ins';
 
 export * from './business';
+
+export * from './products';
 
 export * from './functions';
 

@@ -19,7 +19,9 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - **Never edit a migration that has been pushed** (dev project or tenants). Fix forward with a new migration.
 - Functions in `private` don't get EXECUTE by default: grant to `authenticated` if RLS/triggers call them as the user.
 - Languages: en, ar (RTL), fr. Messaging (Twilio) is the last phase.
-- Lists: `useServerTable` (`src/hooks`) + `applyListParams` (`src/api/list.js`). Never load a whole table to filter in the browser.
+- Lists: `useServerTable` (`src/hooks`) + `applyListParams` (`src/api/list.js`). Never load a whole table to filter in the browser. Filters UI: `<ListFilters>` + `<ListFiltersResult>` (`src/components/list-filters`).
+- History of a record: `<RecordHistory table id related>` or `<HistoryDialog>` (`src/components/record-history`), reads `audit_log` (needs `audit.view`).
+- Products are saved whole through `save_product(jsonb)` (options, variants, barcodes, prices, components, images in one transaction); CSV through `import_products` / `export_products`. Categories, brands, tax classes are plain table writes.
 - Actions that may need a manager: `useManagerApproval().ensure(permission, reason)` (`src/sections/till/manager-approval.jsx`); the RPC consumes the approval id.
 - Icons: only icons listed in `src/components/iconify/icon-sets.js` work offline (tills). Add new ones there.
 
@@ -27,6 +29,8 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - **UPDATE/DELETE need a WHERE**, even in functions on single-row tables (`where singleton`): Supabase's API loads `safeupdate`. `01_api_safety.test.sql` scans for this.
 - Database tests run on the dev project, which has real data: isolate fixtures (unique names/PINs, set other staff inactive inside the test transaction).
 - Inside a `SECURITY DEFINER` function, permission checks still apply to the caller; use `private.begin_system_action()` only for trusted one-off system work.
+- `product_variants.cost` is hidden with column privileges (only `products.view_cost` sees costs, via `variant_costs()`): never `select *` from `product_variants`, and grant SELECT on any column you add to it.
+- Our own validation errors use SQLSTATE `22023` with a readable message; `getErrorMessage` shows it as is.
 - Refusals that must be recorded (failed PINs, lockouts) are **returned**, not raised: raising rolls back the log row.
 
 ## Non-negotiables (see PLAN.md §2)

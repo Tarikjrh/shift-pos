@@ -19,12 +19,18 @@ const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
 // Staff
 const StaffListPage = lazy(() => import('src/pages/dashboard/staff'));
 const StaffSignInsPage = lazy(() => import('src/pages/dashboard/staff-sign-ins'));
+// Catalog
+const ProductListPage = lazy(() => import('src/pages/dashboard/products/list'));
+const ProductEditPage = lazy(() => import('src/pages/dashboard/products/edit'));
+const CategoriesPage = lazy(() => import('src/pages/dashboard/products/categories'));
+const BrandsPage = lazy(() => import('src/pages/dashboard/products/brands'));
 // Settings
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
 const SettingsLocationsPage = lazy(() => import('src/pages/dashboard/settings/locations'));
 const SettingsRolesPage = lazy(() => import('src/pages/dashboard/settings/roles'));
 const SettingsTillsPage = lazy(() => import('src/pages/dashboard/settings/tills'));
+const SettingsTaxesPage = lazy(() => import('src/pages/dashboard/settings/taxes'));
 
 // ----------------------------------------------------------------------
 
@@ -64,6 +70,11 @@ export const dashboardRoutes = [
       { path: 'blank', element: <BlankPage /> },
       { path: 'staff', element: <StaffListPage /> },
       { path: 'staff/sign-ins', element: <StaffSignInsPage /> },
+      { path: 'products', element: <ProductListPage /> },
+      { path: 'products/categories', element: <CategoriesPage /> },
+      { path: 'products/brands', element: <BrandsPage /> },
+      { path: 'products/new', element: <ProductEditPage /> },
+      { path: 'products/:id', element: <ProductEditPage /> },
       {
         path: 'settings',
         element: settingsLayout(),
@@ -74,6 +85,7 @@ export const dashboardRoutes = [
           { path: 'locations', element: <SettingsLocationsPage /> },
           { path: 'roles', element: <SettingsRolesPage /> },
           { path: 'tills', element: <SettingsTillsPage /> },
+          { path: 'taxes', element: <SettingsTaxesPage /> },
         ],
       },
     ],
