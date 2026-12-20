@@ -160,6 +160,7 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
   const iHaveAll = myPermissions.includes('*');
 
   const [name, setName] = useState(role.name);
+  const [nameTouched, setNameTouched] = useState(false);
   const [description, setDescription] = useState(role.description ?? '');
   const [maxDiscount, setMaxDiscount] = useState(String(role.max_discount_percent ?? 0));
   const [granted, setGranted] = useState(role.permissions);
@@ -234,9 +235,14 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
             label="Role name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            error={!name.trim()}
+            error={nameTouched && !name.trim()}
+            onBlur={() => setNameTouched(true)}
             helperText={
-              role.is_system ? 'System role: you can rename it and change its permissions' : ' '
+              isAdminRole
+                ? 'System role: always has every permission'
+                : role.is_system
+                  ? 'System role: you can rename it and change its permissions'
+                  : ' '
             }
           />
           <TextField
