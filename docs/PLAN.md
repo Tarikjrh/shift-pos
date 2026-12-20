@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-20 · **Status: Phase 0 and Phase 1 done; Phase 2 (catalog) next.**
+> Last updated: 2026-12-20 · **Status: Phases 0–2 done (foundation, setup, catalog); Phase 3 (inventory & purchasing) next.**
 
 ## Status: what's built so far
 
@@ -13,9 +13,11 @@
 | **Staff** | Server-side staff list, add/edit, roles & locations, PINs, email invites or PIN-only logins, sign-in log |
 | **Tills** | Register a device to a store, "Who's working?" screen with PIN sign-in, lock/switch user, lockouts, manager PIN approvals |
 | **Settings** | Business & rules, branding (color + logo), currencies & LBP rate history, roles, tills, locations |
+| **Catalog** | Products & services with up to 3 options → variants (SKU, several barcodes, price, cost hidden without `products.view_cost`), categories (tree), brands, tax classes, per-location prices, service components (stock a service uses), pictures, History tab, CSV import (checked preview, all or nothing) and export |
+| **Lists** | Server-side lists with a reusable filter toolbar + filter chips; reusable History view for any record |
 | **Money** | USD base, LBP with 5,000 cash rounding, mixed-currency balance/change helpers (unit-tested) |
 | **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
-| **Tests** | 151 database tests (pgTAP, on the dev project), 31 unit tests (Vitest) |
+| **Tests** | 228 database tests (pgTAP, on the dev project), 72 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -106,14 +108,18 @@
 ```
 src/
   api/            # data access, one file per domain (business, staff, roles, currencies,
-                  #   locations, staff-access, sign-ins, setup…) + client/errors/list helpers
-  hooks/          # useServerTable (server-side lists, state in the URL)
+                  #   locations, staff-access, sign-ins, setup, catalog, products…) + client/errors/list helpers
+  hooks/          # useServerTable (server-side lists, state in the URL), useBaseCurrency
   tenant/         # which Supabase project (env / device), till device token, request headers
   money/          # currency rounding, conversion, mixed-payment balance, formatting
   auth/           # Supabase session, permissions from JWT claims, guards (Auth/Setup/Permission)
   theme/branding/ # one brand color -> palette, business branding loaded before sign-in
   components/pin-pad/   # shared touch + keyboard PIN keypad
-  sections/       # screens: settings, staff, till (lock screen, manager approval), setup
+  components/list-filters/    # filter toolbar + filter chips for server-side lists
+  components/record-history/  # History tab / dialog (audit log viewer)
+  utils/csv.js    # CSV parse / write (BOM, quoting, formula-safe)
+  sections/       # screens: settings, staff, till (lock screen, manager approval), setup,
+                  #   catalog (categories, brands), product (list, editor, CSV, history)
   pages/, routes/ # route pages and route config (template convention)
   hardware/, pos/ # (phase 5/6) printer/drawer/scanner adapters, the till sale screen
 supabase/
@@ -211,12 +217,15 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 
 **Catalog**
 - `categories` (tree), `brands`
-- `products` (type: `product` | `service`; name, description, category, brand, tax class, track_stock, commission rule, images, active)
-- `product_options` + `product_option_values` (e.g. Size: S/M/L, Color: Black/White)
-- `product_variants`: **the sellable item**. SKU, barcode(s), option values, **cost**, **sale price** (base currency), weight, active. A product without options has exactly one default variant, so all code works with variants only.
-- `variant_barcodes` (several barcodes per variant)
-- `variant_location_prices` (optional price override per location)
-- `product_components` (a service or bundle that **consumes stock**, e.g. "Hair coloring" uses 1 × dye tube variant)
+- `tax_classes` (name, rate %, one default; used only when the business turns tax on)
+- `products` (type: `product` | `service`; name, description, category, brand, tax class, track_stock (always off for services), active). Commission rules come in phase 8.
+- `product_options` + `product_option_values` (up to 3 options, e.g. Size: S/M/L, Color: Black/White)
+- `product_variants`: **the sellable item**. SKU, option values, title ("M / Red"), **cost** (column hidden from the API; read with `variant_costs()` and `products.view_cost`), **sale price** (base currency), active. A product without options has exactly one default variant, so all code works with variants only.
+- `variant_barcodes` (several barcodes per variant, unique among live rows)
+- `variant_location_prices` (optional price override per location; only at locations you work at)
+- `variant_components` (what a service or bundle variant **consumes from stock**, e.g. "Hair coloring" uses 1 × dye tube variant; one level, stocked products only)
+- `product_images` (public `product-images` bucket; first = main picture)
+- Saved as a whole by `save_product(jsonb)`; CSV through `import_products(payloads, dry_run)` / `export_products(filters)`; list read model `product_list` (search over name, SKUs, variant titles and barcodes), `category_tree` (paths, depth, product counts)
 
 **Inventory**
 - `stock_levels` (variant × location → on_hand, reserved, incoming, reorder_point, reorder_qty). Cache maintained by trigger.
@@ -434,11 +443,11 @@ Each phase ends with something usable and demoable. Check items off as we go.
 
 ### Phase 2: Catalog
 - [x] `useServerTable` (built in phase 1 for Staff)
-- [ ] Reusable filter toolbar / filter chips
-- [ ] Categories, brands, products & services, **options & variants**, barcodes, images, cost/sale price + currency, tax class
-- [ ] Per-location price override, service components
-- [ ] Record **History** tab (audit log viewer, reused everywhere)
-- [ ] CSV import/export of products and variants
+- [x] Reusable filter toolbar / filter chips (`src/components/list-filters`, used by Staff, Sign-ins, Brands, Products)
+- [x] Categories (tree), brands, products & services, **options & variants**, barcodes, pictures, cost/sale price (base currency), tax classes (Settings → Taxes)
+- [x] Per-location price override, service components
+- [x] Record **History** tab (`src/components/record-history`; products, categories, brands, tax classes)
+- [x] CSV import/export of products and variants (export follows the list filters; import previews, then saves all or nothing)
 
 ### Phase 3: Inventory, locations & purchasing
 - [ ] Stock levels per variant × location, movement ledger, manual adjustments with reasons
@@ -528,3 +537,9 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 2):**
+- Removing a variant, barcode, location price or picture is a soft delete, so it needs `products.delete` as well as `products.manage` (Admin and Manager have both; matters only for custom roles).
+- CSV import: blank cells leave values unchanged (a field can't be cleared by import). Imports go in batches of 100 products, each all or nothing; if a later batch failed after the preview passed, earlier batches stay saved (the dialog says so).
+- Brand pickers and the brand filter load at most 500 brands (search covers the rest in the Brands page).
+- History of a product's barcodes/prices filters `audit_log` on `new_data->>variant_id` without an index: fine now, add an index if the log grows large.
