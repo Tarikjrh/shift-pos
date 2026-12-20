@@ -34,6 +34,18 @@ export const paths = {
       categories: `${ROOTS.DASHBOARD}/products/categories`,
       brands: `${ROOTS.DASHBOARD}/products/brands`,
     },
+    inventory: {
+      root: `${ROOTS.DASHBOARD}/inventory`,
+      movements: `${ROOTS.DASHBOARD}/inventory/movements`,
+      adjustments: `${ROOTS.DASHBOARD}/inventory/adjustments`,
+      newAdjustment: `${ROOTS.DASHBOARD}/inventory/adjustments/new`,
+      transfers: `${ROOTS.DASHBOARD}/inventory/transfers`,
+      newTransfer: `${ROOTS.DASHBOARD}/inventory/transfers/new`,
+      transfer: (id) => `${ROOTS.DASHBOARD}/inventory/transfers/${id}`,
+      editTransfer: (id) => `${ROOTS.DASHBOARD}/inventory/transfers/${id}/edit`,
+      counts: `${ROOTS.DASHBOARD}/inventory/counts`,
+      count: (id) => `${ROOTS.DASHBOARD}/inventory/counts/${id}`,
+    },
     settings: {
       root: `${ROOTS.DASHBOARD}/settings`,
       business: `${ROOTS.DASHBOARD}/settings/business`,

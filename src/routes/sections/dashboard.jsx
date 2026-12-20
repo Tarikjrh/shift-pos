@@ -24,6 +24,17 @@ const ProductListPage = lazy(() => import('src/pages/dashboard/products/list'));
 const ProductEditPage = lazy(() => import('src/pages/dashboard/products/edit'));
 const CategoriesPage = lazy(() => import('src/pages/dashboard/products/categories'));
 const BrandsPage = lazy(() => import('src/pages/dashboard/products/brands'));
+// Inventory
+const StockPage = lazy(() => import('src/pages/dashboard/inventory/stock'));
+const MovementsPage = lazy(() => import('src/pages/dashboard/inventory/movements'));
+const AdjustmentsPage = lazy(() => import('src/pages/dashboard/inventory/adjustments'));
+const AdjustmentNewPage = lazy(() => import('src/pages/dashboard/inventory/adjustment-new'));
+const TransfersPage = lazy(() => import('src/pages/dashboard/inventory/transfers'));
+const TransferNewPage = lazy(() => import('src/pages/dashboard/inventory/transfer-new'));
+const TransferEditPage = lazy(() => import('src/pages/dashboard/inventory/transfer-edit'));
+const TransferDetailPage = lazy(() => import('src/pages/dashboard/inventory/transfer-detail'));
+const CountsPage = lazy(() => import('src/pages/dashboard/inventory/counts'));
+const CountDetailPage = lazy(() => import('src/pages/dashboard/inventory/count-detail'));
 // Settings
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
@@ -75,6 +86,16 @@ export const dashboardRoutes = [
       { path: 'products/brands', element: <BrandsPage /> },
       { path: 'products/new', element: <ProductEditPage /> },
       { path: 'products/:id', element: <ProductEditPage /> },
+      { path: 'inventory', element: <StockPage /> },
+      { path: 'inventory/movements', element: <MovementsPage /> },
+      { path: 'inventory/adjustments', element: <AdjustmentsPage /> },
+      { path: 'inventory/adjustments/new', element: <AdjustmentNewPage /> },
+      { path: 'inventory/transfers', element: <TransfersPage /> },
+      { path: 'inventory/transfers/new', element: <TransferNewPage /> },
+      { path: 'inventory/transfers/:id', element: <TransferDetailPage /> },
+      { path: 'inventory/transfers/:id/edit', element: <TransferEditPage /> },
+      { path: 'inventory/counts', element: <CountsPage /> },
+      { path: 'inventory/counts/:id', element: <CountDetailPage /> },
       {
         path: 'settings',
         element: settingsLayout(),

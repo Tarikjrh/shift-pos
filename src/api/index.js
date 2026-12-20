@@ -6,6 +6,8 @@ export * from './staff';
 
 export * from './setup';
 
+export * from './stock';
+
 export * from './client';
 
 export * from './errors';
