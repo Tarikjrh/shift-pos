@@ -20,6 +20,7 @@ const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
 const SettingsLocationsPage = lazy(() => import('src/pages/dashboard/settings/locations'));
+const SettingsRolesPage = lazy(() => import('src/pages/dashboard/settings/roles'));
 
 // ----------------------------------------------------------------------
 
@@ -65,6 +66,7 @@ export const dashboardRoutes = [
           { path: 'business', element: <SettingsBusinessPage /> },
           { path: 'currencies', element: <SettingsCurrenciesPage /> },
           { path: 'locations', element: <SettingsLocationsPage /> },
+          { path: 'roles', element: <SettingsRolesPage /> },
         ],
       },
     ],

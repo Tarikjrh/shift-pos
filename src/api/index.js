@@ -1,5 +1,7 @@
 export * from './audit';
 
+export * from './roles';
+
 export * from './staff';
 
 export * from './setup';

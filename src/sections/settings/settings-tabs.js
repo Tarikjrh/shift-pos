@@ -17,6 +17,12 @@ export const SETTINGS_TABS = [
     permission: ['rates.manage', 'currencies.manage'],
   },
   {
+    label: 'Roles & permissions',
+    icon: 'solar:shield-user-bold-duotone',
+    href: paths.dashboard.settings.roles,
+    permission: ['roles.manage'],
+  },
+  {
     label: 'Locations',
     icon: 'solar:map-point-bold-duotone',
     href: paths.dashboard.settings.locations,

@@ -29,6 +29,7 @@ export const paths = {
       business: `${ROOTS.DASHBOARD}/settings/business`,
       currencies: `${ROOTS.DASHBOARD}/settings/currencies`,
       locations: `${ROOTS.DASHBOARD}/settings/locations`,
+      roles: `${ROOTS.DASHBOARD}/settings/roles`,
     },
   },
 };

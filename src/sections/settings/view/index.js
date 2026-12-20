@@ -1,3 +1,5 @@
+export * from './settings-roles-view';
+
 export * from './settings-business-view';
 
 export * from './settings-locations-view';
