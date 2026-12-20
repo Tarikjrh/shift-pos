@@ -70,7 +70,7 @@ export function SupabaseSignUpView() {
         lastName: data.lastName,
       });
 
-      router.push(paths.auth.supabase.verify);
+      router.push(paths.auth.verify);
     } catch (error) {
       console.error(error);
       const feedbackMessage = getErrorMessage(error);
@@ -137,7 +137,7 @@ export function SupabaseSignUpView() {
         description={
           <>
             {`Already have an account? `}
-            <Link component={RouterLink} href={paths.auth.supabase.signIn} variant="subtitle2">
+            <Link component={RouterLink} href={paths.auth.signIn} variant="subtitle2">
               Get started
             </Link>
           </>

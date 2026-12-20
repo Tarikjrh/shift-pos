@@ -1,25 +1,14 @@
+import { paths } from 'src/routes/paths';
+
 import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
+// TODO(phase-1): point these at the staff profile / PIN pages once they exist.
 export const _account = [
-  { label: 'Home', href: '/', icon: <Iconify icon="solar:home-angle-bold-duotone" /> },
   {
-    label: 'Profile',
-    href: '#',
-    icon: <Iconify icon="custom:profile-duotone" />,
+    label: 'Dashboard',
+    href: paths.dashboard.root,
+    icon: <Iconify icon="solar:home-angle-bold-duotone" />,
   },
-  {
-    label: 'Projects',
-    href: '#',
-    icon: <Iconify icon="solar:notes-bold-duotone" />,
-    info: '3',
-  },
-  {
-    label: 'Subscription',
-    href: '#',
-    icon: <Iconify icon="custom:invoice-duotone" />,
-  },
-  { label: 'Security', href: '#', icon: <Iconify icon="solar:shield-keyhole-bold-duotone" /> },
-  { label: 'Account settings', href: '#', icon: <Iconify icon="solar:settings-bold-duotone" /> },
 ];

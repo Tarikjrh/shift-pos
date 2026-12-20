@@ -1,6 +1,5 @@
 import { RHFCode } from './rhf-code';
 import { RHFRating } from './rhf-rating';
-import { RHFEditor } from './rhf-editor';
 import { RHFSlider } from './rhf-slider';
 import { RHFTextField } from './rhf-text-field';
 import { RHFRadioGroup } from './rhf-radio-group';
@@ -18,7 +17,6 @@ import { RHFDatePicker, RHFTimePicker, RHFDateTimePicker } from './rhf-date-pick
 
 export const Field = {
   Code: RHFCode,
-  Editor: RHFEditor,
   Select: RHFSelect,
   Upload: RHFUpload,
   Switch: RHFSwitch,

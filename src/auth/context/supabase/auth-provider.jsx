@@ -1,7 +1,6 @@
 import { useSetState } from 'minimal-shared/hooks';
 import { useMemo, useEffect, useCallback } from 'react';
 
-import axios from 'src/lib/axios';
 import { supabase } from 'src/lib/supabase';
 
 import { AuthContext } from '../auth-context';
@@ -9,13 +8,20 @@ import { AuthContext } from '../auth-context';
 // ----------------------------------------------------------------------
 
 /**
- * NOTE:
- * We only build demo at basic level.
- * Customer will need to do some extra handling yourself if you want to extend the logic and other features...
+ * TODO(phase-1): after the session resolves, load the staff profile
+ * (role, permissions, allowed locations) from the database instead of
+ * reading it from the JWT metadata.
  */
 
 export function AuthProvider({ children }) {
   const { state, setState } = useSetState({ user: null, loading: true });
+
+  const applySession = useCallback(
+    (session) => {
+      setState({ user: session ? { ...session, ...session.user } : null, loading: false });
+    },
+    [setState]
+  );
 
   const checkUserSession = useCallback(async () => {
     try {
@@ -24,31 +30,24 @@ export function AuthProvider({ children }) {
         error,
       } = await supabase.auth.getSession();
 
-      if (error) {
-        setState({ user: null, loading: false });
-        console.error(error);
-        throw error;
-      }
+      if (error) throw error;
 
-      if (session) {
-        const accessToken = session?.access_token;
-
-        setState({ user: { ...session, ...session?.user }, loading: false });
-        axios.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
-      } else {
-        setState({ user: null, loading: false });
-        delete axios.defaults.headers.common.Authorization;
-      }
+      applySession(session);
     } catch (error) {
       console.error(error);
-      setState({ user: null, loading: false });
+      applySession(null);
     }
-  }, [setState]);
+  }, [applySession]);
 
   useEffect(() => {
     checkUserSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+
+    // Keep state in sync with token refresh and sign-in/out in other tabs.
+    // Do not call other supabase methods inside this callback (it can deadlock).
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+
+    return () => data?.subscription?.unsubscribe();
+  }, [checkUserSession, applySession]);
 
   // ----------------------------------------------------------------------
 
@@ -63,8 +62,8 @@ export function AuthProvider({ children }) {
             ...state.user,
             id: state.user?.id,
             accessToken: state.user?.access_token,
-            displayName: state.user?.user_metadata.display_name,
-            role: state.user?.role ?? 'admin',
+            displayName: state.user?.user_metadata?.display_name,
+            role: state.user?.app_metadata?.role ?? null,
           }
         : null,
       checkUserSession,
