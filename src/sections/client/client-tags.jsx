@@ -39,7 +39,8 @@ export function ClientTagLabels({ tagIds, byId, max, sx }) {
     <Box sx={[{ gap: 0.5, display: 'flex', flexWrap: 'wrap' }, ...(Array.isArray(sx) ? sx : [sx])]}>
       {shown.map((tag) => (
         <Label key={tag.id} variant="soft" color={tag.color}>
-          {tag.name}
+          {/* a span: Label capitalizes plain strings, tag names stay as typed */}
+          <span>{tag.name}</span>
         </Label>
       ))}
       {more > 0 && <Label variant="outlined">+{more}</Label>}

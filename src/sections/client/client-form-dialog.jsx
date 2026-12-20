@@ -273,7 +273,7 @@ export function ClientFormDialog({
                 sx={{
                   gap: 2,
                   display: 'grid',
-                  gridTemplateColumns: { xs: '1fr 1fr', sm: '90px 1fr 110px 1fr' },
+                  gridTemplateColumns: { xs: '1fr 1fr', sm: '110px 1fr 100px 1fr' },
                 }}
               >
                 <Field.Select name="birth_day" label="Birthday">
@@ -327,7 +327,7 @@ export function ClientFormDialog({
                 renderOption={(props, id) => (
                   <li {...props} key={id}>
                     <Label variant="soft" color={tagsById[id]?.color}>
-                      {tagsById[id]?.name}
+                      <span>{tagsById[id]?.name}</span>
                     </Label>
                   </li>
                 )}

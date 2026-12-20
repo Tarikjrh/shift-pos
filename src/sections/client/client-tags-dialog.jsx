@@ -63,7 +63,7 @@ function TagRow({ tag, canDelete, onSave, onDelete, onRestore, busy }) {
     return (
       <Box sx={{ gap: 1, display: 'flex', alignItems: 'center', opacity: 0.6 }}>
         <Label variant="outlined" color={tag.color} sx={{ textDecoration: 'line-through' }}>
-          {tag.name}
+          <span>{tag.name}</span>
         </Label>
         <Box sx={{ flex: 1 }} />
         {canDelete && (

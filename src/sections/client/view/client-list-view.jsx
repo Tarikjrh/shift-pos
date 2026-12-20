@@ -218,15 +218,13 @@ export function ClientListView() {
       width: 60,
       getActions: ({ row }) =>
         [
-          !row.deleted_at && (
-            <GridActionsCellItem
-              key="open"
-              showInMenu
-              icon={<Iconify icon="solar:eye-bold" />}
-              label="Open"
-              onClick={() => router.push(paths.dashboard.clients.detail(row.id))}
-            />
-          ),
+          <GridActionsCellItem
+            key="open"
+            showInMenu
+            icon={<Iconify icon="solar:eye-bold" />}
+            label="Open"
+            onClick={() => router.push(paths.dashboard.clients.detail(row.id))}
+          />,
           can('clients.delete') && !row.deleted_at && (
             <GridActionsCellItem
               key="delete"
@@ -306,9 +304,8 @@ export function ClientListView() {
           getRowHeight={() => 'auto'}
           disableRowSelectionOnClick
           disableColumnMenu
-          onRowClick={({ row }) =>
-            !row.deleted_at && router.push(paths.dashboard.clients.detail(row.id))
-          }
+          // deleted clients open too: their profile offers Restore
+          onRowClick={({ row }) => router.push(paths.dashboard.clients.detail(row.id))}
           localeText={{
             noRowsLabel: filtered ? 'Nothing matches these filters' : 'No clients yet',
           }}
