@@ -20,7 +20,7 @@ import { usePermissions } from '../hooks';
  * UI only: the database enforces the same permissions with RLS.
  */
 export function PermissionGuard({ sx, children, hasContent, permission }) {
-  const { can, canAny, isStaff } = usePermissions();
+  const { can, canAny, isStaff, hookActive } = usePermissions();
 
   const allowed = Array.isArray(permission) ? canAny(permission) : can(permission);
 
@@ -41,9 +41,13 @@ export function PermissionGuard({ sx, children, hasContent, permission }) {
 
       <m.div variants={varBounce('in')}>
         <Typography sx={{ color: 'text.secondary' }}>
-          {isStaff
-            ? 'Your role doesn’t allow this. Ask a manager if you need access.'
-            : 'You’re signed in, but you’re not linked to an active staff member. Ask an admin to add you.'}
+          {isStaff && 'Your role doesn’t allow this. Ask a manager if you need access.'}
+          {!isStaff &&
+            hookActive &&
+            'You’re signed in, but you’re not linked to an active staff member. Ask an admin to add you.'}
+          {!isStaff &&
+            !hookActive &&
+            'Logins can’t carry roles yet: the “Customize Access Token” hook isn’t enabled for this business’s Supabase project. Enable it, then sign in again.'}
         </Typography>
       </m.div>
 

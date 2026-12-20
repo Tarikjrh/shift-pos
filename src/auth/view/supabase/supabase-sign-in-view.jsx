@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { useBoolean } from 'minimal-shared/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -14,6 +15,8 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
+
+import { setupKeys, fetchSetupStatus } from 'src/api';
 
 import { Iconify } from 'src/components/iconify';
 import { Form, Field, schemaUtils } from 'src/components/hook-form';
@@ -38,6 +41,8 @@ export function SupabaseSignInView() {
   const showPassword = useBoolean();
 
   const { checkUserSession } = useAuthContext();
+
+  const { data: setup } = useQuery({ queryKey: setupKeys.status, queryFn: fetchSetupStatus });
 
   const [errorMessage, setErrorMessage] = useState(null);
 
@@ -125,12 +130,16 @@ export function SupabaseSignInView() {
       <FormHead
         title="Sign in to your account"
         description={
-          <>
-            {`Don’t have an account? `}
-            <Link component={RouterLink} href={paths.auth.signUp} variant="subtitle2">
-              Get started
-            </Link>
-          </>
+          setup?.needsSetup ? (
+            <>
+              {`New business? `}
+              <Link component={RouterLink} href={paths.auth.signUp} variant="subtitle2">
+                Create the owner account
+              </Link>
+            </>
+          ) : (
+            'Staff accounts are created by your admin.'
+          )
         }
         sx={{ textAlign: { xs: 'center', md: 'left' } }}
       />

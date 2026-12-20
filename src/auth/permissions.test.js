@@ -22,6 +22,7 @@ describe('claimsFromToken', () => {
         })
       )
     ).toEqual({
+      hookActive: true,
       role: 'manager',
       permissions: ['sales.refund'],
       staffId: 's1',
@@ -32,6 +33,11 @@ describe('claimsFromToken', () => {
   it('is safe with no or broken tokens', () => {
     expect(claimsFromToken(null).permissions).toEqual([]);
     expect(claimsFromToken('garbage').permissions).toEqual([]);
+  });
+
+  it('tells when the access token hook is not enabled', () => {
+    expect(claimsFromToken(token({ sub: 'u1', role: 'authenticated' })).hookActive).toBe(false);
+    expect(claimsFromToken(token({ app_permissions: [] })).hookActive).toBe(true);
   });
 });
 

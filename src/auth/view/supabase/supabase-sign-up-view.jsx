@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { useBoolean } from 'minimal-shared/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -15,13 +16,14 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { setupKeys, fetchSetupStatus } from 'src/api';
+
 import { Iconify } from 'src/components/iconify';
 import { Form, Field, schemaUtils } from 'src/components/hook-form';
 
 import { getErrorMessage } from '../../utils';
 import { signUp } from '../../context/supabase';
 import { FormHead } from '../../components/form-head';
-import { SignUpTerms } from '../../components/sign-up-terms';
 
 // ----------------------------------------------------------------------
 
@@ -43,6 +45,11 @@ export function SupabaseSignUpView() {
   const showPassword = useBoolean();
 
   const [errorMessage, setErrorMessage] = useState(null);
+
+  const { data: setup, isPending: setupPending } = useQuery({
+    queryKey: setupKeys.status,
+    queryFn: fetchSetupStatus,
+  });
 
   const defaultValues = {
     firstName: '',
@@ -130,15 +137,30 @@ export function SupabaseSignUpView() {
     </Box>
   );
 
+  if (!setupPending && !setup?.needsSetup) {
+    return (
+      <>
+        <FormHead
+          title="Sign-up is closed"
+          description="This business is already set up. Staff accounts are created by your admin."
+          sx={{ textAlign: { xs: 'center', md: 'left' } }}
+        />
+        <Button component={RouterLink} href={paths.auth.signIn} size="large" variant="outlined">
+          Back to sign in
+        </Button>
+      </>
+    );
+  }
+
   return (
     <>
       <FormHead
-        title="Get started absolutely free"
+        title="Create the owner account"
         description={
           <>
-            {`Already have an account? `}
+            {`You'll set up the business and become its Admin. Already have an account? `}
             <Link component={RouterLink} href={paths.auth.signIn} variant="subtitle2">
-              Get started
+              Sign in
             </Link>
           </>
         }
@@ -154,8 +176,6 @@ export function SupabaseSignUpView() {
       <Form methods={methods} onSubmit={onSubmit}>
         {renderForm()}
       </Form>
-
-      <SignUpTerms />
     </>
   );
 }

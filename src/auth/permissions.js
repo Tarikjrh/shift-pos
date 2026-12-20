@@ -30,6 +30,8 @@ export function claimsFromToken(accessToken) {
   const claims = accessToken ? decodeJwtPayload(accessToken) : {};
 
   return {
+    // false when the custom access token hook isn't enabled on the project
+    hookActive: 'app_permissions' in claims,
     role: claims.app_role ?? null,
     permissions: Array.isArray(claims.app_permissions) ? claims.app_permissions : [],
     staffId: claims.staff_id ?? null,

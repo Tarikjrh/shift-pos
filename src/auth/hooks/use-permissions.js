@@ -29,6 +29,7 @@ export function usePermissions() {
     permissions,
     locationIds,
     isStaff: Boolean(user?.staffId),
+    hookActive: user?.hookActive ?? false,
     can,
     canAny,
     canAll,

@@ -5,6 +5,7 @@ import { CONFIG } from 'src/global-config';
 
 import { authRoutes } from './auth';
 import { errorRoutes } from './error';
+import { setupRoutes } from './setup';
 import { dashboardRoutes } from './dashboard';
 
 // ----------------------------------------------------------------------
@@ -16,6 +17,9 @@ export const routesSection = [
 
   // Auth
   ...authRoutes,
+
+  // First-run setup
+  ...setupRoutes,
 
   // Dashboard
   ...dashboardRoutes,

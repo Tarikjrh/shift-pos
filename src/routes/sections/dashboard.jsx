@@ -6,7 +6,7 @@ import { DashboardLayout } from 'src/layouts/dashboard';
 
 import { LoadingScreen } from 'src/components/loading-screen';
 
-import { AuthGuard } from 'src/auth/guard';
+import { AuthGuard, SetupGate } from 'src/auth/guard';
 
 import { usePathname } from '../hooks';
 
@@ -35,7 +35,13 @@ const dashboardLayout = () => (
 export const dashboardRoutes = [
   {
     path: 'dashboard',
-    element: CONFIG.auth.skip ? dashboardLayout() : <AuthGuard>{dashboardLayout()}</AuthGuard>,
+    element: CONFIG.auth.skip ? (
+      dashboardLayout()
+    ) : (
+      <AuthGuard>
+        <SetupGate>{dashboardLayout()}</SetupGate>
+      </AuthGuard>
+    ),
     children: [
       { index: true, element: <IndexPage /> },
       { path: 'blank', element: <BlankPage /> },

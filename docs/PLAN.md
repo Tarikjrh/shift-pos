@@ -388,7 +388,8 @@ Each phase ends with something usable and demoable. Check items off as we go.
 ### Phase 1: Business setup, auth, roles, branding, currencies
 - [x] `business`, `locations`, `staff`, `roles`, `permissions` + seed defaults (incl. Client role), with anti-escalation guards
 - [x] Custom access token hook (role, permissions, staff id, locations in JWT). **Must be enabled per project:** Authentication → Hooks → Customize Access Token → `public.custom_access_token_hook`
-- [ ] Owner/manager email sign-in; invite staff; register device; **PIN login Edge Function**; manager-PIN approval
+- [x] First-run setup: the first sign-up becomes Admin, names the business and first store (then turn off public sign-ups in Supabase Auth settings)
+- [ ] Invite staff; register device; **PIN login Edge Function**; manager-PIN approval
 - [x] `usePermissions()` / `can()`, `<PermissionGuard>`, nav filtered by permission
 - [x] Branding engine (`generatePalette`, brand colors from the DB before sign-in, cached)
 - [ ] Branding settings page, logo upload (storage bucket), logo on sign-in page
@@ -482,7 +483,7 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 - The original Minimals template is preserved in git commit `f3c4954`. To reuse a removed screen as a design reference:
   `git show f3c4954:src/sections/user/view/user-list-view.jsx`
   Useful references: `sections/user` (list + filters + table), `sections/order` (order details), `sections/invoice` (document + PDF), `sections/product` (forms, upload), `sections/overview/e-commerce` (dashboard widgets), `sections/account` (settings tabs).
-- Kept: theme system, layouts (dashboard, auth-split, auth-centered, simple), all generic components (table, data-grid, hook-form, upload, chart, label, dialogs, popovers, date pickers, phone input…), i18n (en/fr/ar/cn/vi, RTL), Supabase auth views.
+- Kept: theme system, layouts (dashboard, auth-split, auth-centered, simple), all generic components (table, data-grid, hook-form, upload, chart, label, dialogs, popovers, date pickers, phone input…), i18n (en/ar/fr, RTL), Supabase auth views.
 - Kept packages planned for later: `@react-pdf/renderer` (receipts/payslips/reports), `apexcharts` (reports), `mui-one-time-password-input` (PIN entry).
 
 ---
