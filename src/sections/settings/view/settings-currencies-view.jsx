@@ -22,7 +22,7 @@ import CardContent from '@mui/material/CardContent';
 import TablePagination from '@mui/material/TablePagination';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
-import { fToNow, fDateTime } from 'src/utils/format-time';
+import { fFromNow, fDateTime } from 'src/utils/format-time';
 
 import { formatMoney } from 'src/money';
 import {
@@ -125,7 +125,7 @@ function RateCard({ currency, base }) {
         title={`${currency.name} (${currency.code})`}
         subheader={
           currency.rate
-            ? `Set ${fToNow(currency.effectiveFrom)}${names.data?.[currency.setBy] ? ` by ${names.data[currency.setBy]}` : ''}`
+            ? `Set ${fFromNow(currency.effectiveFrom)}${names.data?.[currency.setBy] ? ` by ${names.data[currency.setBy]}` : ''}`
             : 'No rate set yet'
         }
       />

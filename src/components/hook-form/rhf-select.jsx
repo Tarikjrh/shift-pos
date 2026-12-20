@@ -21,7 +21,6 @@ export function RHFSelect({ name, children, helperText, slotProps = {}, ...other
 
   const baseSlotProps = {
     select: {
-      sx: { textTransform: 'capitalize' },
       MenuProps: {
         slotProps: {
           paper: {

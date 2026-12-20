@@ -252,7 +252,7 @@ function LocationDialog({ location, onClose }) {
   const onSubmit = handleSubmit((values) => save.mutateAsync(values).catch(() => {}));
 
   return (
-    <Dialog open fullWidth maxWidth="sm" onClose={onClose}>
+    <Dialog open fullWidth maxWidth="sm" scroll="body" onClose={onClose}>
       <Form methods={methods} onSubmit={onSubmit}>
         <DialogTitle>{isNew ? 'Add location' : `Edit ${location.name}`}</DialogTitle>
         <DialogContent>

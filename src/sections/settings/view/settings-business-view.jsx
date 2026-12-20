@@ -243,6 +243,7 @@ function BrandingCard({ business }) {
 
   const [primary, setPrimary] = useState(business.branding?.primary ?? '');
   const [logoFile, setLogoFile] = useState(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
 
   useEffect(() => {
     setPrimary(business.branding?.primary ?? '');
@@ -250,13 +251,18 @@ function BrandingCard({ business }) {
 
   const savedLogoUrl = brandingFileUrl(business.logo_path);
   const isValid = primary === '' || isHexColor(primary);
-  const isDirty = (business.branding?.primary ?? '') !== primary || !!logoFile;
+  const isDirty = (business.branding?.primary ?? '') !== primary || !!logoFile || removeLogo;
 
   const palette = useMemo(() => (isHexColor(primary) ? generatePalette(primary) : null), [primary]);
 
   const save = useMutation({
     mutationFn: async () => {
-      const logoPath = logoFile ? await uploadLogo(logoFile) : business.logo_path;
+      // Removing a logo only unlinks it; the file stays in storage (nothing is deleted).
+      const logoPath = logoFile
+        ? await uploadLogo(logoFile)
+        : removeLogo
+          ? null
+          : business.logo_path;
       const nextBranding = { ...business.branding };
       if (primary) nextBranding.primary = primary.toUpperCase();
       else delete nextBranding.primary;
@@ -266,6 +272,7 @@ function BrandingCard({ business }) {
     onSuccess: async (saved) => {
       queryClient.setQueryData(businessKeys.detail, saved);
       setLogoFile(null);
+      setRemoveLogo(false);
       await branding.refresh();
       toast.success('Branding saved');
     },
@@ -280,8 +287,13 @@ function BrandingCard({ business }) {
       <CardContent>
         <Stack spacing={3}>
           <UploadAvatar
-            value={logoFile ?? savedLogoUrl}
-            onDrop={(files) => files[0] && setLogoFile(files[0])}
+            value={logoFile ?? (removeLogo ? null : savedLogoUrl)}
+            onDrop={(files) => {
+              if (files[0]) {
+                setLogoFile(files[0]);
+                setRemoveLogo(false);
+              }
+            }}
             accept={{ 'image/png': [], 'image/jpeg': [], 'image/webp': [] }}
             maxSize={2 * 1024 * 1024}
             helperText={
@@ -300,6 +312,20 @@ function BrandingCard({ business }) {
               </Typography>
             }
           />
+
+          {(logoFile || (savedLogoUrl && !removeLogo)) && (
+            <Button
+              size="small"
+              color="inherit"
+              sx={{ alignSelf: 'center', mt: -1 }}
+              onClick={() => {
+                setLogoFile(null);
+                setRemoveLogo(!!savedLogoUrl);
+              }}
+            >
+              Remove logo
+            </Button>
+          )}
 
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
@@ -394,6 +420,7 @@ function BrandingCard({ business }) {
               onClick={() => {
                 setPrimary(business.branding?.primary ?? '');
                 setLogoFile(null);
+                setRemoveLogo(false);
               }}
             >
               Discard

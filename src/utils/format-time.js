@@ -135,6 +135,20 @@ export function fToNow(input) {
   return date.toNow(true);
 }
 
+/**
+ * Relative time with direction, localized: "2 hours ago", "in 3 days".
+ * @example
+ * fFromNow(dayjs().subtract(2, 'hours')) // '2 hours ago'
+ */
+export function fFromNow(input) {
+  if (!input) return '';
+
+  const date = dayjs(input);
+  if (!date.isValid()) return INVALID_DATE;
+
+  return date.fromNow();
+}
+
 // ----------------------------------------------------------------------
 
 /**
