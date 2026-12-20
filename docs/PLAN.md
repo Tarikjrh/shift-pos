@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-20 · **Status: Phases 0–2 done (foundation, setup, catalog); Phase 3 inventory done, purchasing next.**
+> Last updated: 2026-12-20 · **Status: Phases 0–3 done (foundation, setup, catalog, inventory & purchasing); Phase 4 (clients) next.**
 
 ## Status: what's built so far
 
@@ -18,7 +18,8 @@
 | **Lists** | Server-side lists with a reusable filter toolbar + filter chips; reusable History view for any record |
 | **Money** | USD base, LBP with 5,000 cash rounding, mixed-currency balance/change helpers (unit-tested) |
 | **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
-| **Tests** | 305 database tests (pgTAP, on the dev project), 90 unit tests (Vitest) |
+| **Purchasing** | Suppliers (currency, terms) and their items (supplier SKU, pack size, last cost, preferred supplier), purchase orders in any currency (rate fixed when placed), partial receiving (weighted-average cost, receivers needn't see prices), close/cancel, returns to suppliers, reorder suggestions → draft orders per supplier |
+| **Tests** | 354 database tests (pgTAP, on the dev project), 101 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -239,13 +240,14 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - Document numbers per kind and location: `ADJ-`, `TR-`, `CNT-<code>-000001` (`private.next_document_number`, reused for sales later)
 - Read models (filter by `stock.view` + location access themselves, costs only with `products.view_cost`): `stock_level_list` (every stocked variant × location, status ok/low/out/negative), `stock_movement_list`, `stock_adjustment_list`, `stock_transfer_list`, `stock_transfer_item_list`, `stock_count_list`, `stock_count_item_list`; `search_stock_variants(q, location)` for pickers (exact barcode/SKU first)
 
-**Purchasing**
-- `suppliers` (contact, currency, payment terms, notes)
-- `supplier_variants` (supplier SKU, last cost, pack size)
-- `purchase_orders` + items (draft → ordered → partially received → received → closed/cancelled; currency + rate snapshot)
-- `purchase_receipts` + items (receive into a location, partial receipts, actual cost updates variant cost)
-- `purchase_returns` (send goods back to a supplier)
-- Reorder suggestions: variants under their reorder point, grouped by preferred supplier → draft PO.
+**Purchasing** (built)
+- `suppliers` (contact, currency they invoice in, payment terms, notes, active); plain table writes (`purchasing.manage`), soft delete (`purchasing.delete`) refused while orders are open
+- `supplier_variants` (supplier SKU, pack size, preferred supplier: one per variant; `last_cost` + currency set by receiving, column hidden: read through `supplier_variant_list`). Linked automatically when an order is placed or received.
+- `purchase_orders` + items: `save_purchase_order` (draft, any active currency with a rate) → `order_purchase_order` (placed; today's rate fixed on the order) → `receive_purchase_order` (partial receipts) → partially received / received; `close_purchase_order` (nothing more expected), `cancel_purchase_order` (draft, or placed with nothing received; reason required once placed)
+- `purchase_receipts` + items (`RCV-`): receiving posts `purchase_receipt` movements at the cost converted at the order's rate, updates the variant cost to the **weighted average** over stock on hand (all locations) and the supplier's last cost. Changing a cost while receiving needs `purchasing.manage`; receivers with only `purchasing.receive` don't see prices.
+- `purchase_returns` + items (`RTN-`): `create_purchase_return` posts `purchase_return` movements (negative-stock rule applies) at the supplier's last price (same currency) or the item cost; optional link to the order. Returns don't change the average cost.
+- `reorder_suggestions(location)`: variants whose on hand + still on order (drafts included) is at or under the reorder point; quantity = reorder quantity (else enough to get back above the point) rounded up to the supplier's packs; supplier = preferred, else last received from. `create_reorder_purchase_orders` → one draft per supplier priced at the last cost.
+- Costs in all purchasing views are visible with `products.view_cost` or `purchasing.manage`
 
 **Clients**
 - `clients` (name, phone, email, birthday, preferred language, notes, marketing consent per channel, tags)
@@ -461,7 +463,7 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Stock counts (stocktake) with variance posting (full/partial, blind, scan to count)
 - [x] Negative-stock setting + warnings (enforced on every movement that takes stock out), low-stock list at the reorder point
 - [x] Location switcher in the header (reuse `workspaces-popover`): the device's working location
-- [ ] Suppliers, purchase orders (multi-currency), receiving (partial), purchase returns, reorder suggestions
+- [x] Suppliers, purchase orders (multi-currency), receiving (partial), purchase returns, reorder suggestions (Purchasing → Orders, Suppliers, Reorder, Returns)
 
 ### Phase 4: Clients
 - [ ] Clients CRUD, tags, notes, consent flags
@@ -543,6 +545,13 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 3, purchasing):**
+- Receipts use the rate fixed when the order was placed, not the rate on the invoice date. If the supplier invoices at another rate, adjust the unit cost while receiving.
+- Receiving more than ordered is allowed (the order then shows as received); there's no over-receipt warning yet.
+- Supplier invoices, payments and balances (accounts payable) aren't tracked; only goods and their cost.
+- The variant cost is one average across all locations (no per-location costing).
+- Purchase orders aren't printable / emailable yet (reports & PDFs come in phase 9).
 
 **Known limits to revisit (phase 3, inventory):**
 - A transfer shortage is written off in transit (recorded on the line, not booked anywhere else). If the sender simply sent less, fix the source with an adjustment.
