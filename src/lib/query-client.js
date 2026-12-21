@@ -1,5 +1,6 @@
 import { QueryCache, QueryClient, MutationCache } from '@tanstack/react-query';
 
+import { captureError } from 'src/monitoring';
 import { getErrorMessage, isPermanentError } from 'src/api/errors';
 
 import { toast } from 'src/components/snackbar';
@@ -16,12 +17,17 @@ import { toast } from 'src/components/snackbar';
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
+      // bugs and server failures go to monitoring (expected answers don't: see shouldReport)
+      captureError(error, { context: { query: String(query.queryKey?.[0] ?? '') } });
       if (query.meta?.silent) return;
       if (query.state.data !== undefined) toast.error(getErrorMessage(error));
     },
   }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
+      captureError(error, {
+        context: { mutation: String(mutation.options.mutationKey?.[0] ?? '') },
+      });
       if (mutation.meta?.silent || mutation.options.onError) return;
       toast.error(getErrorMessage(error));
     },

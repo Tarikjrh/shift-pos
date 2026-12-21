@@ -11,3 +11,5 @@ export * from './settings-hardware-view';
 export * from './settings-locations-view';
 
 export * from './settings-currencies-view';
+
+export * from './settings-app-errors-view';

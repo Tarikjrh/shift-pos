@@ -3,6 +3,7 @@ import { useMemo, useEffect, useCallback } from 'react';
 
 import { supabase } from 'src/lib/supabase';
 import { queryClient } from 'src/lib/query-client';
+import { setMonitoringUser } from 'src/monitoring';
 
 import { AuthContext } from '../auth-context';
 import { claimsFromToken } from '../../permissions';
@@ -56,6 +57,11 @@ export function AuthProvider({ children }) {
   }, [checkUserSession, applySession]);
 
   // ----------------------------------------------------------------------
+
+  // error reports carry who was signed in (staff id and role only)
+  useEffect(() => {
+    setMonitoringUser(state.user ? claimsFromToken(state.user.access_token) : null);
+  }, [state.user]);
 
   const checkAuthenticated = state.user ? 'authenticated' : 'unauthenticated';
 

@@ -9,14 +9,16 @@
  * - scripts: only its own bundle; 'wasm-unsafe-eval' for the PDF layout engine (yoga, WebAssembly)
  * - styles: its own + inline (MUI / emotion inject <style> tags at run time)
  * - network: data: (the PDF engine's inline WebAssembly / fonts), the tenant's Supabase project
- *   (REST, auth, storage, realtime) and the Iconify API for icons outside the offline set
- *   (src/components/iconify/icon-sets.js)
+ *   (REST, auth, storage, realtime), Sentry (error reports) and the Iconify API for icons
+ *   outside the offline set (src/components/iconify/icon-sets.js)
  * - images: own, data:/blob: (previews, generated PDFs), Supabase storage (logos, product pictures)
  * The Supabase project is per tenant, so its host is a wildcard (*.supabase.co). A tenant on a
  * custom Supabase domain would need it added here.
  */
 
 export const SUPABASE_SOURCES = ['https://*.supabase.co', 'wss://*.supabase.co'];
+// Sentry's ingest hosts (o<org>.ingest.<region>.sentry.io), for error reports (src/monitoring)
+export const SENTRY_SOURCES = ['https://*.sentry.io'];
 export const ICON_API_SOURCES = [
   'https://api.iconify.design',
   'https://api.simplesvg.com',
@@ -31,7 +33,7 @@ export function cspDirectives({ web = false } = {}) {
     'img-src': ["'self'", 'data:', 'blob:', 'https://*.supabase.co'],
     'font-src': ["'self'", 'data:'],
     // data: — the PDF engine fetches its inline WebAssembly / fonts (nothing leaves the device)
-    'connect-src': ["'self'", 'data:', ...SUPABASE_SOURCES, ...ICON_API_SOURCES],
+    'connect-src': ["'self'", 'data:', ...SUPABASE_SOURCES, ...SENTRY_SOURCES, ...ICON_API_SOURCES],
     'media-src': ["'self'", 'blob:'],
     'frame-src': ["'self'", 'blob:'],
     'worker-src': ["'self'", 'blob:'],

@@ -47,6 +47,13 @@ export const SETTINGS_TABS = [
     href: paths.dashboard.settings.locations,
     permission: ['locations.manage'],
   },
+  {
+    // unexpected errors the app reported (src/monitoring)
+    label: 'App errors',
+    icon: 'solar:danger-triangle-bold',
+    href: paths.dashboard.settings.errors,
+    permission: ['audit.view'],
+  },
 ];
 
 export const SETTINGS_PERMISSIONS = [...new Set(SETTINGS_TABS.flatMap((t) => t.permission))];

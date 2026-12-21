@@ -60,12 +60,20 @@ const BLANK_TENANT = {
   'import.meta.env.VITE_SUPABASE_ANON_KEY': '""',
 };
 
+const APP_VERSION = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')
+).version;
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const electron = mode === 'electron';
 
   return {
-    define: electron ? BLANK_TENANT : {},
+    // the app's version, for error reports (src/monitoring)
+    define: {
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
+      ...(electron ? BLANK_TENANT : {}),
+    },
     build: electron ? { outDir: 'dist-electron/app', emptyOutDir: true } : {},
     plugins: [
       react(),

@@ -36,6 +36,8 @@ export * from './functions';
 
 export * from './locations';
 
+export * from './app-errors';
+
 export * from './currencies';
 
 export * from './purchasing';

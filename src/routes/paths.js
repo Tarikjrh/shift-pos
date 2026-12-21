@@ -85,6 +85,7 @@ export const paths = {
       tills: `${ROOTS.DASHBOARD}/settings/tills`,
       hardware: `${ROOTS.DASHBOARD}/settings/hardware`,
       taxes: `${ROOTS.DASHBOARD}/settings/taxes`,
+      errors: `${ROOTS.DASHBOARD}/settings/errors`,
     },
   },
 };
