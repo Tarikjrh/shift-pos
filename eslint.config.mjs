@@ -182,7 +182,7 @@ export const customConfig = {
 
 export default [
   { files: ['**/*.{js,mjs,cjs,ts,jsx,tsx}'] },
-  { ignores: ['*', '!src/', '!eslint.config.*'] },
+  { ignores: ['*', '!src/', '!electron/', '!eslint.config.*'] },
   {
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
@@ -192,4 +192,9 @@ export default [
   eslintJs.configs.recommended,
   reactPlugin.configs.flat.recommended,
   customConfig,
+  {
+    // Electron main process: node built-ins
+    files: ['electron/**/*.{js,cjs}'],
+    rules: { 'import/no-unresolved': [2, { ignore: ['^node:', '^electron$'] }] },
+  },
 ];

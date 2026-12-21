@@ -42,13 +42,26 @@ function tenantManifest(env) {
   };
 }
 
+/**
+ * `--mode electron` builds the desktop app (yarn electron:build / electron:dev): no tenant is
+ * baked in (each till is connected on first launch, see src/tenant) and no tenant.json.
+ */
+const BLANK_TENANT = {
+  'import.meta.env.VITE_TENANT_NAME': '""',
+  'import.meta.env.VITE_SUPABASE_URL': '""',
+  'import.meta.env.VITE_SUPABASE_ANON_KEY': '""',
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const electron = mode === 'electron';
 
   return {
+    define: electron ? BLANK_TENANT : {},
+    build: electron ? { outDir: 'dist-electron/app', emptyOutDir: true } : {},
     plugins: [
       react(),
-      tenantManifest(env),
+      !electron && tenantManifest(env),
       checker({
         eslint: {
           useFlatConfig: true,

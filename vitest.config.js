@@ -8,7 +8,7 @@ export default defineConfig({
     alias: [{ find: /^src(.+)/, replacement: path.resolve(process.cwd(), 'src/$1') }],
   },
   test: {
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.js', 'electron/**/*.test.js'],
     environment: 'node',
   },
 });
