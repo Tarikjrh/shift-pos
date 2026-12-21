@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–5 done (foundation, setup, catalog, inventory & purchasing, clients, the till); Phase 6 (Electron) next.**
+> Last updated: 2026-12-21 · **Status: Phases 0–6 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app); Phase 7 (sales management) next.**
 
 ## Status: what's built so far
 
@@ -21,7 +21,8 @@
 | **Purchasing** | Suppliers (currency, terms) and their items (supplier SKU, pack size, last cost, preferred supplier), purchase orders in any currency (rate fixed when placed), partial receiving (weighted-average cost, receivers needn't see prices), close/cancel, returns to suppliers, reorder suggestions → draft orders per supplier |
 | **Clients** | Clients with phones normalized for Lebanon (unique, searchable in any format), email, birthday (year optional), language, important notes, marketing consent per channel (who/when recorded by the database), tags, timestamped staff notes; cached stats (spent, refunded, visits, average ticket, first/last visit) recomputed from a ledger the sale functions will feed; list filtered/sorted on tags, consent, birthday month and stats; profile with stats, notes and History; add/edit dialog with a quick mode for the till |
 | **Till** | Full-screen sale screen on registered tills (`/pos`, where PIN sign-in lands): product tiles by category, search, barcode scan, variant picker, cart with line/cart discounts (% or amount), price changes, seller per line, client or walk-in (quick create), hold/resume. Payment by method and currency with the amount due and change in any currency (or a mix), cash rounding recorded on the sale, manager approvals for discounts above the limit and price changes, safe retry. Receipts and X/Z reports (browser print, 80/58 mm). Register sessions: float per currency, cash in/out, blind close with counts, over/short per currency. Idle lock |
-| **Tests** | 500 database tests (pgTAP, on the dev project), 169 unit tests (Vitest) |
+| **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
+| **Tests** | 500 database tests (pgTAP, on the dev project), 197 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -130,7 +131,7 @@ src/
                   #   purchasing, client (list, profile, form/quick create, tags, notes)
   pages/, routes/ # route pages and route config (template convention)
   hardware/       # printReceipt / openDrawer / onScan: web adapter (print dialog, keyboard-wedge
-                  #   scanner) and the desktop bridge (window.shiftpos, phase 6)
+                  #   scanner), the desktop adapter (window.shiftpos), device hardware settings
   pos/            # cart pricing + payment settlement, mirroring the database (unit-tested)
   sections/pos/   # the till sale screen, payment, receipts / Z report HTML, register dialogs
 supabase/
@@ -141,7 +142,9 @@ supabase/
 scripts/
   dev-db.mjs      # dev project: status, push, test, query, deploy functions
   tenants/        # all tenants: status, migrate, deploy functions + new-tenant checklist
-electron/         # (phase 6) main, preload, printer, serial
+electron/         # desktop shell: main, preload (window.shiftpos), printing / ESC-POS / drawer,
+                  #   serial scanner, settings file, tenant fetch, updater. See docs/ELECTRON.md
+electron-builder.config.cjs   # NSIS + DMG installers, signing/notarization/update from env vars
 ```
 
 ---
@@ -374,10 +377,11 @@ How it's stored:
 | Label printing | Later: barcode labels for variants | Later |
 | Customer display | Later: second window facing the customer | — |
 
-- `src/hardware/index.js` exposes `printReceipt()`, `openDrawer()`, `onScan()`, `listPrinters()`. It picks the Electron adapter when `window.shiftpos` exists.
+- `src/hardware/index.js` exposes `printReceipt()`, `openDrawer()`, `onScan()`, `listPrinters()`, `getSettings()` / `saveSettings()`, `listSerialPorts()`, `scannerStatus()`, `appInfo()`. It picks the Electron adapter when `window.shiftpos` exists.
+- As built (phase 6): raw ESC/POS prints the receipt HTML as a raster image (so Arabic and logos match the driver output) and goes to a network printer (TCP 9100) or the named printer (CUPS `lp -o raw`, Windows spooler RAW). Settings live in `<userData>/hardware.json` (desktop) or localStorage (browser: paper width only). Details and build/sign/update steps: `docs/ELECTRON.md`.
 - Electron loads the **bundled** app (not a remote URL), with `contextIsolation: true` and a minimal preload bridge.
 - Tenant setup on first launch: enter the tenant code → stores Supabase URL + anon key → manager signs in → register the device.
-- Per-register hardware settings (printer, paper width, scanner port/baud, drawer pin) are stored on the device and synced to `registers`.
+- Per-register hardware settings (printer, paper width, scanner port/baud, drawer pin) are stored on the device (not synced to `registers` yet, see §18).
 - Packaging: `electron-builder` → Windows installer (NSIS) + macOS DMG (signed and notarized: needs an Apple Developer account). Auto-update via `electron-updater`. A Windows code-signing certificate is recommended so SmartScreen doesn't warn.
 
 ---
@@ -487,10 +491,10 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] `src/hardware` interface with the web adapter (keyboard-wedge scanner, print dialog) and the desktop bridge's shape
 
 ### Phase 6: Electron (Windows + macOS)
-- [ ] Electron shell + preload bridge, dev & build scripts, tenant setup screen
-- [ ] Silent printing / ESC-POS receipts, drawer kick, serial barcode scanner
-- [ ] Per-register hardware settings, hardware test page
-- [ ] Installers (NSIS + DMG), signing/notarization, auto-update
+- [x] Electron shell + preload bridge, dev & build scripts, tenant setup screen
+- [x] Silent printing / ESC-POS receipts, drawer kick, serial barcode scanner (built and tested without real hardware, see §18)
+- [x] Per-register hardware settings, hardware test page
+- [x] Installers (NSIS + DMG), signing/notarization, auto-update (config + docs; signing needs the certificates, see docs/ELECTRON.md)
 
 ### Phase 7: Sales management
 - [ ] Sales list (server-side) + sale detail (payments and change per currency)
@@ -554,6 +558,15 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 None right now. New questions go here as they come up.
 
+**Known limits to revisit (phase 6, the desktop app):**
+- Tested on macOS only, without till hardware: the shell, bridge, device setup, settings and test page in the dev and packaged app; driver printing as PDF (same page as the silent print); ESC/POS bytes decoded back to an image; raw jobs and drawer pulses received by a stand-in network printer on port 9100. **Not tested:** a real silent print, a thermal printer by USB (`lp -o raw`), a cash drawer opening, a serial scanner reading codes, anything on Windows (raw spooler path, silent print), and the Windows installer (the cross-build timed out downloading Electron for Windows here). Try them on a till with Settings > Hardware.
+- Installers are unsigned until the Apple Developer ID / Windows certificate are set up (env vars in docs/ELECTRON.md); auto-update needs `SHIFTPOS_UPDATE_URL` and was not exercised end to end. App icon is the template logo.
+- Hardware settings stay on the device; not synced to `registers` (a replaced computer is set up again).
+- The till token is still in localStorage, not the OS keychain.
+- Settings > Hardware needs `registers.manage`; a cashier can't open it.
+- The drawer opens through the receipt printer only (no separate serial/USB drawer).
+- No Content-Security-Policy on the bundled app yet (navigation and new windows are locked down; the page has no node access).
+
 **Known limits to revisit (phase 5, the till):**
 - Refunds and voids come in phase 7 (sales can't be undone at the till yet). Voiding a partly refunded sale must reverse its refunds first.
 - One cart discount per sale (columns on `sales`), not a separate `sale_discounts` table.
@@ -563,7 +576,7 @@ None right now. New questions go here as they come up.
 - The till screen needs a tablet-landscape or desktop width (on a phone only the cart shows).
 - The till's stock warning uses the stock when the item was added; the server checks again when completing.
 - Idle lock is fixed at 5 minutes (not a setting yet). PIN switch and idle lock weren't exercised in the browser (they sign the person out); manager approvals at the till are covered by database tests, not the browser.
-- Cash drawer and silent printing need the desktop app (phase 6); in a browser the receipt opens the print dialog.
+- Cash drawer and silent printing need the desktop app (phase 6, built); in a browser the receipt opens the print dialog.
 
 **Known limits to revisit (phase 4, clients):**
 - Phones without + or 00 are read as Lebanese (the main market); a business elsewhere would need a default country setting.
