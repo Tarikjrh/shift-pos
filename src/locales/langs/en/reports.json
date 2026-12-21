@@ -1,0 +1,18 @@
+{
+  "{{count}} items_one": "{{count}} item",
+  "{{count}} items_other": "{{count}} items",
+  "yesterday: {{count}} sales_one": "yesterday: {{count}} sale",
+  "yesterday: {{count}} sales_other": "yesterday: {{count}} sales",
+  "{{count}} refunds_one": "{{count}} refund",
+  "{{count}} refunds_other": "{{count}} refunds",
+  "{{count}} items at or under the reorder point_one": "{{count}} item at or under the reorder point",
+  "{{count}} items at or under the reorder point_other": "{{count}} items at or under the reorder point",
+  "{{count}} sales, last {{when}}_one": "{{count}} sale, last {{when}}",
+  "{{count}} sales, last {{when}}_other": "{{count}} sales, last {{when}}",
+  "{{count}} sales_one": "{{count}} sale",
+  "{{count}} sales_other": "{{count}} sales",
+  "{{count}} days_one": "{{count}} day",
+  "{{count}} days_other": "{{count}} days",
+  "Totals ({{count}} rows)_one": "Totals ({{count}} row)",
+  "Totals ({{count}} rows)_other": "Totals ({{count}} rows)"
+}

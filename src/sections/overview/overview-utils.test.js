@@ -1,6 +1,6 @@
 import { it, expect, describe } from 'vitest';
 
-import { plural, daysChart, hoursChart, averageTicket, percentChange } from './overview-utils';
+import { daysChart, hoursChart, averageTicket, percentChange } from './overview-utils';
 
 describe('dashboard helpers', () => {
   it('percent change against yesterday', () => {
@@ -33,11 +33,5 @@ describe('dashboard helpers', () => {
     expect(chart.categories.at(-1)).toBe('18:00');
     expect(chart.data[0]).toBe(35.1);
     expect(hoursChart(hours.map((h) => ({ ...h, net: 0 }))).categories).toHaveLength(10);
-  });
-
-  it('plurals', () => {
-    expect(plural(1, 'refund')).toBe('1 refund');
-    expect(plural(0, 'sale')).toBe('0 sales');
-    expect(plural('3', 'item')).toBe('3 items');
   });
 });

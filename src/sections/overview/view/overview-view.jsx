@@ -12,6 +12,7 @@ import { paths } from 'src/routes/paths';
 
 import { fToNow, fDateTime } from 'src/utils/format-time';
 
+import { tKey, useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useWorkingLocation } from 'src/hooks';
 import { reportKeys, fetchDashboard, getErrorMessage } from 'src/api';
@@ -23,17 +24,18 @@ import { formatQty } from 'src/sections/inventory/stock-utils';
 import { usePermissions } from 'src/auth/hooks';
 
 import { ListRow, ListWidget, ChartWidget, SummaryWidget } from '../overview-widgets';
-import { plural, daysChart, hoursChart, averageTicket, percentChange } from '../overview-utils';
+import { daysChart, hoursChart, averageTicket, percentChange } from '../overview-utils';
 
 // ----------------------------------------------------------------------
 
 const STOCK_STATUS = {
-  low: { label: 'Low', color: 'warning' },
-  out: { label: 'Out', color: 'error' },
-  negative: { label: 'Below zero', color: 'error' },
+  low: { label: tKey('Low'), color: 'warning' },
+  out: { label: tKey('Out of stock'), color: 'error' },
+  negative: { label: tKey('Below zero'), color: 'error' },
 };
 
 export function OverviewView() {
+  const { t } = useTranslate('reports');
   const [searchParams, setSearchParams] = useSearchParams();
   const working = useWorkingLocation();
   const { format, base } = useCurrencies();
@@ -58,14 +60,14 @@ export function OverviewView() {
   return (
     <DashboardContent maxWidth="xl">
       <CustomBreadcrumbs
-        heading="Dashboard"
-        links={[{ name: allLocations ? 'All your locations' : (working.location?.name ?? '') }]}
+        heading={t('Dashboard')}
+        links={[{ name: allLocations ? t('All your locations') : (working.location?.name ?? '') }]}
         action={
           working.locations.length > 1 && (
             <TextField
               select
               size="small"
-              label="Showing"
+              label={t('Showing')}
               value={allLocations ? 'all' : 'working'}
               onChange={(e) =>
                 setSearchParams(e.target.value === 'all' ? { location: 'all' } : {}, {
@@ -75,9 +77,11 @@ export function OverviewView() {
               sx={{ minWidth: 220 }}
             >
               {working.locationId && (
-                <MenuItem value="working">Working location · {working.location?.name}</MenuItem>
+                <MenuItem value="working">
+                  {t('Working location · {{name}}', { name: working.location?.name })}
+                </MenuItem>
               )}
-              <MenuItem value="all">All your locations</MenuItem>
+              <MenuItem value="all">{t('All your locations')}</MenuItem>
             </TextField>
           )
         }
@@ -109,36 +113,41 @@ export function OverviewView() {
             <>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <SummaryWidget
-                  title="Net sales today"
+                  title={t('Net sales today')}
                   value={money(today.net)}
                   change={percentChange(today.net, sales.yesterday.net)}
-                  caption={`vs yesterday (${money(sales.yesterday.net)})`}
+                  caption={t('vs yesterday ({{amount}})', { amount: money(sales.yesterday.net) })}
                   icon="solar:wad-of-money-bold"
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <SummaryWidget
-                  title="Sales today"
+                  title={t('Sales today')}
                   value={formatQty(today.sales)}
-                  caption={`${plural(today.items, 'item', formatQty)} · yesterday ${plural(sales.yesterday.sales, 'sale', formatQty)}`}
+                  caption={`${t('{{count}} items', { count: Number(today.items) || 0 })} · ${t(
+                    'yesterday: {{count}} sales',
+                    { count: Number(sales.yesterday.sales) || 0 }
+                  )}`}
                   icon="solar:cart-3-bold"
                   color="info"
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <SummaryWidget
-                  title="Average sale"
+                  title={t('Average sale')}
                   value={money(averageTicket(today.net, today.sales))}
-                  caption={`Discounts given ${money(today.discounts)}`}
+                  caption={t('Discounts given: {{amount}}', { amount: money(today.discounts) })}
                   icon="solar:bill-list-bold-duotone"
                   color="success"
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <SummaryWidget
-                  title="Refunds today"
+                  title={t('Refunds today')}
                   value={money(data.refunds_today?.total ?? 0)}
-                  caption={plural(data.refunds_today?.count, 'refund', formatQty)}
+                  caption={t('{{count}} refunds', {
+                    count: Number(data.refunds_today?.count) || 0,
+                  })}
                   icon="solar:reply-bold"
                   color="warning"
                 />
@@ -146,8 +155,8 @@ export function OverviewView() {
 
               <Grid size={{ xs: 12, md: 8 }}>
                 <ChartWidget
-                  title="Net sales, last 14 days"
-                  subheader="Voided sales left out; refunds taken off the day of the sale"
+                  title={t('Net sales, last 14 days')}
+                  subheader={t('Voided sales left out; refunds taken off the day of the sale')}
                   chart={{ ...daysChart(sales.days), type: 'bar' }}
                   formatY={money}
                 />
@@ -157,24 +166,29 @@ export function OverviewView() {
 
           <Grid size={{ xs: 12, md: today ? 4 : 6 }}>
             <ListWidget
-              title="Exchange rates"
-              subheader={`Per 1 ${data.currency}`}
+              title={t('Exchange rates')}
+              subheader={t('Per 1 {{currency}}', { currency: data.currency })}
               href={
                 canAny(['rates.manage', 'currencies.manage'])
                   ? paths.dashboard.settings.currencies
                   : null
               }
-              linkLabel="Set rates"
-              empty="Only the base currency is active."
+              linkLabel={t('Set rates')}
+              empty={t('Only the base currency is active.')}
             >
               {(data.rates ?? []).map((r) => (
                 <ListRow
                   key={r.code}
                   primary={r.code}
                   secondary={
-                    r.effective_from
-                      ? `Set ${fToNow(r.effective_from)}${r.set_by ? ` by ${r.set_by}` : ''}`
-                      : 'No rate set yet'
+                    !r.effective_from
+                      ? t('No rate set yet')
+                      : r.set_by
+                        ? t('Set {{when}} by {{name}}', {
+                            when: fToNow(r.effective_from),
+                            name: r.set_by,
+                          })
+                        : t('Set {{when}}', { when: fToNow(r.effective_from) })
                   }
                   value={r.rate ? Number(r.rate).toLocaleString('en-US') : '—'}
                 />
@@ -185,8 +199,8 @@ export function OverviewView() {
           {today && (
             <Grid size={{ xs: 12, md: 6 }}>
               <ChartWidget
-                title="Today by hour"
-                subheader="Business time zone"
+                title={t('Today by hour')}
+                subheader={t('Business time zone')}
                 chart={{ ...hoursChart(sales.hours), type: 'bar' }}
                 formatY={money}
                 height={260}
@@ -197,18 +211,22 @@ export function OverviewView() {
           {data.top_sellers && (
             <Grid size={{ xs: 12, md: 6 }}>
               <ListWidget
-                title="Top sellers"
-                subheader="Last 7 days, net of refunds"
+                title={t('Top sellers')}
+                subheader={t('Last 7 days, net of refunds')}
                 href={canReports ? paths.dashboard.reports.report('sales_by_variant') : null}
-                linkLabel="Sales by item"
-                empty="No sales in the last 7 days."
+                linkLabel={t('Sales by item')}
+                empty={t('No sales in the last 7 days.')}
               >
-                {data.top_sellers.map((t, i) => (
+                {data.top_sellers.map((seller, i) => (
                   <ListRow
-                    key={t.variant_id}
-                    primary={`${i + 1}. ${t.label}`}
-                    secondary={`${formatQty(t.quantity)} sold${t.product_type === 'service' ? ' · service' : ''}`}
-                    value={money(t.net)}
+                    key={seller.variant_id}
+                    primary={`${i + 1}. ${seller.label}`}
+                    secondary={
+                      seller.product_type === 'service'
+                        ? t('{{qty}} sold · service', { qty: formatQty(seller.quantity) })
+                        : t('{{qty}} sold', { qty: formatQty(seller.quantity) })
+                    }
+                    value={money(seller.net)}
                   />
                 ))}
               </ListWidget>
@@ -218,32 +236,27 @@ export function OverviewView() {
           {data.tills && (
             <Grid size={{ xs: 12, md: data.low_stock ? 7 : 12 }}>
               <ListWidget
-                title="Tills"
-                subheader={`${data.tills.filter((t) => t.session_id).length} of ${data.tills.length} open`}
+                title={t('Tills')}
+                subheader={t('Open: {{open}} of {{total}}', {
+                  open: data.tills.filter((till) => till.session_id).length,
+                  total: data.tills.length,
+                })}
                 href={canAny(['registers.manage']) ? paths.dashboard.settings.tills : null}
-                linkLabel="Manage tills"
-                empty="No tills registered here yet."
+                linkLabel={t('Manage tills')}
+                empty={t('No tills registered here yet.')}
               >
-                {data.tills.map((t) => (
+                {data.tills.map((till) => (
                   <ListRow
-                    key={t.register_id}
-                    primary={`${t.register} · ${t.location}`}
-                    secondary={
-                      t.session_id
-                        ? `${t.session_number} opened ${fDateTime(t.opened_at)}${t.opened_by ? ` by ${t.opened_by}` : ''}${
-                            t.sales !== null && t.sales !== undefined
-                              ? ` · ${plural(t.sales, 'sale')}${t.last_sale_at ? `, last ${fToNow(t.last_sale_at)}` : ''}`
-                              : ''
-                          }`
-                        : 'Closed'
-                    }
+                    key={till.register_id}
+                    primary={`${till.register} · ${till.location}`}
+                    secondary={till.session_id ? tillSession(t, till) : t('Closed')}
                     value={
-                      t.session_id && t.net !== null && t.net !== undefined
-                        ? money(t.net)
+                      till.session_id && till.net !== null && till.net !== undefined
+                        ? money(till.net)
                         : undefined
                     }
-                    label={t.session_id ? 'Open' : 'Closed'}
-                    labelColor={t.session_id ? 'success' : 'default'}
+                    label={till.session_id ? t('Open') : t('Closed')}
+                    labelColor={till.session_id ? 'success' : 'default'}
                   />
                 ))}
               </ListWidget>
@@ -253,23 +266,28 @@ export function OverviewView() {
           {data.low_stock && (
             <Grid size={{ xs: 12, md: data.tills ? 5 : 12 }}>
               <ListWidget
-                title="Low stock"
-                subheader={`${data.low_stock.count} item${data.low_stock.count === 1 ? '' : 's'} at or under the reorder point`}
+                title={t('Low stock')}
+                subheader={t('{{count}} items at or under the reorder point', {
+                  count: Number(data.low_stock.count) || 0,
+                })}
                 href={
                   canReports
                     ? paths.dashboard.reports.report('low_stock')
                     : paths.dashboard.inventory.root
                 }
-                linkLabel={canReports ? 'Low-stock report' : 'Stock'}
-                empty="Nothing is running low."
+                linkLabel={canReports ? t('Low-stock report') : t('Stock')}
+                empty={t('Nothing is running low.')}
               >
                 {data.low_stock.items.map((item) => (
                   <ListRow
                     key={item.key}
                     primary={item.label}
-                    secondary={`${item.location} · reorder at ${formatQty(item.reorder_point)}`}
+                    secondary={t('{{location}} · reorder at {{qty}}', {
+                      location: item.location,
+                      qty: formatQty(item.reorder_point),
+                    })}
                     value={formatQty(item.on_hand)}
-                    label={STOCK_STATUS[item.status]?.label}
+                    label={STOCK_STATUS[item.status] && t(STOCK_STATUS[item.status].label)}
                     labelColor={STOCK_STATUS[item.status]?.color}
                   />
                 ))}
@@ -280,7 +298,7 @@ export function OverviewView() {
           {!today && (
             <Grid size={12}>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Sales figures show for people who can see reports or all sales.
+                {t('Sales figures show for people who can see reports or all sales.')}
               </Typography>
             </Grid>
           )}
@@ -288,4 +306,18 @@ export function OverviewView() {
       )}
     </DashboardContent>
   );
+}
+
+/** "S-12 opened 21 Dec 2026 9:00 am by Rana · 4 sales, last 5 minutes ago" */
+function tillSession(t, till) {
+  const vars = { session: till.session_number, when: fDateTime(till.opened_at) };
+  const opened = till.opened_by
+    ? t('{{session}} opened {{when}} by {{name}}', { ...vars, name: till.opened_by })
+    : t('{{session}} opened {{when}}', vars);
+  if (till.sales === null || till.sales === undefined) return opened;
+  const count = Number(till.sales) || 0;
+  const sold = till.last_sale_at
+    ? t('{{count}} sales, last {{when}}', { count, when: fToNow(till.last_sale_at) })
+    : t('{{count}} sales', { count });
+  return `${opened} · ${sold}`;
 }

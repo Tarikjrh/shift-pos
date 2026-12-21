@@ -11,6 +11,7 @@ import CardActionArea from '@mui/material/CardActionArea';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { reportKeys, getErrorMessage, fetchAvailableReports } from 'src/api';
 
@@ -23,6 +24,7 @@ import { REPORTS, REPORT_GROUPS } from '../report-defs';
 
 /** Every report the person may run, by group. */
 export function ReportsView() {
+  const { t } = useTranslate('reports');
   const available = useQuery({ queryKey: reportKeys.available, queryFn: fetchAvailableReports });
   const allowed = new Set(available.data ?? []);
 
@@ -34,15 +36,15 @@ export function ReportsView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Reports"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Reports' }]}
+        heading={t('Reports')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Reports') }]}
         sx={{ mb: 3 }}
       />
 
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 4, maxWidth: 760 }}>
-        Amounts are in the base currency unless a report is about tenders or cash drawers, which
-        keep each currency on its own. Days follow the business time zone. Voided sales are left
-        out; refunds count against the sale they came from unless the report says otherwise.
+        {t(
+          'Amounts are in the base currency unless a report is about tenders or cash drawers, which keep each currency on its own. Days follow the business time zone. Voided sales are left out; refunds count against the sale they came from unless the report says otherwise.'
+        )}
       </Typography>
 
       {available.error && <Alert severity="error">{getErrorMessage(available.error)}</Alert>}
@@ -56,7 +58,7 @@ export function ReportsView() {
       )}
 
       {available.isSuccess && !groups.length && (
-        <Alert severity="info">You don&apos;t have access to any report.</Alert>
+        <Alert severity="info">{t('You don’t have access to any report.')}</Alert>
       )}
 
       <Stack spacing={5}>
@@ -64,7 +66,7 @@ export function ReportsView() {
           <Box key={group.key}>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
               <Iconify icon={group.icon} width={22} sx={{ color: 'primary.main' }} />
-              <Typography variant="h6">{group.title}</Typography>
+              <Typography variant="h6">{t(group.title)}</Typography>
             </Stack>
             <Box
               sx={{
@@ -80,10 +82,10 @@ export function ReportsView() {
                     href={paths.dashboard.reports.report(report.key)}
                     sx={{ p: 2.5, height: 1, alignItems: 'flex-start', display: 'block' }}
                   >
-                    <Typography variant="subtitle1">{report.title}</Typography>
+                    <Typography variant="subtitle1">{t(report.title)}</Typography>
                     {report.description && (
                       <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                        {report.description}
+                        {t(report.description)}
                       </Typography>
                     )}
                   </CardActionArea>

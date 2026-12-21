@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+
 // ----------------------------------------------------------------------
 // Pure helpers for the dashboard (unit-tested in overview-utils.test.js).
 // ----------------------------------------------------------------------
@@ -16,26 +18,12 @@ export function averageTicket(net, sales) {
   return n ? Math.round((Number(net) / n) * 100) / 100 : 0;
 }
 
-/** dashboard().sales.days -> chart { categories: ['8 Dec', …], data: [net…] } */
+/** dashboard().sales.days -> chart { categories: ['8 Dec', …], data: [net…] } (months in dayjs's locale) */
 export function daysChart(days = []) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
   return {
     categories: days.map((d) => {
-      const [, m, day] = String(d.day).split('-').map(Number);
-      return `${day} ${months[m - 1]}`;
+      const [y, m, day] = String(d.day).split('-').map(Number);
+      return dayjs(new Date(y, m - 1, day)).format('D MMM');
     }),
     data: days.map((d) => Number(d.net) || 0),
   };
@@ -51,10 +39,4 @@ export function hoursChart(hours = []) {
     categories: shown.map((h) => `${String(h.hour).padStart(2, '0')}:00`),
     data: shown.map((h) => Number(h.net) || 0),
   };
-}
-
-/** 1 -> "1 sale", 3 -> "3 sales" (count formatted by `format`). */
-export function plural(count, word, format = String) {
-  const n = Number(count) || 0;
-  return `${format(n)} ${word}${n === 1 ? '' : 's'}`;
 }

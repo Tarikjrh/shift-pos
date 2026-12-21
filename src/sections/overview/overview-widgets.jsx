@@ -15,6 +15,8 @@ import { RouterLink } from 'src/routes/components';
 
 import { fShortenNumber } from 'src/utils/format-number';
 
+import { useTranslate } from 'src/locales';
+
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { Chart, useChart } from 'src/components/chart';
@@ -114,7 +116,8 @@ export function ChartWidget({ title, subheader, chart, formatY, action, height =
 }
 
 /** A card with a list and a "view all" link. */
-export function ListWidget({ title, subheader, href, linkLabel = 'View all', empty, children }) {
+export function ListWidget({ title, subheader, href, linkLabel, empty, children }) {
+  const { t } = useTranslate('reports');
   const hasItems = Array.isArray(children) ? children.some(Boolean) : !!children;
   return (
     <Card sx={{ height: 1, display: 'flex', flexDirection: 'column' }}>
@@ -137,7 +140,7 @@ export function ListWidget({ title, subheader, href, linkLabel = 'View all', emp
             href={href}
             endIcon={<Iconify icon="eva:arrow-ios-forward-fill" width={18} />}
           >
-            {linkLabel}
+            {linkLabel ?? t('View all')}
           </Button>
         </Box>
       )}

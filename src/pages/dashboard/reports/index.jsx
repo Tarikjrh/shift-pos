@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { ReportsView } from 'src/sections/report/view';
 
@@ -6,12 +7,12 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Reports - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('reports');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Reports')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission={['reports.view', 'reports.financial']} hasContent>
         <ReportsView />

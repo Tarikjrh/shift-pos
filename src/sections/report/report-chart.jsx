@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { fShortenNumber } from 'src/utils/format-number';
 
 import { getErrorMessage } from 'src/api';
+import { useTranslate } from 'src/locales';
 
 import { Chart, useChart } from 'src/components/chart';
 
@@ -20,8 +21,9 @@ import { chartData } from './report-utils';
  * formatY: (value) -> text for tooltips (money in the base currency, hours, counts…).
  */
 export function ReportChart({ def, query, group, formatY }) {
+  const { t } = useTranslate('reports');
   const chart = def.chart;
-  const data = chartData(def, query.data?.rows ?? [], { group });
+  const data = chartData(def, query.data?.rows ?? [], { group, t });
   const horizontal = !!chart.horizontal;
   const empty = !data.series.some((s) => s.data.some((v) => (Array.isArray(v) ? v[1] : v)));
 
@@ -69,15 +71,19 @@ export function ReportChart({ def, query, group, formatY }) {
   return (
     <Card sx={{ mb: 3 }}>
       <CardHeader
-        title={chart.kind === 'top' ? `Top ${data.categories.length || ''}`.trim() : 'Chart'}
-        subheader={chart.series.map((s) => s.label).join(' · ')}
+        title={
+          chart.kind === 'top' && data.categories.length
+            ? t('Top {{number}}', { number: data.categories.length })
+            : t('Chart')
+        }
+        subheader={chart.series.map((s) => t(s.label)).join(' · ')}
       />
       <Box sx={{ p: 2.5, pt: 1 }}>
         {query.error && <Alert severity="error">{getErrorMessage(query.error)}</Alert>}
         {query.isPending && <Skeleton variant="rounded" height={280} />}
         {query.isSuccess && empty && (
           <Typography variant="body2" sx={{ color: 'text.secondary', py: 6, textAlign: 'center' }}>
-            Nothing to chart for these filters.
+            {t('Nothing to chart for these filters.')}
           </Typography>
         )}
         {query.isSuccess && !empty && (

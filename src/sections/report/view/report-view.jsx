@@ -14,6 +14,7 @@ import { paths } from 'src/routes/paths';
 import { downloadText } from 'src/utils/csv';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useCurrencies, useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   reportKeys,
@@ -70,11 +71,12 @@ import {
 const PDF_LIMIT = 5000;
 
 export function ReportView({ reportKey }) {
+  const { t } = useTranslate('reports');
   const def = REPORTS_BY_KEY[reportKey];
   if (!def) {
     return (
       <DashboardContent>
-        <Alert severity="warning">There is no such report.</Alert>
+        <Alert severity="warning">{t('There is no such report.')}</Alert>
       </DashboardContent>
     );
   }
@@ -82,6 +84,7 @@ export function ReportView({ reportKey }) {
 }
 
 function Report({ def }) {
+  const { t } = useTranslate('reports');
   const { canAny } = usePermissions();
   const working = useWorkingLocation();
   const { currencies } = useCurrencies();
@@ -135,7 +138,9 @@ function Report({ def }) {
 
   const filters = toServer(table.filters);
   const group = filters?.group ?? 'day';
-  const { formatValue, renderValue, base } = useReportFormat({ group });
+  const { formatValue, renderValue } = useReportFormat({ group });
+  // the PDF stays in English for now (its font has no Arabic)
+  const pdfFormat = useReportFormat({ group, english: true });
 
   const chartQueryParams = chartParams(def, filters);
   const chart = useQuery({
@@ -148,23 +153,23 @@ function Report({ def }) {
   const filterDefs = [
     uses('period') && {
       key: 'period',
-      label: 'Period',
-      allLabel: REPORT_PERIODS[DEFAULT_PERIOD],
+      label: t('Period'),
+      allLabel: t(REPORT_PERIODS[DEFAULT_PERIOD]),
       showAllLabel: true,
       minWidth: 160,
       options: Object.entries(REPORT_PERIODS)
         .filter(([value]) => value !== DEFAULT_PERIOD)
-        .map(([value, label]) => ({ value, label })),
+        .map(([value, label]) => ({ value, label: t(label) })),
     },
     uses('group') && {
       key: 'group',
-      label: 'Show',
-      allLabel: REPORT_GROUPINGS.day,
+      label: t('Show'),
+      allLabel: t(REPORT_GROUPINGS.day),
       showAllLabel: true,
       minWidth: 130,
       options: [
-        { value: 'week', label: REPORT_GROUPINGS.week },
-        { value: 'month', label: REPORT_GROUPINGS.month },
+        { value: 'week', label: t(REPORT_GROUPINGS.week) },
+        { value: 'month', label: t(REPORT_GROUPINGS.month) },
       ],
     },
     uses('location') &&
@@ -172,38 +177,42 @@ function Report({ def }) {
     uses('staff') &&
       staff.data && {
         key: 'staff',
-        label: 'Staff',
-        allLabel: 'Everyone',
+        label: t('Staff'),
+        allLabel: t('Everyone'),
         minWidth: 170,
         options: staff.data.map((st) => ({ value: st.id, label: staffOptionLabel(st) })),
       },
     uses('category') && {
       key: 'category',
-      label: 'Category',
-      allLabel: 'All categories',
+      label: t('Category'),
+      allLabel: t('All categories'),
       minWidth: 180,
       options: (categories.data ?? []).map((c) => ({ value: c.id, label: c.name, depth: c.depth })),
     },
     uses('currency') && {
       key: 'currency',
-      label: 'Currency',
-      allLabel: 'All currencies',
+      label: t('Currency'),
+      allLabel: t('All currencies'),
       minWidth: 140,
       options: currencies.map((c) => ({ value: c.code, label: c.code })),
     },
     uses('days') && {
       key: 'days',
-      label: def.key === 'dead_stock' ? 'No sale for' : 'No visit for',
-      allLabel: `${DEFAULT_DAYS[def.key] ?? 60} days`,
+      label: def.key === 'dead_stock' ? t('No sale for') : t('No visit for'),
+      allLabel: t('{{count}} days', { count: DEFAULT_DAYS[def.key] ?? 60 }),
       showAllLabel: true,
       minWidth: 140,
       options: DAYS_OPTIONS.filter((d) => d !== DEFAULT_DAYS[def.key]).map((d) => ({
         value: String(d),
-        label: `${d} days`,
+        label: t('{{count}} days', { count: d }),
       })),
     },
   ].filter(Boolean);
-  const chipDefs = [...filterDefs, { key: 'from', label: 'From' }, { key: 'to', label: 'To' }];
+  const chipDefs = [
+    ...filterDefs,
+    { key: 'from', label: t('From') },
+    { key: 'to', label: t('To') },
+  ];
 
   // ---- exports --------------------------------------------------------
   const names = () => {
@@ -225,7 +234,7 @@ function Report({ def }) {
       const text = await fetchReportCsv(def.key, {
         filters,
         ...sortParams(),
-        columns: csvColumns(columns),
+        columns: csvColumns(columns, t),
       });
       downloadText(`${reportFileName(def, filters)}.csv`, text);
     } catch (error) {
@@ -252,14 +261,14 @@ function Report({ def }) {
         {
           business: business.data,
           title: def.title,
-          subtitle: `${describeFilters(filters, names())} · amounts in ${base?.code ?? 'the base currency'} unless shown`,
+          subtitle: `${describeFilters(filters, names())} · amounts in ${pdfFormat.base?.code ?? 'the base currency'} unless shown`,
           columns,
           numeric: columns.map(isNumeric),
-          rows: result.rows.map((row) => columns.map((c) => formatValue(c, row))),
+          rows: result.rows.map((row) => columns.map((c) => pdfFormat.formatValue(c, row))),
           totals: hasTotals
             ? columns.map((c, i) => {
                 const value = totalValue(c, result.totals);
-                if (value !== null) return formatValue(c, {}, value);
+                if (value !== null) return pdfFormat.formatValue(c, {}, value);
                 return i === 0 ? 'Total' : '';
               })
             : null,
@@ -277,7 +286,7 @@ function Report({ def }) {
   // ---- grid -----------------------------------------------------------
   const gridColumns = columns.map((c) => ({
     field: c.key,
-    headerName: c.label,
+    headerName: t(c.label),
     flex: c.flex ?? (isNumeric(c) ? 0.7 : 1),
     minWidth: c.type === 'datetime' ? 160 : isNumeric(c) ? 110 : 130,
     align: isNumeric(c) ? 'right' : 'left',
@@ -289,18 +298,18 @@ function Report({ def }) {
   const totals = table.data?.totals ?? {};
   const totalItems = columns
     .map((c) => ({ column: c, value: totalValue(c, totals) }))
-    .filter((t) => t.value !== null);
+    .filter((item) => item.value !== null);
 
   const groupTitle = REPORT_GROUPS.find((g) => g.key === def.group)?.title;
 
   return (
     <DashboardContent maxWidth={false}>
       <CustomBreadcrumbs
-        heading={def.title}
+        heading={t(def.title)}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Reports', href: paths.dashboard.reports.root },
-          { name: groupTitle },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Reports'), href: paths.dashboard.reports.root },
+          { name: groupTitle && t(groupTitle) },
         ]}
         action={
           allowed && (
@@ -330,12 +339,12 @@ function Report({ def }) {
       />
       {def.description && (
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, maxWidth: 820 }}>
-          {def.description}
+          {t(def.description)}
         </Typography>
       )}
 
       {available.isSuccess && !allowed && (
-        <Alert severity="warning">You don&apos;t have access to this report.</Alert>
+        <Alert severity="warning">{t('You don’t have access to this report.')}</Alert>
       )}
 
       {allowed && (
@@ -347,7 +356,7 @@ function Report({ def }) {
             <ListFiltersResult table={table} filters={chipDefs} />
             {uses('period') && !filters && (
               <Alert severity="info" sx={{ mx: 2.5, mb: 2.5 }}>
-                Pick a start and an end date.
+                {t('Pick a start and an end date.')}
               </Alert>
             )}
           </Card>
@@ -382,7 +391,7 @@ function Report({ def }) {
               getRowHeight={() => 'auto'}
               disableRowSelectionOnClick
               disableColumnMenu
-              localeText={{ noRowsLabel: 'Nothing for these filters' }}
+              localeText={{ ...gridLocaleText(), noRowsLabel: t('Nothing for these filters') }}
               sx={{
                 border: 0,
                 '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', py: 0.75 },
@@ -399,11 +408,13 @@ function Report({ def }) {
                   borderTop: (theme) => `dashed 1px ${theme.vars.palette.divider}`,
                 }}
               >
-                <Typography variant="subtitle2">Totals ({table.total} rows)</Typography>
+                <Typography variant="subtitle2">
+                  {t('Totals ({{count}} rows)', { count: table.total })}
+                </Typography>
                 {totalItems.map(({ column, value }) => (
                   <Box key={column.key} sx={{ typography: 'body2' }}>
                     <Box component="span" sx={{ color: 'text.secondary' }}>
-                      {column.label}:{' '}
+                      {t('{{label}}:', { label: t(column.label) })}{' '}
                     </Box>
                     <strong>{formatValue(column, {}, value)}</strong>
                   </Box>

@@ -1,9 +1,18 @@
+// i18n-namespace: reports
+import dayjs from 'dayjs';
+
 import { DEFAULT_DAYS, DEFAULT_PERIOD } from './report-defs';
 
 // ----------------------------------------------------------------------
 // Pure helpers for the report screens (unit-tested in report-utils.test.js).
 // Dates are 'YYYY-MM-DD'; the server reads them as days in the business time zone.
+// Helpers that build text take the screen's `t` (useTranslate('reports')); without one they
+// return English (the PDF export, tests).
 // ----------------------------------------------------------------------
+
+/** English `t` (fills {{placeholders}}): the default when no translation is passed in. */
+export const english = (key, vars = {}) =>
+  String(key).replace(/{{\s*(\w+)\s*}}/g, (_m, name) => String(vars[name] ?? ''));
 
 const pad = (n) => String(n).padStart(2, '0');
 const toDateString = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -95,20 +104,29 @@ export function totalValue(column, totals = {}) {
 export const sortFieldOf = (def, field) =>
   def.columns.find((c) => c.key === field)?.sortField ?? field;
 
-/** Columns for report_csv. */
-export function csvColumns(columns) {
-  return columns.map((c) => ({ key: c.key, label: c.label, type: c.type }));
+/** Columns for report_csv (labels in the screen's language when `t` is given). */
+export function csvColumns(columns, t = english) {
+  return columns.map((c) => ({ key: c.key, label: t(c.label), type: c.type }));
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** '2026-12-21' -> '21 Dec' (day / week) or 'Dec 2026' (month). */
-export function formatPeriodLabel(value, group = 'day') {
+/**
+ * '2026-12-21' -> '21 Dec' (day / week) or 'Dec 2026' (month). With `t`, in the app's language
+ * (month names from dayjs's locale); without, in English.
+ */
+export function formatPeriodLabel(value, group = 'day', t) {
   if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return value ?? '';
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
-  if (group === 'month') return `${MONTHS[m - 1]} ${y}`;
-  const label = `${d} ${MONTHS[m - 1]}`;
-  return group === 'week' ? `Week of ${label}` : label;
+  if (!t) {
+    if (group === 'month') return `${MONTHS[m - 1]} ${y}`;
+    const label = `${d} ${MONTHS[m - 1]}`;
+    return group === 'week' ? english('Week of {{date}}', { date: label }) : label;
+  }
+  const day = dayjs(new Date(y, m - 1, d));
+  if (group === 'month') return day.format('MMM YYYY');
+  const label = day.format('D MMM');
+  return group === 'week' ? t('Week of {{date}}', { date: label }) : label;
 }
 
 /** Params for the chart query: every row for time charts, the top 10 otherwise. */
@@ -122,8 +140,9 @@ export function chartParams(def, filters) {
 /**
  * Rows -> { categories, series: [{ name, data }] } for apexcharts. Rows with the same x are
  * added up (e.g. tax per rate within a period). Donuts keep positive values only.
+ * t: the screen's translation (series names, period labels); English without it.
  */
-export function chartData(def, rows = [], { group = 'day' } = {}) {
+export function chartData(def, rows = [], { group = 'day', t } = {}) {
   const chart = def.chart;
   if (!chart) return { categories: [], series: [] };
   const xKey = chart.x ?? 'label';
@@ -164,9 +183,9 @@ export function chartData(def, rows = [], { group = 'day' } = {}) {
   const isPeriod = chart.kind === 'time' && /^\d{4}-\d{2}-\d{2}$/.test(xs[0] ?? '');
   const round = (n) => Math.round(n * 100) / 100;
   return {
-    categories: xs.map((x) => (isPeriod ? formatPeriodLabel(x, group) : x)),
+    categories: xs.map((x) => (isPeriod ? formatPeriodLabel(x, group, t) : x)),
     series: chart.series.map((s) => ({
-      name: s.label,
+      name: (t ?? english)(s.label),
       data: xs.map((x) => round(sums.get(x)[s.key] ?? 0)),
     })),
   };
@@ -178,7 +197,10 @@ export function reportFileName(def, filters) {
   return `${def.key.replace(/_/g, '-')}${dates}`;
 }
 
-/** "1 Dec 2026 – 31 Dec 2026 · Location: hamra · …" for exports. names: { location, staff, … } */
+/**
+ * "1 Dec 2026 – 31 Dec 2026 · Location: hamra · …" for the PDF export (English: PDFs aren't
+ * translated yet). names: { location, staff, … }
+ */
 export function describeFilters(filters, names = {}) {
   const parts = [];
   const day = (s) => {
