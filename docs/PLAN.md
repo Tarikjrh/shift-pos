@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops, app hardening and error monitoring done.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops, app hardening and error monitoring done; translation pass started (till and receipts).**
 
 ## Status: what's built so far
 
@@ -17,7 +17,7 @@
 | **Inventory** | Stock ledger (`stock_movements`) + on-hand cache per variant × location (rebuildable), manual adjustments with reasons, transfers between any two locations (draft → sent → received, discrepancies, cancel), stock counts (full/partial, blind, scan to count, post corrections), reorder points + low-stock list, negative-stock rule enforced, movement history per item, header location switcher (working location) |
 | **Lists** | Server-side lists with a reusable filter toolbar + filter chips; reusable History view for any record |
 | **Money** | USD base, LBP with 5,000 cash rounding, mixed-currency balance/change helpers (unit-tested) |
-| **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. UI strings still mostly English: translation pass pending |
+| **Languages** | English, Arabic (RTL, Lebanese month names, Western digits), French. The till (sale screen, payment, till open / close, lock screen, PIN sign-in, time clock, approvals) and receipts / X-Z reports are translated (Arabic and French machine-drafted, waiting for a native speaker's review: `yarn i18n:review`); receipts print in the client's language, else the business's receipt language. The back office is still English |
 | **Purchasing** | Suppliers (currency, terms) and their items (supplier SKU, pack size, last cost, preferred supplier), purchase orders in any currency (rate fixed when placed), partial receiving (weighted-average cost, receivers needn't see prices), close/cancel, returns to suppliers, reorder suggestions → draft orders per supplier |
 | **Clients** | Clients with phones normalized for Lebanon (unique, searchable in any format), email, birthday (year optional), language, important notes, marketing consent per channel (who/when recorded by the database), tags, timestamped staff notes; cached stats (spent, refunded, visits, average ticket, first/last visit) recomputed from a ledger the sale functions will feed; list filtered/sorted on tags, consent, birthday month and stats; profile with stats, notes and History; add/edit dialog with a quick mode for the till |
 | **Till** | Full-screen sale screen on registered tills (`/pos`, where PIN sign-in lands): product tiles by category, search, barcode scan, variant picker, cart with line/cart discounts (% or amount), price changes, seller per line, client or walk-in (quick create), hold/resume. Payment by method and currency with the amount due and change in any currency (or a mix), cash rounding recorded on the sale, manager approvals for discounts above the limit and price changes, safe retry. Receipts and X/Z reports (browser print, 80/58 mm). Register sessions: float per currency, cash in/out, blind close with counts, over/short per currency. Idle lock |
@@ -552,7 +552,7 @@ Built before the rest of phase 10, so the translation and performance passes cov
 
 ### Phase 10: Hardening & launch
 Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP, keychain), (4) error monitoring & logging, (5) performance, (6) translation pass in pieces, (7) onboarding, docs, demo tenant. Ops the owner does in Supabase / Vercel / Apple / Windows are listed in §18 (phase 10).
-- [ ] Translation pass: every screen in Arabic and French (UI text is mostly English so far; RTL already works)
+- [ ] Translation pass: every screen in Arabic and French. Done: the plumbing (English text as keys, `translations.test.js`, `yarn i18n:review`), the till and receipts. Next, area by area: sales, clients, catalog, inventory, purchasing, staff & payroll, reports, settings, auth / account, nav; then database messages and Arabic PDFs
 - [x] RLS & permission test suite (each role sees only what it should): `02_security.test.sql` (rules over the whole schema) + `95_roles_security.test.sql` (role by role); fixes in `20261228000000_security_hardening` and `20261228010000_record_history`
 - [x] Multi-tenant ops: migrate-all dry run, version report, rollback plan (`yarn tenants:migrate --dry-run`, `yarn tenants:status`, `scripts/tenants/RUNBOOK.md`)
 - [x] App hardening (from the phase 6 limits): Content-Security-Policy for the web (`vercel.json`, with security headers) and the desktop app (one source, `electron/content-security-policy.js`), the till token in the OS keychain on the desktop, receipts print without scripts
@@ -598,6 +598,13 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 10, translations):**
+- Arabic and French are machine-drafted (Lebanese-friendly Modern Standard Arabic: حسم for discount, الباقي for change, زبون عابر for walk-in, رصيد الافتتاح for the float): a native speaker should review them (`yarn i18n:review > review.csv`, corrections go into `src/locales/langs/{ar,fr}/*.json`).
+- Translated so far: the till and receipts. Still English: the back office (every other screen, the nav, settings, reports, PDFs), and texts that come from the database: error messages raised by functions (e.g. "Missing permission: …", "Which sale?"), refusals returned by the time clock / approvals, role names, payment / sale statuses shown by the server. `formatMinutes` (hours worked) prints English units.
+- A person's language is what they pick in the language menu (kept on the device); `staff.language` and the business's default language aren't applied at sign-in yet.
+- Report and payroll PDFs are English with Roboto (no Arabic glyphs).
+- Checked in the browser (dev server, admin, a temporary till "zz Phase 10 i18n test" at hamra, removed afterwards; one empty session Z-HAMR-000006 opened and closed on it): the sale screen in Arabic (right to left: header, catalog, cart, payment dialog, clear-cart confirm, till menu, close till) and French (open-till card), the lock screen in Arabic; receipts rendered from a real sale in Arabic and French and an Arabic Z report (no printing). Found and fixed on the way: the layout didn't turn right to left unless the language menu was used, amounts and "1 USD = …" were reordered in Arabic, minus signs ended up after amounts on receipts, the clock used the browser's locale, an untranslated "2 options" label. **Not checked in the browser:** PIN sign-in and the time clock past the PIN (PINs aren't typed), the manager approval dialog in Arabic, held sales, cash in / out, a real print / thermal printer in Arabic, Electron.
 
 **Known limits to revisit (phase 10, error monitoring):**
 - Sentry needs an account and its DSN set where the app is built (Vercel per tenant, the desktop build): until then errors only reach each tenant's App errors list. Steps in `scripts/tenants/RUNBOOK.md`. Source maps aren't uploaded, so Sentry's stack traces from production builds are minified.
