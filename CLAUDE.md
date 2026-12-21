@@ -10,7 +10,7 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - `yarn lint` / `yarn lint:fix`, `yarn fm:fix` (prettier), `yarn build`
 - `yarn test`: Vitest unit tests (`src/**/*.test.js`) for pure logic: money, permissions, palette
 - `yarn db:dev:status|push|test|query|functions`: dev database = the user's test Supabase project (from `.env`, never a client's). `yarn db:new <name>` for migrations. Docker (`db:start`…) is optional. See `supabase/README.md`
-- `yarn tenants:status|migrate|deploy-functions`: push schema to tenant projects; see `scripts/tenants/README.md`
+- `yarn tenants:status|migrate|deploy-functions`: version & health report of every tenant, migrate (real dry run on each tenant's data first; `--dry-run` alone changes nothing), deploy functions; see `scripts/tenants/README.md`. Release order and rollback: `scripts/tenants/RUNBOOK.md` (migrations must keep the running app working: expand, then contract)
 
 ## Where things go
 - Data access: `src/api/*` (see `src/api/README.md`), used through TanStack Query. No `supabase` calls in components.

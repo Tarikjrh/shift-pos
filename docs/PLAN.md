@@ -1,14 +1,14 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite done.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite and tenant ops done.**
 
 ## Status: what's built so far
 
 | Area | State |
 |---|---|
 | **Foundation** | Soft delete everywhere, hard deletes blocked, append-only audit log, permission helpers, RLS conventions, first-run setup |
-| **Tenancy & ops** | One Supabase project per tenant; per-tenant Vercel env; `/tenant.json`; scripts to migrate / check / deploy functions to every tenant |
+| **Tenancy & ops** | One Supabase project per tenant; per-tenant Vercel env; `/tenant.json`; scripts to migrate (with a real dry run on each tenant's data first), deploy functions and report every tenant's version and health (schema drift, sign-ups, exposed schemas, functions, auth / backups settings); release order and rollback plan in `scripts/tenants/RUNBOOK.md` |
 | **Roles & permissions** | 50+ permission keys, 5 system roles + custom roles, editable in Settings; anti-escalation rules enforced in the database |
 | **Staff** | Server-side staff list, add/edit, roles & locations, PINs, email invites or PIN-only logins, sign-in log |
 | **Tills** | Register a device to a store, "Who's working?" screen with PIN sign-in, lock/switch user, lockouts, manager PIN approvals |
@@ -553,7 +553,7 @@ Built before the rest of phase 10, so the translation and performance passes cov
 Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP, keychain), (4) error monitoring & logging, (5) performance, (6) translation pass in pieces, (7) onboarding, docs, demo tenant. Ops the owner does in Supabase / Vercel / Apple / Windows are listed in §18 (phase 10).
 - [ ] Translation pass: every screen in Arabic and French (UI text is mostly English so far; RTL already works)
 - [x] RLS & permission test suite (each role sees only what it should): `02_security.test.sql` (rules over the whole schema) + `95_roles_security.test.sql` (role by role); fixes in `20261228000000_security_hardening` and `20261228010000_record_history`
-- [ ] Multi-tenant ops: migrate-all dry run, version report, rollback plan
+- [x] Multi-tenant ops: migrate-all dry run, version report, rollback plan (`yarn tenants:migrate --dry-run`, `yarn tenants:status`, `scripts/tenants/RUNBOOK.md`)
 - [ ] Performance: indexes, report query plans, large seed data
 - [ ] Backups/PITR per project, error monitoring, logging
 - [ ] Onboarding wizard for new tenants, docs, demo tenant
@@ -595,6 +595,16 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 10, tenant ops):**
+- The dry run applies pending migrations inside one transaction (a DO block) and rolls back: migrations that can't run in a transaction (`create index concurrently`, `vacuum`) would fail it. None do today.
+- The report reads auth settings (hook, JWT expiry, SMTP) and backups only if the access token has `auth_config_read` / `backups_read`; the current token doesn't, so those lines show `?`. Sign-ups, exposed schemas and anon access are checked through public endpoints instead.
+- The schema fingerprint compares databases on the same migration version and Postgres major version; it says which kinds of objects differ, not which object (use `supabase db diff`, RUNBOOK.md).
+- The first admin is still the owner signing up on the site (sign-ups on until then, the report flags it). An invite script needs a service-role key, which the current token can't read: left for the onboarding chunk.
+- The scripts pass the database URL (with its password) to the Supabase CLI as an argument, so it shows in the computer's process list while a command runs (as `db:dev:*` always did). Fine on your own Mac; don't run them on a shared machine.
+- The Supabase CLI's connection through the session pooler sometimes stalls; read queries time out after 90 s and retry once.
+- Found by the report: **the dev project has public sign-ups on**. Fine for dev; never on a tenant.
+- Checked: dry run on the dev project (a valid scratch migration applied and rolled back, a failing one named with its error, a real `tenants:migrate` refused to push after a failed dry run, nothing left behind); `tenants:status` with dev and three test tenants pointing at the dev project (same schema as dev, a site pointing at another project, an unknown project ref, a missing database URL), the fingerprint changing when a function, an index and a grant were added in a rolled-back transaction. **Not checked:** a real tenant project, the push of a pending migration through `tenants:migrate` (only the dry run and the refusal), the auth / backup lines (token scopes), a backup restore.
 
 **Known limits to revisit (phase 10, security):**
 - ~~Manager PINs could be learned by a cashier~~ (PINs had to be unique, so setting your own PIN told you which PINs were taken, and approvals found the manager by PIN alone): fixed, approvals pick the manager first and PINs are no longer unique (`20261228020000_pin_approvals`). Checked in the browser: the picker and PIN pad (list stubbed in the page, since only the admin has an approval PIN on dev) and the empty-list message; approving with a real PIN is database-tested only.
