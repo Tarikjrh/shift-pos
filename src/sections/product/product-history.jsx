@@ -3,12 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 
 import Skeleton from '@mui/material/Skeleton';
 
+import { useTranslate } from 'src/locales';
 import {
   brandKeys,
   productKeys,
   categoryKeys,
   locationKeys,
   taxClassKeys,
+  PRODUCT_TYPES,
   fetchLocations,
   fetchTaxClasses,
   fetchBrandOptions,
@@ -22,20 +24,12 @@ import { usePermissions } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
 
-const FIELD_LABELS = {
-  sku: 'SKU',
-  is_active: 'Active',
-  track_stock: 'Tracks stock',
-  tax_class_id: 'Tax class',
-  location_id: 'Location',
-  component_variant_id: 'Component',
-};
-
 const byId = (rows, label = (r) => r.name) =>
   Object.fromEntries((rows ?? []).map((r) => [r.id, label(r)]));
 
 /** History of a product and everything under it (options, variants, barcodes, prices…). */
 export function ProductHistory({ productId }) {
+  const { t } = useTranslate('catalog');
   const { can } = usePermissions();
 
   const ids = useQuery({
@@ -54,9 +48,32 @@ export function ProductHistory({ productId }) {
       brand_id: byId(brands.data),
       tax_class_id: byId(taxes.data),
       location_id: byId(locations.data),
+      type: Object.fromEntries(Object.entries(PRODUCT_TYPES).map(([k, label]) => [k, t(label)])),
     }),
-    [tree.data, brands.data, taxes.data, locations.data]
+    [tree.data, brands.data, taxes.data, locations.data, t]
   );
+
+  // every column of the product tables (the History tab shows them in the user's language)
+  const fieldLabels = {
+    type: t('Type'),
+    name: t('Name'),
+    description: t('Description'),
+    category_id: t('Category'),
+    brand_id: t('Brand'),
+    tax_class_id: t('Tax class'),
+    track_stock: t('Tracks stock'),
+    is_active: t('Active'),
+    title: t('Variant'),
+    sku: t('SKU'),
+    price: t('Price'),
+    cost: t('Cost'),
+    value: t('Value'),
+    path: t('Picture'),
+    barcode: t('Barcode'),
+    location_id: t('Location'),
+    component_variant_id: t('Component'),
+    quantity: t('Quantity'),
+  };
 
   if (can('audit.view') && ids.isPending) return <Skeleton variant="rounded" height={240} />;
 
@@ -78,15 +95,21 @@ export function ProductHistory({ productId }) {
         { table: 'variant_components', column: 'variant_id', values: variantIds },
       ]}
       recordLabels={{
-        product_variants: (d) => `Variant ${d.title || d.sku || '(default)'}`,
-        product_options: (d) => `Option ${d.name}`,
-        product_option_values: (d) => `Value ${d.value}`,
-        product_images: () => 'Picture',
-        variant_barcodes: (d) => `Barcode ${d.barcode}`,
-        variant_location_prices: (d) => `Price at ${locationName[d.location_id] ?? 'a location'}`,
-        variant_components: () => 'Component',
+        product_variants: (d) =>
+          d.title || d.sku
+            ? t('Variant {{name}}', { name: d.title || d.sku })
+            : t('Variant (default)'),
+        product_options: (d) => t('Option {{name}}', { name: d.name }),
+        product_option_values: (d) => t('Value {{value}}', { value: d.value }),
+        product_images: () => t('Picture'),
+        variant_barcodes: (d) => t('Barcode {{barcode}}', { barcode: d.barcode }),
+        variant_location_prices: (d) =>
+          locationName[d.location_id]
+            ? t('Price at {{location}}', { location: locationName[d.location_id] })
+            : t('Price at a location'),
+        variant_components: () => t('Component'),
       }}
-      fieldLabels={FIELD_LABELS}
+      fieldLabels={fieldLabels}
       hiddenFields={[
         'product_id',
         'variant_id',
@@ -100,8 +123,14 @@ export function ProductHistory({ productId }) {
 }
 
 export function ProductHistoryDialog({ product, onClose }) {
+  const { t } = useTranslate('catalog');
+
   return (
-    <HistoryDialog open={!!product} onClose={onClose} title={`History · ${product?.name ?? ''}`}>
+    <HistoryDialog
+      open={!!product}
+      onClose={onClose}
+      title={t('History · {{name}}', { name: product?.name ?? '' })}
+    >
       {product && <ProductHistory productId={product.id} />}
     </HistoryDialog>
   );

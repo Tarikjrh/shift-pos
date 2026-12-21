@@ -2,6 +2,10 @@
 // Products <-> CSV. One row per variant; rows of one product share its name
 // (or product_id). Blank cells leave existing values unchanged.
 // ----------------------------------------------------------------------
+// i18n-namespace: catalog
+import { fixedT } from 'src/locales/t-key';
+
+const t = fixedT('catalog');
 
 export const CSV_COLUMNS = [
   'product_id',
@@ -88,14 +92,19 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
     return {
       products: [],
       errors: [
-        { line: 1, message: 'The file needs a "name" column (or "sku" to update existing items).' },
+        {
+          line: 1,
+          message: t('The file needs a "name" column (or "sku" to update existing items).'),
+        },
       ],
     };
   }
   if (has.has('cost') && !canCost) {
+    // a warning: the rest of the file can still be imported
     errors.push({
       line: 1,
-      message: 'The cost column is ignored: you can\u2019t set cost prices.',
+      warning: true,
+      message: t('The cost column is ignored: you can’t set cost prices.'),
     });
   }
 
@@ -112,7 +121,7 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
           ? `sku:${row.sku.toLowerCase()}`
           : '';
     if (!key) {
-      errors.push({ line, message: 'Each row needs a name (or a SKU of an existing item).' });
+      errors.push({ line, message: t('Each row needs a name (or a SKU of an existing item).') });
       return;
     }
     if (!groups.has(key)) groups.set(key, []);
@@ -138,7 +147,11 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
     const type = first('type').toLowerCase();
     if (type) {
       if (type === 'product' || type === 'service') payload.type = type;
-      else fail(items[0].line, `Type must be "product" or "service", not "${first('type')}".`);
+      else
+        fail(
+          items[0].line,
+          t('Type must be "product" or "service", not "{{type}}".', { type: first('type') })
+        );
     }
     [
       ['track_stock', 'track_stock'],
@@ -147,7 +160,7 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
       const value = first(column);
       if (!value) return;
       const parsed = parseBool(value);
-      if (parsed === undefined) fail(items[0].line, `${column} must be yes or no.`);
+      if (parsed === undefined) fail(items[0].line, t('{{column}} must be yes or no.', { column }));
       else payload[key] = parsed;
     });
 
@@ -170,24 +183,27 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
       options.forEach(({ n, name }) => {
         const v = (row[`option${n}_value`] ?? '').trim();
         if (v) variant.options[name] = v;
-        else fail(line, `Missing a value for ${name}.`);
+        else fail(line, t('Missing a value for {{option}}.', { option: name }));
       });
       if (UUID.test(row.variant_id ?? '')) variant.id = row.variant_id.toLowerCase();
       if (row.sku) {
-        if (/\s/.test(row.sku)) fail(line, `SKU "${row.sku}" has a space.`);
+        if (/\s/.test(row.sku)) fail(line, t('SKU "{{sku}}" has a space.', { sku: row.sku }));
         variant.sku = row.sku;
       }
       const price = parseMoney(row.price ?? '');
-      if (Number.isNaN(price)) fail(line, `Price "${row.price}" is not a number.`);
+      if (Number.isNaN(price))
+        fail(line, t('Price "{{value}}" is not a number.', { value: row.price }));
       else if (price !== undefined) variant.price = price;
       if (canCost) {
         const cost = parseMoney(row.cost ?? '');
-        if (Number.isNaN(cost)) fail(line, `Cost "${row.cost}" is not a number.`);
+        if (Number.isNaN(cost))
+          fail(line, t('Cost "{{value}}" is not a number.', { value: row.cost }));
         else if (cost !== undefined) variant.cost = cost;
       }
       if (row.variant_active) {
         const active = parseBool(row.variant_active);
-        if (active === undefined) fail(line, 'variant_active must be yes or no.');
+        if (active === undefined)
+          fail(line, t('{{column}} must be yes or no.', { column: 'variant_active' }));
         else variant.is_active = active;
       }
       if (row.barcodes) {
@@ -196,7 +212,7 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
           .map((b) => b.trim())
           .filter(Boolean);
         if (variant.barcodes.some((b) => /\s/.test(b)))
-          fail(line, 'Barcodes can\u2019t contain spaces.');
+          fail(line, t('Barcodes can’t contain spaces.'));
       }
       return variant;
     });
@@ -204,7 +220,15 @@ export function csvToImportPayloads({ columns, rows }, { canCost = false } = {})
     if (!options.length && items.length > 1) {
       fail(
         items[1].line,
-        `"${payload.name ?? 'This product'}" is listed ${items.length} times without options. Add option columns (e.g. option1_name = Size) or give each a different name.`
+        payload.name
+          ? t(
+              '"{{name}}" is listed {{count}} times without options. Add option columns (e.g. option1_name = Size) or give each a different name.',
+              { name: payload.name, count: items.length }
+            )
+          : t(
+              'This product is listed {{count}} times without options. Add option columns (e.g. option1_name = Size) or give each a different name.',
+              { count: items.length }
+            )
       );
     }
 

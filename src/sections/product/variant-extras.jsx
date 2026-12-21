@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { useTranslate } from 'src/locales';
 import { productKeys, locationKeys, fetchLocations, searchStockVariants } from 'src/api';
 
 import { Iconify } from 'src/components/iconify';
@@ -20,6 +21,8 @@ import { usePermissions } from 'src/auth/hooks';
 
 /** Several barcodes per variant, typed or scanned (Enter adds one). */
 export function BarcodesInput({ value, onChange, size }) {
+  const { t } = useTranslate('catalog');
+
   return (
     <Autocomplete
       multiple
@@ -39,8 +42,8 @@ export function BarcodesInput({ value, onChange, size }) {
       renderInput={(params) => (
         <TextField
           {...params}
-          label="Barcodes"
-          placeholder={value.length ? '' : 'Scan or type, then Enter'}
+          label={t('Barcodes')}
+          placeholder={value.length ? '' : t('Scan or type, then Enter')}
           slotProps={{ htmlInput: { ...params.inputProps, autoComplete: 'off' } }}
         />
       )}
@@ -52,6 +55,7 @@ export function BarcodesInput({ value, onChange, size }) {
 
 /** Optional price per location (blank = the normal price). */
 export function LocationPricesEditor({ value, onChange, basePrice, format }) {
+  const { t } = useTranslate('catalog');
   const { canAccessLocation } = usePermissions();
   const locations = useQuery({ queryKey: locationKeys.list, queryFn: fetchLocations });
   const stores = (locations.data ?? []).filter((l) => l.type === 'store');
@@ -71,9 +75,11 @@ export function LocationPricesEditor({ value, onChange, basePrice, format }) {
   return (
     <Stack spacing={1.5}>
       <Box>
-        <Typography variant="subtitle2">Price by location</Typography>
+        <Typography variant="subtitle2">{t('Price by location')}</Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Leave blank to use the normal price ({format(basePrice || 0)}).
+          {t('Leave blank to use the normal price ({{price}}).', {
+            price: format(basePrice || 0),
+          })}
         </Typography>
       </Box>
       {stores.map((store) => (
@@ -100,6 +106,7 @@ export function LocationPricesEditor({ value, onChange, basePrice, format }) {
 
 /** Stock a service (or bundle) consumes when sold: [{ variant_id, label, quantity }]. */
 export function ComponentsEditor({ value, onChange, productId }) {
+  const { t } = useTranslate('catalog');
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
 
@@ -119,9 +126,9 @@ export function ComponentsEditor({ value, onChange, productId }) {
   return (
     <Stack spacing={1.5}>
       <Box>
-        <Typography variant="subtitle2">Uses stock</Typography>
+        <Typography variant="subtitle2">{t('Uses stock')}</Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Products taken out of stock each time this is sold (e.g. 1 × dye tube).
+          {t('Products taken out of stock each time this is sold (e.g. 1 × dye tube).')}
         </Typography>
       </Box>
 
@@ -133,7 +140,7 @@ export function ComponentsEditor({ value, onChange, productId }) {
           <TextField
             size="small"
             type="number"
-            label="Qty"
+            label={t('Qty')}
             value={component.quantity}
             onChange={(e) =>
               onChange(
@@ -146,7 +153,7 @@ export function ComponentsEditor({ value, onChange, productId }) {
             slotProps={{ htmlInput: { min: 0, step: 'any' } }}
           />
           <IconButton
-            aria-label={`Remove ${component.label}`}
+            aria-label={t('Remove {{name}}', { name: component.label })}
             onClick={() => onChange(value.filter((c) => c.variant_id !== component.variant_id))}
           >
             <Iconify icon="mingcute:close-line" />
@@ -180,8 +187,10 @@ export function ComponentsEditor({ value, onChange, productId }) {
             </Box>
           </li>
         )}
-        noOptionsText={q ? 'No stocked products match' : 'Type to search products'}
-        renderInput={(params) => <TextField {...params} placeholder="Add a product it uses…" />}
+        noOptionsText={q ? t('No stocked products match') : t('Type to search products')}
+        renderInput={(params) => (
+          <TextField {...params} placeholder={t('Add a product it uses…')} />
+        )}
       />
     </Stack>
   );

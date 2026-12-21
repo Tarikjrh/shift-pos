@@ -17,6 +17,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import { today } from 'src/utils/format-time';
 import { toCsv, parseCsv, csvToObjects, downloadText } from 'src/utils/csv';
 
+import { useTranslate } from 'src/locales';
 import {
   brandKeys,
   productKeys,
@@ -65,6 +66,7 @@ const TEMPLATE_ROWS = [
 
 /** Export (filtered list) and Import buttons for the product list. */
 export function ProductCsvButtons({ exportParams }) {
+  const { t } = useTranslate('catalog');
   const { can } = usePermissions();
   const [importing, setImporting] = useState(false);
   const canCost = can('products.view_cost');
@@ -73,14 +75,14 @@ export function ProductCsvButtons({ exportParams }) {
     mutationFn: () => exportProducts(exportParams),
     onSuccess: (rows) => {
       if (!rows.length) {
-        toast.info('Nothing to export with these filters');
+        toast.info(t('Nothing to export with these filters'));
         return;
       }
       downloadText(
         `products-${today('YYYY-MM-DD')}.csv`,
         toCsv(exportColumns({ canCost }), exportRowsToCsvObjects(rows))
       );
-      toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}`);
+      toast.success(t('Exported {{count}} rows', { count: rows.length }));
     },
   });
 
@@ -92,7 +94,7 @@ export function ProductCsvButtons({ exportParams }) {
         loading={exporter.isPending}
         onClick={() => exporter.mutate()}
       >
-        Export
+        {t('Export')}
       </Button>
       {can('products.manage') && (
         <Button
@@ -100,7 +102,7 @@ export function ProductCsvButtons({ exportParams }) {
           startIcon={<Iconify icon="solar:import-bold" />}
           onClick={() => setImporting(true)}
         >
-          Import
+          {t('Import')}
         </Button>
       )}
       {importing && <ImportDialog canCost={canCost} onClose={() => setImporting(false)} />}
@@ -129,6 +131,7 @@ async function runBatches(payloads, dryRun, onProgress) {
 }
 
 function ImportDialog({ canCost, onClose }) {
+  const { t } = useTranslate('catalog');
   const queryClient = useQueryClient();
   const input = useRef(null);
 
@@ -139,7 +142,7 @@ function ImportDialog({ canCost, onClose }) {
   const [progress, setProgress] = useState(0);
 
   const payloads = parsed?.products.map((p) => p.payload) ?? [];
-  const blocking = (parsed?.errors ?? []).filter((e) => !/is ignored/.test(e.message));
+  const blocking = (parsed?.errors ?? []).filter((e) => !e.warning);
 
   const dryRun = useMutation({
     mutationFn: (list) => runBatches(list, true, setProgress),
@@ -154,7 +157,12 @@ function ImportDialog({ canCost, onClose }) {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       queryClient.invalidateQueries({ queryKey: brandKeys.all });
       if (summary.saved)
-        toast.success(`Imported: ${summary.created} new, ${summary.updated} updated`);
+        toast.success(
+          t('Imported: {{created}} new, {{updated}} updated', {
+            created: summary.created,
+            updated: summary.updated,
+          })
+        );
     },
   });
 
@@ -166,7 +174,7 @@ function ImportDialog({ canCost, onClose }) {
     try {
       const result = csvToImportPayloads(csvToObjects(parseCsv(await file.text())), { canCost });
       setParsed(result);
-      const errorsBlock = result.errors.some((e) => !/is ignored/.test(e.message));
+      const errorsBlock = result.errors.some((e) => !e.warning);
       if (!errorsBlock && result.products.length)
         dryRun.mutate(result.products.map((p) => p.payload));
     } catch (error) {
@@ -180,12 +188,12 @@ function ImportDialog({ canCost, onClose }) {
 
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={busy ? undefined : onClose}>
-      <DialogTitle>Import products</DialogTitle>
+      <DialogTitle>{t('Import products')}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          One row per variant. Rows with the same name are one product; option columns (option1_name
-          / option1_value…) make variants. Existing items are matched by SKU and updated; blank
-          cells leave values unchanged; nothing is deleted. Barcodes are separated by “|”.{' '}
+          {t(
+            'One row per variant. Rows with the same name are one product; option columns (option1_name / option1_value…) make variants. Existing items are matched by SKU and updated; blank cells leave values unchanged; nothing is deleted. Barcodes are separated by “|”.'
+          )}{' '}
           <Box
             component="button"
             type="button"
@@ -204,7 +212,7 @@ function ImportDialog({ canCost, onClose }) {
               typography: 'body2',
             }}
           >
-            Download a template
+            {t('Download a template')}
           </Box>
         </Typography>
 
@@ -215,7 +223,7 @@ function ImportDialog({ canCost, onClose }) {
           startIcon={<Iconify icon="eva:cloud-upload-fill" />}
           onClick={() => input.current?.click()}
         >
-          {fileName ? 'Choose another file' : 'Choose a CSV file'}
+          {fileName ? t('Choose another file') : t('Choose a CSV file')}
         </Button>
         {fileName && (
           <Typography variant="body2" component="span" sx={{ ml: 2 }}>
@@ -236,7 +244,15 @@ function ImportDialog({ canCost, onClose }) {
         {busy && (
           <Box sx={{ mt: 3 }}>
             <Typography variant="body2" sx={{ mb: 1 }}>
-              {dryRun.isPending ? 'Checking' : 'Importing'} {progress} / {payloads.length} products…
+              {dryRun.isPending
+                ? t('Checking {{done}} / {{count}} products…', {
+                    done: progress,
+                    count: payloads.length,
+                  })
+                : t('Importing {{done}} / {{count}} products…', {
+                    done: progress,
+                    count: payloads.length,
+                  })}
             </Typography>
             <LinearProgress
               variant="determinate"
@@ -253,21 +269,28 @@ function ImportDialog({ canCost, onClose }) {
 
         {parsed?.errors.length > 0 && (
           <Alert severity={blocking.length ? 'error' : 'warning'} sx={{ mt: 3 }}>
-            {blocking.length ? 'Fix these rows and choose the file again:' : 'Note:'}
+            {blocking.length ? t('Fix these rows and choose the file again:') : t('Note:')}
             <List dense disablePadding>
               {parsed.errors.slice(0, 50).map((e, i) => (
                 <ListItem key={i} disableGutters disablePadding>
-                  <ListItemText primary={e.line > 1 ? `Line ${e.line}: ${e.message}` : e.message} />
+                  <ListItemText
+                    primary={
+                      e.line > 1
+                        ? t('Line {{line}}: {{message}}', { line: e.line, message: e.message })
+                        : e.message
+                    }
+                  />
                 </ListItem>
               ))}
             </List>
-            {parsed.errors.length > 50 && `…and ${parsed.errors.length - 50} more`}
+            {parsed.errors.length > 50 &&
+              t('…and {{count}} more', { count: parsed.errors.length - 50 })}
           </Alert>
         )}
 
         {parsed && !parsed.products.length && !parsed.errors.length && (
           <Alert severity="warning" sx={{ mt: 3 }}>
-            The file has no rows.
+            {t('The file has no rows.')}
           </Alert>
         )}
 
@@ -275,23 +298,40 @@ function ImportDialog({ canCost, onClose }) {
           <Alert severity={failed.length ? 'error' : 'success'} sx={{ mt: 3 }}>
             {failed.length ? (
               <>
-                {failed.length} product{failed.length === 1 ? '' : 's'} can&apos;t be imported, so
-                nothing will be saved until they&apos;re fixed:
+                {t(
+                  '{{count}} products can’t be imported, so nothing will be saved until they’re fixed:',
+                  { count: failed.length }
+                )}
                 <List dense disablePadding>
                   {failed.slice(0, 50).map((r) => (
                     <ListItem key={r.index} disableGutters disablePadding>
                       <ListItemText
-                        primary={`Line ${linesOf(r.index).join(', ')} (${payloads[r.index]?.name ?? 'product'}): ${r.error}`}
+                        primary={
+                          payloads[r.index]?.name
+                            ? t('Line {{lines}} ({{name}}): {{error}}', {
+                                lines: linesOf(r.index).join(', '),
+                                name: payloads[r.index].name,
+                                error: r.error,
+                              })
+                            : t('Line {{lines}}: {{error}}', {
+                                lines: linesOf(r.index).join(', '),
+                                error: r.error,
+                              })
+                        }
                       />
                     </ListItem>
                   ))}
                 </List>
               </>
             ) : (
-              <>
-                Ready: {check.created} new and {check.updated} updated product
-                {check.created + check.updated === 1 ? '' : 's'}. Nothing has been saved yet.
-              </>
+              t(
+                'Ready to import {{count}} products ({{created}} new, {{updated}} updated). Nothing has been saved yet.',
+                {
+                  created: check.created,
+                  updated: check.updated,
+                  count: check.created + check.updated,
+                }
+              )
             )}
           </Alert>
         )}
@@ -299,14 +339,21 @@ function ImportDialog({ canCost, onClose }) {
         {done && (
           <Alert severity={done.saved ? 'success' : 'error'} sx={{ mt: 3 }}>
             {done.saved
-              ? `Imported ${done.created} new and ${done.updated} updated products.`
-              : `The import stopped at product ${done.stoppedAt + 1}: the products before it were saved, the rest were not. Fix the errors and import the file again (saved rows are matched by SKU).`}
+              ? t('Imported {{count}} products ({{created}} new, {{updated}} updated).', {
+                  created: done.created,
+                  updated: done.updated,
+                  count: done.created + done.updated,
+                })
+              : t(
+                  'The import stopped at product {{number}}: the products before it were saved, the rest were not. Fix the errors and import the file again (saved rows are matched by SKU).',
+                  { number: done.stoppedAt + 1 }
+                )}
           </Alert>
         )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>
-          {done ? 'Close' : 'Cancel'}
+          {done ? t('Close') : t('Cancel')}
         </Button>
         {!done && (
           <Button
@@ -315,7 +362,7 @@ function ImportDialog({ canCost, onClose }) {
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
-            Import
+            {t('Import')}
           </Button>
         )}
       </DialogActions>

@@ -27,6 +27,7 @@ import DialogContent from '@mui/material/DialogContent';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   categoryKeys,
@@ -53,6 +54,7 @@ import { CatalogTabs } from '../catalog-tabs';
 // ----------------------------------------------------------------------
 
 export function CategoriesView() {
+  const { t } = useTranslate('catalog');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
 
@@ -66,7 +68,7 @@ export function CategoriesView() {
     mutationFn: (category) => deleteCategory(category.id),
     onSuccess: (_d, category) => {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all });
-      toast.success(`${category.name} deleted`);
+      toast.success(t('{{name}} deleted', { name: category.name }));
       setDeleting(null);
     },
   });
@@ -76,11 +78,11 @@ export function CategoriesView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Catalog"
+        heading={t('Catalog')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Products', href: paths.dashboard.products.root },
-          { name: 'Categories' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Products'), href: paths.dashboard.products.root },
+          { name: t('Categories') },
         ]}
         action={
           can('products.manage') && (
@@ -89,7 +91,7 @@ export function CategoriesView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setEditing({ parent_id: null })}
             >
-              Add category
+              {t('Add category')}
             </Button>
           )
         }
@@ -107,17 +109,19 @@ export function CategoriesView() {
           </Alert>
         ) : categories.length === 0 ? (
           <EmptyContent
-            title="No categories yet"
-            description="Group products and services, e.g. Hair › Color. Categories can be nested."
+            title={t('No categories yet')}
+            description={t(
+              'Group products and services, e.g. Hair › Color. Categories can be nested.'
+            )}
             sx={{ py: 8 }}
           />
         ) : (
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell align="right">Products</TableCell>
-                <TableCell>Status</TableCell>
+                <TableCell>{t('Name')}</TableCell>
+                <TableCell align="right">{t('Products')}</TableCell>
+                <TableCell>{t('Status')}</TableCell>
                 <TableCell align="right" />
               </TableRow>
             </TableHead>
@@ -155,33 +159,33 @@ export function CategoriesView() {
                   </TableCell>
                   <TableCell>
                     <Label variant="soft" color={c.is_active ? 'success' : 'default'}>
-                      {c.is_active ? 'Active' : 'Hidden'}
+                      {c.is_active ? t('Active') : t('Hidden')}
                     </Label>
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     {can('products.manage') && (
-                      <Tooltip title="Add a subcategory">
+                      <Tooltip title={t('Add a subcategory')}>
                         <IconButton onClick={() => setEditing({ parent_id: c.id })}>
                           <Iconify icon="solar:add-folder-bold" />
                         </IconButton>
                       </Tooltip>
                     )}
                     {can('products.manage') && (
-                      <Tooltip title="Edit">
+                      <Tooltip title={t('Edit')}>
                         <IconButton onClick={() => setEditing(c)}>
                           <Iconify icon="solar:pen-bold" />
                         </IconButton>
                       </Tooltip>
                     )}
                     {can('audit.view') && (
-                      <Tooltip title="History">
+                      <Tooltip title={t('History')}>
                         <IconButton onClick={() => setHistoryOf(c)}>
                           <Iconify icon="solar:clock-circle-bold" />
                         </IconButton>
                       </Tooltip>
                     )}
                     {can('products.delete') && (
-                      <Tooltip title="Delete">
+                      <Tooltip title={t('Delete')}>
                         <IconButton color="error" onClick={() => setDeleting(c)}>
                           <Iconify icon="solar:trash-bin-trash-bold" />
                         </IconButton>
@@ -207,18 +211,25 @@ export function CategoriesView() {
       <HistoryDialog
         open={!!historyOf}
         onClose={() => setHistoryOf(null)}
-        title={`History · ${historyOf?.name ?? ''}`}
+        title={t('History · {{name}}', { name: historyOf?.name ?? '' })}
         table="categories"
         id={historyOf?.id}
-        fieldLabels={{ parent_id: 'Inside', is_active: 'Active' }}
+        fieldLabels={{
+          name: t('Name'),
+          parent_id: t('Inside'),
+          color: t('Color on the till'),
+          is_active: t('Active'),
+        }}
         lookups={{ parent_id: Object.fromEntries(categories.map((c) => [c.id, c.path])) }}
       />
 
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        content="Only empty categories can be deleted: move their products and subcategories first. An admin can restore it."
+        title={t('Delete {{name}}?', { name: deleting?.name })}
+        content={t(
+          'Only empty categories can be deleted: move their products and subcategories first. An admin can restore it.'
+        )}
         action={
           <Button
             variant="contained"
@@ -226,7 +237,7 @@ export function CategoriesView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />
@@ -236,20 +247,26 @@ export function CategoriesView() {
 
 // ----------------------------------------------------------------------
 
-const CategorySchema = z.object({
-  name: z.string().trim().min(1, { error: 'Name is required' }).max(80),
-  parent_id: z.string(),
-  color: z.string(),
-  sort: z.coerce.number().int(),
-  is_active: z.boolean(),
-});
+const categorySchema = (t) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: t('Name is required') })
+      .max(80),
+    parent_id: z.string(),
+    color: z.string(),
+    sort: z.coerce.number().int(),
+    is_active: z.boolean(),
+  });
 
 function CategoryDialog({ category, parentId, tree, onClose }) {
+  const { t } = useTranslate('catalog');
   const queryClient = useQueryClient();
   const isNew = !category;
 
   const methods = useForm({
-    resolver: zodResolver(CategorySchema),
+    resolver: zodResolver(categorySchema(t)),
     defaultValues: {
       name: category?.name ?? '',
       parent_id: (category ? category.parent_id : parentId) ?? '',
@@ -274,7 +291,11 @@ function CategoryDialog({ category, parentId, tree, onClose }) {
       isNew ? createCategory(values) : updateCategory({ id: category.id, ...values }),
     onSuccess: (_d, values) => {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all });
-      toast.success(isNew ? `${values.name} added` : `${values.name} saved`);
+      toast.success(
+        isNew
+          ? t('{{name}} added', { name: values.name })
+          : t('{{name}} saved', { name: values.name })
+      );
       onClose();
     },
   });
@@ -285,12 +306,14 @@ function CategoryDialog({ category, parentId, tree, onClose }) {
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
       <Form methods={methods} onSubmit={onSubmit}>
-        <DialogTitle>{isNew ? 'Add category' : `Edit ${category.name}`}</DialogTitle>
+        <DialogTitle>
+          {isNew ? t('Add category') : t('Edit {{name}}', { name: category.name })}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            <Field.Text name="name" label="Name" autoFocus />
-            <Field.Select name="parent_id" label="Inside">
-              <MenuItem value="">— Top level —</MenuItem>
+            <Field.Text name="name" label={t('Name')} autoFocus />
+            <Field.Select name="parent_id" label={t('Inside')}>
+              <MenuItem value="">{t('— Top level —')}</MenuItem>
               {parents.map((c) => (
                 <MenuItem key={c.id} value={c.id} sx={{ pl: 2 + c.depth * 2 }}>
                   {c.name}
@@ -300,7 +323,7 @@ function CategoryDialog({ category, parentId, tree, onClose }) {
             <Box sx={{ gap: 2, display: 'flex', alignItems: 'center' }}>
               <Field.Text
                 name="color"
-                label="Color on the till"
+                label={t('Color on the till')}
                 type="color"
                 sx={{ width: 160 }}
                 value={color || '#9e9e9e'}
@@ -308,18 +331,23 @@ function CategoryDialog({ category, parentId, tree, onClose }) {
               />
               {color && (
                 <Button size="small" color="inherit" onClick={() => setValue('color', '')}>
-                  No color
+                  {t('No color')}
                 </Button>
               )}
-              <Field.Text name="sort" label="Order" type="number" sx={{ width: 100, ml: 'auto' }} />
+              <Field.Text
+                name="sort"
+                label={t('Order')}
+                type="number"
+                sx={{ width: 100, ml: 'auto' }}
+              />
             </Box>
-            <Field.Switch name="is_active" label="Active (shown on the till)" />
+            <Field.Switch name="is_active" label={t('Active (shown on the till)')} />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={isSubmitting}>
-            {isNew ? 'Add' : 'Save'}
+            {isNew ? t('Add') : t('Save')}
           </Button>
         </DialogActions>
       </Form>

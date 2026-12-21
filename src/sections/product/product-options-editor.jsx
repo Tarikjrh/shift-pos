@@ -9,22 +9,26 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { tKey, useTranslate } from 'src/locales';
+
 import { Iconify } from 'src/components/iconify';
 
 import { newKey } from './product-draft';
 
 // ----------------------------------------------------------------------
 
-const SUGGESTED = ['Size', 'Color', 'Material', 'Style'];
+// suggested names for a new option, in the user's language (they become data: editable)
+const SUGGESTED = [tKey('Size'), tKey('Color'), tKey('Material'), tKey('Style')];
 
 /** Up to 3 options (Size, Color…), each with values. Values can be renamed in place. */
 export function ProductOptionsEditor({ options, onChange }) {
+  const { t } = useTranslate('catalog');
   const update = (key, patch) =>
     onChange(options.map((o) => (o.key === key ? { ...o, ...patch } : o)));
 
   const addOption = () => {
     const used = new Set(options.map((o) => o.name.toLowerCase()));
-    const name = SUGGESTED.find((s) => !used.has(s.toLowerCase())) ?? '';
+    const name = SUGGESTED.map((s) => t(s)).find((s) => !used.has(s.toLowerCase())) ?? '';
     onChange([...options, { key: newKey('o'), id: null, name, values: [] }]);
   };
 
@@ -47,7 +51,7 @@ export function ProductOptionsEditor({ options, onChange }) {
           onClick={addOption}
           sx={{ alignSelf: 'flex-start' }}
         >
-          {options.length ? 'Add another option' : 'Add options like size or color'}
+          {options.length ? t('Add another option') : t('Add options like size or color')}
         </Button>
       )}
     </Stack>
@@ -55,6 +59,7 @@ export function ProductOptionsEditor({ options, onChange }) {
 }
 
 function OptionCard({ option, onChange, onRemove }) {
+  const { t } = useTranslate('catalog');
   const [draftValue, setDraftValue] = useState('');
 
   const addValue = () => {
@@ -71,19 +76,19 @@ function OptionCard({ option, onChange, onRemove }) {
       <Box sx={{ gap: 1, display: 'flex', alignItems: 'center', mb: 2 }}>
         <TextField
           size="small"
-          label="Option name"
+          label={t('Option name')}
           value={option.name}
           onChange={(e) => onChange({ name: e.target.value })}
           sx={{ width: 220 }}
         />
         <Box sx={{ flex: 1 }} />
         <Button color="error" size="small" onClick={onRemove}>
-          Remove option
+          {t('Remove option')}
         </Button>
       </Box>
 
       <Typography variant="caption" sx={{ color: 'text.secondary', mb: 1, display: 'block' }}>
-        Values (rename them in place; removing one removes its variants)
+        {t('Values (rename them in place; removing one removes its variants)')}
       </Typography>
       <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
         {option.values.map((value) => (
@@ -106,7 +111,7 @@ function OptionCard({ option, onChange, onRemove }) {
                     <IconButton
                       size="small"
                       edge="end"
-                      aria-label={`Remove ${value.value}`}
+                      aria-label={t('Remove {{name}}', { name: value.value })}
                       onClick={() =>
                         onChange({ values: option.values.filter((v) => v.key !== value.key) })
                       }
@@ -121,7 +126,7 @@ function OptionCard({ option, onChange, onRemove }) {
         ))}
         <TextField
           size="small"
-          placeholder={option.values.length ? 'Add value' : 'e.g. Small, then Enter'}
+          placeholder={option.values.length ? t('Add value') : t('e.g. Small, then Enter')}
           value={draftValue}
           onChange={(e) => setDraftValue(e.target.value)}
           onBlur={addValue}

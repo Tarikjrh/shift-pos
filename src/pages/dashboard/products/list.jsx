@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { ProductListView } from 'src/sections/product/view';
 
@@ -6,12 +7,12 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Products - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('catalog');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Products')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission="products.view" hasContent>
         <ProductListView />

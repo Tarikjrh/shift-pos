@@ -24,6 +24,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { useBaseCurrency } from 'src/hooks';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
@@ -66,6 +67,7 @@ const money = {
 };
 
 export function ProductEditView() {
+  const { t } = useTranslate('catalog');
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const isNew = !id;
@@ -87,16 +89,18 @@ export function ProductEditView() {
   const error = product.error ?? costs.error;
 
   const heading = isNew
-    ? `New ${searchParams.get('type') === 'service' ? 'service' : 'product'}`
-    : (product.data?.name ?? 'Product');
+    ? searchParams.get('type') === 'service'
+      ? t('New service')
+      : t('New product')
+    : (product.data?.name ?? t('Product'));
 
   return (
     <DashboardContent>
       <CustomBreadcrumbs
         heading={heading}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Products', href: paths.dashboard.products.root },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Products'), href: paths.dashboard.products.root },
           { name: heading },
         ]}
         sx={{ mb: 3 }}
@@ -108,7 +112,9 @@ export function ProductEditView() {
         <Skeleton variant="rounded" height={480} />
       ) : product.data?.deleted_at ? (
         <Alert severity="warning">
-          This product was deleted. Restore it from the product list (Status: Deleted) to edit it.
+          {t(
+            'This product was deleted. Restore it from the product list (Status: Deleted) to edit it.'
+          )}
         </Alert>
       ) : (
         <ProductEditor
@@ -125,6 +131,7 @@ export function ProductEditView() {
 // ----------------------------------------------------------------------
 
 function ProductEditor({ product, costs, type }) {
+  const { t } = useTranslate('catalog');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -199,7 +206,7 @@ function ProductEditor({ product, costs, type }) {
   const save = useMutation({
     mutationFn: () => saveProduct(toPayload(draft, { canCost })),
     onSuccess: async (savedId) => {
-      toast.success(`${draft.name.trim()} saved`);
+      toast.success(t('{{name}} saved', { name: draft.name.trim() }));
       queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       if (!draft.id) {
         queryClient.invalidateQueries({ queryKey: productKeys.all });
@@ -245,6 +252,7 @@ function ProductEditor({ product, costs, type }) {
   const taxOn = business.data?.tax_enabled;
   const brandOptions = brands.data ?? [];
   const selectedBrand = brandOptions.find((b) => b.id === draft.brand_id) ?? null;
+  const defaultTax = (taxes.data ?? []).find((tax) => tax.is_default);
 
   const margin = (v) => {
     const price = Number(v.price);
@@ -259,10 +267,10 @@ function ProductEditor({ product, costs, type }) {
         <Grid size={{ xs: 12, md: 8 }}>
           <Stack spacing={3}>
             <Card>
-              <CardHeader title={isService ? 'Service' : 'Product'} />
+              <CardHeader title={isService ? t('Service') : t('Product')} />
               <Stack spacing={2.5} sx={{ p: 3 }}>
                 <TextField
-                  label="Name"
+                  label={t('Name')}
                   value={draft.name}
                   onChange={(e) => set({ name: e.target.value })}
                   error={!!errorsByField.name}
@@ -270,7 +278,7 @@ function ProductEditor({ product, costs, type }) {
                   autoFocus={!draft.id}
                 />
                 <TextField
-                  label="Description"
+                  label={t('Description')}
                   multiline
                   minRows={3}
                   value={draft.description}
@@ -278,7 +286,7 @@ function ProductEditor({ product, costs, type }) {
                 />
                 <Box>
                   <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
-                    Pictures
+                    {t('Pictures')}
                   </Typography>
                   <ProductImages
                     images={draft.images}
@@ -297,8 +305,8 @@ function ProductEditor({ product, costs, type }) {
             {single && (
               <Card>
                 <CardHeader
-                  title="Price & codes"
-                  subheader="In the base currency. The till also shows LBP."
+                  title={t('Price & codes')}
+                  subheader={t('In the base currency. The till also shows LBP.')}
                 />
                 <Stack spacing={2.5} sx={{ p: 3 }}>
                   <Box
@@ -309,7 +317,7 @@ function ProductEditor({ product, costs, type }) {
                     }}
                   >
                     <TextField
-                      label="Price"
+                      label={t('Price')}
                       type="number"
                       value={single.price}
                       onChange={(e) => updateVariant(single.key, { price: e.target.value })}
@@ -319,7 +327,7 @@ function ProductEditor({ product, costs, type }) {
                     />
                     {canCost && (
                       <TextField
-                        label="Cost"
+                        label={t('Cost')}
                         type="number"
                         value={single.cost}
                         onChange={(e) => updateVariant(single.key, { cost: e.target.value })}
@@ -327,18 +335,18 @@ function ProductEditor({ product, costs, type }) {
                         helperText={
                           errorsByField['variants.0.cost'] ??
                           (margin(single) !== null
-                            ? `Margin ${margin(single)}%`
-                            : 'What it costs you')
+                            ? t('Margin {{margin}}%', { margin: margin(single) })
+                            : t('What it costs you'))
                         }
                         slotProps={money}
                       />
                     )}
                     <TextField
-                      label="SKU"
+                      label={t('SKU')}
                       value={single.sku}
                       onChange={(e) => updateVariant(single.key, { sku: e.target.value })}
                       error={!!errorsByField['variants.0.sku']}
-                      helperText={errorsByField['variants.0.sku'] ?? 'Optional, your own code'}
+                      helperText={errorsByField['variants.0.sku'] ?? t('Optional, your own code')}
                     />
                     <BarcodesInput
                       value={single.barcodes}
@@ -368,8 +376,10 @@ function ProductEditor({ product, costs, type }) {
 
             <Card>
               <CardHeader
-                title="Options & variants"
-                subheader="Sizes, colors… Each combination is a variant with its own price, SKU, barcodes and stock."
+                title={t('Options & variants')}
+                subheader={t(
+                  'Sizes, colors… Each combination is a variant with its own price, SKU, barcodes and stock.'
+                )}
               />
               <Box sx={{ p: 3 }}>
                 {Object.keys(errorsByField)
@@ -401,7 +411,7 @@ function ProductEditor({ product, costs, type }) {
 
         <Grid size={{ xs: 12, md: 4 }}>
           <Card>
-            <CardHeader title="Organize" />
+            <CardHeader title={t('Organize')} />
             <Stack spacing={2.5} sx={{ p: 3 }}>
               <FormControlLabel
                 control={
@@ -410,11 +420,11 @@ function ProductEditor({ product, costs, type }) {
                     onChange={(e) => set({ is_active: e.target.checked })}
                   />
                 }
-                label={draft.is_active ? 'Active: can be sold' : 'Hidden: not sold'}
+                label={draft.is_active ? t('Active: can be sold') : t('Hidden: not sold')}
               />
               <TextField
                 select
-                label="Type"
+                label={t('Type')}
                 value={draft.type}
                 onChange={(e) =>
                   set({ type: e.target.value, track_stock: e.target.value === 'product' })
@@ -422,17 +432,17 @@ function ProductEditor({ product, costs, type }) {
               >
                 {Object.entries(PRODUCT_TYPES).map(([value, label]) => (
                   <MenuItem key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </MenuItem>
                 ))}
               </TextField>
               <TextField
                 select
-                label="Category"
+                label={t('Category')}
                 value={draft.category_id}
                 onChange={(e) => set({ category_id: e.target.value })}
               >
-                <MenuItem value="">— None —</MenuItem>
+                <MenuItem value="">{t('— None —')}</MenuItem>
                 {(tree.data ?? []).map((c) => (
                   <MenuItem key={c.id} value={c.id} sx={{ pl: 2 + c.depth * 2 }}>
                     {c.name}
@@ -459,7 +469,7 @@ function ProductEditor({ product, costs, type }) {
                   ) {
                     found.push({
                       id: '__new__',
-                      name: `Add “${inputValue.trim()}”`,
+                      name: t('Add “{{name}}”', { name: inputValue.trim() }),
                       newName: inputValue.trim(),
                     });
                   }
@@ -471,21 +481,23 @@ function ProductEditor({ product, costs, type }) {
                   </li>
                 )}
                 loading={createBrandMutation.isPending}
-                renderInput={(params) => <TextField {...params} label="Brand" />}
+                renderInput={(params) => <TextField {...params} label={t('Brand')} />}
               />
               {taxOn && (
                 <TextField
                   select
-                  label="Tax"
+                  label={t('Tax')}
                   value={draft.tax_class_id}
                   onChange={(e) => set({ tax_class_id: e.target.value })}
                 >
                   <MenuItem value="">
-                    Default ({(taxes.data ?? []).find((t) => t.is_default)?.name ?? 'none'})
+                    {defaultTax
+                      ? t('Default ({{name}})', { name: defaultTax.name })
+                      : t('Default (none)')}
                   </MenuItem>
-                  {(taxes.data ?? []).map((t) => (
-                    <MenuItem key={t.id} value={t.id}>
-                      {t.name} ({Number(t.rate)}%)
+                  {(taxes.data ?? []).map((tax) => (
+                    <MenuItem key={tax.id} value={tax.id}>
+                      {tax.name} ({Number(tax.rate)}%)
                     </MenuItem>
                   ))}
                 </TextField>
@@ -498,12 +510,14 @@ function ProductEditor({ product, costs, type }) {
                       onChange={(e) => set({ track_stock: e.target.checked })}
                     />
                   }
-                  label="Track stock"
+                  label={t('Track stock')}
                 />
               )}
               {isService && (
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Services aren&apos;t stocked. Add the products a service uses under “Uses stock”.
+                  {t(
+                    'Services aren’t stocked. Add the products a service uses under “Uses stock”.'
+                  )}
                 </Typography>
               )}
             </Stack>
@@ -518,11 +532,11 @@ function ProductEditor({ product, costs, type }) {
       <Box sx={{ gap: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap', mb: 3 }}>
         {draft.id ? (
           <Tabs value={tab} onChange={(_e, v) => setTab(v)} sx={{ flex: 1 }}>
-            <Tab value="details" label="Details" />
+            <Tab value="details" label={t('Details')} />
             {can('audit.view') && (
               <Tab
                 value="history"
-                label="History"
+                label={t('History')}
                 icon={<Iconify icon="solar:clock-circle-bold" width={18} />}
                 iconPosition="start"
               />
@@ -533,12 +547,12 @@ function ProductEditor({ product, costs, type }) {
         )}
         {dirty && !readOnly && (
           <Label variant="soft" color="warning">
-            Unsaved changes
+            {t('Unsaved changes')}
           </Label>
         )}
         {readOnly && (
           <Label variant="soft" color="default">
-            View only
+            {t('View only')}
           </Label>
         )}
         <Button
@@ -546,11 +560,11 @@ function ProductEditor({ product, costs, type }) {
           variant="outlined"
           onClick={() => router.push(paths.dashboard.products.root)}
         >
-          {readOnly ? 'Back' : 'Cancel'}
+          {readOnly ? t('Back') : t('Cancel')}
         </Button>
         {!readOnly && tab === 'details' && (
           <Button variant="contained" loading={save.isPending} onClick={onSave}>
-            {draft.id ? 'Save' : `Create ${isService ? 'service' : 'product'}`}
+            {draft.id ? t('Save') : isService ? t('Create service') : t('Create product')}
           </Button>
         )}
       </Box>

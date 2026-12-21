@@ -13,6 +13,7 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useBaseCurrency } from 'src/hooks';
 import {
   brandKeys,
@@ -48,6 +49,7 @@ import { ProductCsvButtons } from '../product-csv-buttons';
 const DEFAULT_SORT = { field: 'name', direction: 'asc' };
 
 export function ProductListView() {
+  const { t } = useTranslate('catalog');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -88,49 +90,49 @@ export function ProductListView() {
   const remove = useMutation({
     mutationFn: (product) => deleteProduct(product.id),
     onSuccess: (_d, product) => {
-      changed(`${product.name} deleted`);
+      changed(t('{{name}} deleted', { name: product.name }));
       setDeleting(null);
     },
   });
 
   const restore = useMutation({
     mutationFn: (product) => restoreProduct(product.id),
-    onSuccess: (_d, product) => changed(`${product.name} restored`),
+    onSuccess: (_d, product) => changed(t('{{name}} restored', { name: product.name })),
   });
 
   const filterDefs = [
     {
       key: 'type',
-      label: 'Type',
-      allLabel: 'Products & services',
+      label: t('Type'),
+      allLabel: t('Products & services'),
       minWidth: 180,
-      options: Object.entries(PRODUCT_TYPES).map(([value, label]) => ({
-        value,
-        label: `${label}s`,
-      })),
+      options: [
+        { value: 'product', label: t('Products') },
+        { value: 'service', label: t('Services') },
+      ],
     },
     {
       key: 'category',
-      label: 'Category',
-      allLabel: 'All categories',
+      label: t('Category'),
+      allLabel: t('All categories'),
       minWidth: 180,
       options: (tree.data ?? []).map((c) => ({ value: c.id, label: c.name, depth: c.depth })),
     },
     {
       key: 'brand',
-      label: 'Brand',
-      allLabel: 'All brands',
+      label: t('Brand'),
+      allLabel: t('All brands'),
       options: (brands.data ?? []).map((b) => ({ value: b.id, label: b.name })),
     },
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Not deleted',
+      label: t('Status'),
+      allLabel: t('Not deleted'),
       minWidth: 140,
       options: [
-        { value: 'active', label: 'Active' },
-        { value: 'inactive', label: 'Hidden' },
-        ...(can('products.delete') ? [{ value: 'deleted', label: 'Deleted' }] : []),
+        { value: 'active', label: t('Active') },
+        { value: 'inactive', label: t('Hidden') },
+        ...(can('products.delete') ? [{ value: 'deleted', label: t('Deleted') }] : []),
       ],
     },
   ];
@@ -138,7 +140,7 @@ export function ProductListView() {
   const columns = [
     {
       field: 'name',
-      headerName: 'Name',
+      headerName: t('Name'),
       flex: 1.6,
       minWidth: 260,
       renderCell: ({ row }) => (
@@ -161,7 +163,9 @@ export function ProductListView() {
               {row.name}
             </Typography>
             <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
-              {row.variant_count > 1 ? `${row.variant_count} variants` : (row.sku ?? 'No SKU')}
+              {row.variant_count > 1
+                ? t('{{count}} variants', { count: row.variant_count })
+                : (row.sku ?? t('No SKU'))}
             </Typography>
           </Box>
         </Box>
@@ -169,32 +173,32 @@ export function ProductListView() {
     },
     {
       field: 'type',
-      headerName: 'Type',
+      headerName: t('Type'),
       width: 100,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={row.type === 'service' ? 'secondary' : 'info'}>
-          {PRODUCT_TYPES[row.type]}
+          {t(PRODUCT_TYPES[row.type])}
         </Label>
       ),
     },
     {
       field: 'category_name',
-      headerName: 'Category',
+      headerName: t('Category'),
       flex: 1,
       minWidth: 140,
       valueGetter: (value) => value ?? '—',
     },
     {
       field: 'brand_name',
-      headerName: 'Brand',
+      headerName: t('Brand'),
       flex: 0.8,
       minWidth: 120,
       valueGetter: (value) => value ?? '—',
     },
     {
       field: 'price_min',
-      headerName: 'Price',
+      headerName: t('Price'),
       width: 150,
       align: 'right',
       headerAlign: 'right',
@@ -207,17 +211,17 @@ export function ProductListView() {
     },
     {
       field: 'is_active',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 110,
       sortable: false,
       renderCell: ({ row }) =>
         row.deleted_at ? (
           <Label variant="soft" color="error">
-            Deleted
+            {t('Deleted')}
           </Label>
         ) : (
           <Label variant="soft" color={row.is_active ? 'success' : 'default'}>
-            {row.is_active ? 'Active' : 'Hidden'}
+            {row.is_active ? t('Active') : t('Hidden')}
           </Label>
         ),
     },
@@ -232,7 +236,7 @@ export function ProductListView() {
               key="open"
               showInMenu
               icon={<Iconify icon={can('products.manage') ? 'solar:pen-bold' : 'solar:eye-bold'} />}
-              label={can('products.manage') ? 'Edit' : 'View'}
+              label={can('products.manage') ? t('Edit') : t('View')}
               onClick={() => router.push(paths.dashboard.products.edit(row.id))}
             />
           ),
@@ -241,7 +245,7 @@ export function ProductListView() {
               key="history"
               showInMenu
               icon={<Iconify icon="solar:clock-circle-bold" />}
-              label="History"
+              label={t('History')}
               onClick={() => setHistoryOf(row)}
             />
           ),
@@ -250,7 +254,7 @@ export function ProductListView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -260,7 +264,7 @@ export function ProductListView() {
               key="restore"
               showInMenu
               icon={<Iconify icon="solar:restart-bold" />}
-              label="Restore"
+              label={t('Restore')}
               onClick={() => restore.mutate(row)}
             />
           ),
@@ -271,8 +275,8 @@ export function ProductListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Catalog"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Products' }]}
+        heading={t('Catalog')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Products') }]}
         action={
           <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <ProductCsvButtons
@@ -290,14 +294,14 @@ export function ProductListView() {
                   startIcon={<Iconify icon="mingcute:add-line" />}
                   onClick={() => router.push(`${paths.dashboard.products.new}?type=service`)}
                 >
-                  Add service
+                  {t('Add service')}
                 </Button>
                 <Button
                   variant="contained"
                   startIcon={<Iconify icon="mingcute:add-line" />}
                   onClick={() => router.push(paths.dashboard.products.new)}
                 >
-                  Add product
+                  {t('Add product')}
                 </Button>
               </>
             )}
@@ -311,10 +315,10 @@ export function ProductListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, SKU or barcode…"
+          searchPlaceholder={t('Search name, SKU or barcode…')}
           filters={filterDefs}
         />
-        <ListFiltersResult table={table} filters={filterDefs} />
+        <ListFiltersResult table={table} filters={filterDefs} searchLabel={t('Search')} />
 
         {(table.error || tree.error) && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>
@@ -334,11 +338,12 @@ export function ProductListView() {
             !row.deleted_at && router.push(paths.dashboard.products.edit(row.id))
           }
           localeText={{
+            ...gridLocaleText(),
             noRowsLabel: showingDeleted
-              ? 'No deleted products'
+              ? t('No deleted products')
               : table.params.q || Object.keys(table.filters).length
-                ? 'Nothing matches these filters'
-                : 'No products yet. Add one, or import a CSV.',
+                ? t('Nothing matches these filters')
+                : t('No products yet. Add one, or import a CSV.'),
           }}
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
@@ -349,8 +354,10 @@ export function ProductListView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        content="It can't be sold any more. Its sales and history stay, and it can be restored from the Deleted filter."
+        title={t('Delete {{name}}?', { name: deleting?.name })}
+        content={t(
+          'It can’t be sold any more. Its sales and history stay, and it can be restored from the Deleted filter.'
+        )}
         action={
           <Button
             variant="contained"
@@ -358,7 +365,7 @@ export function ProductListView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />

@@ -6,6 +6,7 @@ import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
+import { useTranslate } from 'src/locales';
 import { getErrorMessage, productImageUrl, uploadProductImage } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
@@ -18,17 +19,18 @@ const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 /** Pictures of a product. The first one is the main picture. Saved with the product. */
 export function ProductImages({ images, onChange, disabled }) {
+  const { t } = useTranslate('catalog');
   const input = useRef(null);
   const [uploading, setUploading] = useState(0);
 
   const upload = async (files) => {
     const ok = [...files].filter((f) => {
       if (!TYPES.includes(f.type)) {
-        toast.error(`${f.name}: use a PNG, JPEG or WebP picture`);
+        toast.error(t('{{file}}: use a PNG, JPEG or WebP picture', { file: f.name }));
         return false;
       }
       if (f.size > MAX_BYTES) {
-        toast.error(`${f.name}: pictures can be 5 MB at most`);
+        toast.error(t('{{file}}: pictures can be 5 MB at most', { file: f.name }));
         return false;
       }
       return true;
@@ -84,7 +86,7 @@ export function ProductImages({ images, onChange, disabled }) {
                   color: 'common.white',
                 }}
               >
-                Main
+                {t('Main')}
               </Typography>
             )}
             {!disabled && (
@@ -100,7 +102,7 @@ export function ProductImages({ images, onChange, disabled }) {
                 }}
               >
                 {index > 0 && (
-                  <Tooltip title="Make main picture">
+                  <Tooltip title={t('Make main picture')}>
                     <IconButton
                       size="small"
                       sx={{ bgcolor: 'background.paper' }}
@@ -115,7 +117,7 @@ export function ProductImages({ images, onChange, disabled }) {
                     </IconButton>
                   </Tooltip>
                 )}
-                <Tooltip title="Remove">
+                <Tooltip title={t('Remove')}>
                   <IconButton
                     size="small"
                     color="error"
@@ -141,7 +143,7 @@ export function ProductImages({ images, onChange, disabled }) {
             sx={{ width: 96, height: 96, flexDirection: 'column', gap: 0.5, borderStyle: 'dashed' }}
           >
             <Iconify icon="solar:gallery-add-bold" />
-            <Typography variant="caption">Add</Typography>
+            <Typography variant="caption">{t('Add')}</Typography>
           </Button>
         )}
       </Box>

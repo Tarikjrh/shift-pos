@@ -1,3 +1,6 @@
+// i18n-namespace: catalog
+import { tKey } from 'src/locales/t-key';
+
 import { applyListParams } from './list';
 import { rpc, unwrap, supabase, unwrapList } from './client';
 import { activeOnly, softDelete, restoreRecord } from './records';
@@ -13,9 +16,10 @@ export const productKeys = {
   variantSearch: (q) => ['products', 'variant-search', q],
 };
 
+/** Labels: translate where shown, with t(PRODUCT_TYPES[type]) in the catalog namespace. */
 export const PRODUCT_TYPES = {
-  product: 'Product',
-  service: 'Service',
+  product: tKey('Product'),
+  service: tKey('Service'),
 };
 
 /**

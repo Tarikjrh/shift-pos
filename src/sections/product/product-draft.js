@@ -2,6 +2,10 @@
 // The product editor works on a "draft": plain data with client-side keys,
 // turned into the save_product payload on save. Pure functions, unit-tested.
 // ----------------------------------------------------------------------
+// i18n-namespace: catalog
+import { fixedT } from 'src/locales/t-key';
+
+const t = fixedT('catalog');
 
 let seq = 0;
 /** A client-side key for new options, values and variants. */
@@ -167,36 +171,42 @@ export function validateDraft(draft) {
   const errors = [];
   const add = (field, message) => errors.push({ field, message });
 
-  if (!draft.name.trim()) add('name', 'Give it a name');
+  if (!draft.name.trim()) add('name', t('Give it a name'));
 
   const names = draft.options.map((o) => o.name.trim().toLowerCase());
   draft.options.forEach((o, i) => {
-    if (!o.name.trim()) add(`options.${i}`, 'Every option needs a name (e.g. Size)');
+    if (!o.name.trim()) add(`options.${i}`, t('Every option needs a name (e.g. Size)'));
     else if (names.indexOf(o.name.trim().toLowerCase()) !== i)
-      add(`options.${i}`, `"${o.name}" is listed twice`);
+      add(`options.${i}`, t('“{{name}}” is listed twice', { name: o.name }));
     if (!o.values.length)
-      add(`options.${i}`, `Add at least one value to ${o.name || 'the option'}`);
+      add(
+        `options.${i}`,
+        o.name
+          ? t('Add at least one value to {{option}}', { option: o.name })
+          : t('Add at least one value to the option')
+      );
   });
-  if (draft.options.length > 3) add('options', 'Up to 3 options');
-  if (!draft.variants.length) add('variants', 'Keep at least one variant');
+  if (draft.options.length > 3) add('options', t('Up to 3 options'));
+  if (!draft.variants.length) add('variants', t('Keep at least one variant'));
 
   const skus = new Map();
   draft.variants.forEach((v, i) => {
-    if (!isMoney(v.price)) add(`variants.${i}.price`, 'Enter a price (0 or more)');
-    if (v.cost !== '' && !isMoney(v.cost)) add(`variants.${i}.cost`, 'Cost must be 0 or more');
+    if (!isMoney(v.price)) add(`variants.${i}.price`, t('Enter a price (0 or more)'));
+    if (v.cost !== '' && !isMoney(v.cost)) add(`variants.${i}.cost`, t('Cost must be 0 or more'));
     const sku = v.sku.trim().toLowerCase();
     if (sku) {
-      if (/\s/.test(sku)) add(`variants.${i}.sku`, 'No spaces in a SKU');
-      if (skus.has(sku)) add(`variants.${i}.sku`, `SKU ${v.sku.trim()} is used twice`);
+      if (/\s/.test(sku)) add(`variants.${i}.sku`, t('No spaces in a SKU'));
+      if (skus.has(sku))
+        add(`variants.${i}.sku`, t('SKU {{sku}} is used twice', { sku: v.sku.trim() }));
       skus.set(sku, i);
     }
     v.location_prices.forEach((lp) => {
       if (lp.price !== '' && !isMoney(lp.price))
-        add(`variants.${i}.location_prices`, 'Location prices must be 0 or more');
+        add(`variants.${i}.location_prices`, t('Location prices must be 0 or more'));
     });
     v.components.forEach((c) => {
       if (!(Number(c.quantity) > 0))
-        add(`variants.${i}.components`, 'Component quantities must be more than 0');
+        add(`variants.${i}.components`, t('Component quantities must be more than 0'));
     });
   });
 

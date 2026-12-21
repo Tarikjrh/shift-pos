@@ -18,6 +18,8 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { useTranslate } from 'src/locales';
+
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
 
@@ -42,6 +44,7 @@ export function ProductVariantsTable({
   format,
   errorsByField,
 }) {
+  const { t } = useTranslate('catalog');
   const [openKey, setOpenKey] = useState(null);
   const [bulkPrice, setBulkPrice] = useState('');
   const open = draft.variants.find((v) => v.key === openKey);
@@ -50,12 +53,12 @@ export function ProductVariantsTable({
     <>
       <Box sx={{ gap: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
         <Typography variant="subtitle2" sx={{ flex: 1 }}>
-          {draft.variants.length} variant{draft.variants.length === 1 ? '' : 's'}
+          {t('{{count}} variants', { count: draft.variants.length })}
         </Typography>
         <TextField
           size="small"
           type="number"
-          placeholder="Price for all"
+          placeholder={t('Price for all')}
           value={bulkPrice}
           onChange={(e) => setBulkPrice(e.target.value)}
           sx={{ width: 150 }}
@@ -71,11 +74,11 @@ export function ProductVariantsTable({
             setBulkPrice('');
           }}
         >
-          Apply
+          {t('Apply')}
         </Button>
         {draft.removed.length > 0 && (
           <Button size="small" color="inherit" onClick={onRestoreRemoved}>
-            Bring back {draft.removed.length} removed
+            {t('Bring back {{count}} removed', { count: draft.removed.length })}
           </Button>
         )}
       </Box>
@@ -84,12 +87,12 @@ export function ProductVariantsTable({
         <Table size="small" sx={{ minWidth: canCost ? 760 : 640 }}>
           <TableHead>
             <TableRow>
-              <TableCell>Variant</TableCell>
-              <TableCell>SKU</TableCell>
-              <TableCell>Price</TableCell>
-              {canCost && <TableCell>Cost</TableCell>}
-              <TableCell>Barcodes</TableCell>
-              <TableCell>Active</TableCell>
+              <TableCell>{t('Variant')}</TableCell>
+              <TableCell>{t('SKU')}</TableCell>
+              <TableCell>{t('Price')}</TableCell>
+              {canCost && <TableCell>{t('Cost')}</TableCell>}
+              <TableCell>{t('Barcodes')}</TableCell>
+              <TableCell>{t('Active')}</TableCell>
               <TableCell />
             </TableRow>
           </TableHead>
@@ -104,7 +107,7 @@ export function ProductVariantsTable({
                     </Typography>
                     {!variant.id && (
                       <Typography variant="caption" sx={{ color: 'success.main' }}>
-                        new
+                        {t('new')}
                       </Typography>
                     )}
                   </TableCell>
@@ -154,15 +157,11 @@ export function ProductVariantsTable({
                       onChange={(e) =>
                         onVariantChange(variant.key, { is_active: e.target.checked })
                       }
-                      slotProps={{ input: { 'aria-label': 'Active' } }}
+                      slotProps={{ input: { 'aria-label': t('Active') } }}
                     />
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    <Tooltip
-                      title={
-                        isService ? 'Location prices & stock used' : 'Location prices & stock used'
-                      }
-                    >
+                    <Tooltip title={t('Location prices & stock used')}>
                       <IconButton onClick={() => setOpenKey(variant.key)}>
                         <Iconify icon="solar:settings-bold" />
                         {extras > 0 && (
@@ -175,7 +174,7 @@ export function ProductVariantsTable({
                         )}
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Remove this variant">
+                    <Tooltip title={t('Remove this variant')}>
                       <span>
                         <IconButton
                           color="error"
@@ -196,7 +195,7 @@ export function ProductVariantsTable({
 
       {open && (
         <Dialog open fullWidth maxWidth="sm" onClose={() => setOpenKey(null)}>
-          <DialogTitle>{variantTitle(draft.options, open) || 'Variant'}</DialogTitle>
+          <DialogTitle>{variantTitle(draft.options, open) || t('Variant')}</DialogTitle>
           <DialogContent>
             <Box sx={{ gap: 4, display: 'flex', flexDirection: 'column', pt: 1 }}>
               <LocationPricesEditor
@@ -214,7 +213,7 @@ export function ProductVariantsTable({
           </DialogContent>
           <DialogActions>
             <Button variant="contained" onClick={() => setOpenKey(null)}>
-              Done
+              {t('Done')}
             </Button>
           </DialogActions>
         </Dialog>
