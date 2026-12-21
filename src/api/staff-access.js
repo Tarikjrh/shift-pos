@@ -9,6 +9,7 @@ export const registerKeys = {
   all: ['registers'],
   list: ['registers', 'list'],
   till: (token) => ['registers', 'till', token],
+  approvers: (token, permission) => ['registers', 'approvers', token, permission],
 };
 
 /**
@@ -52,7 +53,20 @@ export async function updateRegister({ id, ...patch }) {
   if (error) throw error;
 }
 
-/** Manager PIN approval: returns { ok, approvalId, approverName } or { ok: false, message }. */
-export async function approveWithPin({ deviceToken, pin, permission }) {
-  return rpc('approve_with_pin', { p_token: deviceToken, p_pin: pin, p_permission: permission });
+/** Who at this till's store can approve `permission` (has it and a PIN): [{ id, name, color, role }]. */
+export async function fetchApprovalStaff({ deviceToken, permission }) {
+  return rpc('approval_staff', { p_token: deviceToken, p_permission: permission });
+}
+
+/**
+ * Manager PIN approval by the person picked in the dialog:
+ * returns { ok, approvalId, approverName } or { ok: false, message }.
+ */
+export async function approveWithPin({ deviceToken, staffId, pin, permission }) {
+  return rpc('approve_with_pin', {
+    p_token: deviceToken,
+    p_staff_id: staffId,
+    p_pin: pin,
+    p_permission: permission,
+  });
 }

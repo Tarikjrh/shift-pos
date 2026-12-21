@@ -1,15 +1,21 @@
 import { useState, useCallback } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Typography from '@mui/material/Typography';
+import ButtonBase from '@mui/material/ButtonBase';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { getTillDevice } from 'src/tenant';
-import { approveWithPin, getErrorMessage } from 'src/api';
+import { registerKeys, approveWithPin, getErrorMessage, fetchApprovalStaff } from 'src/api';
 
 import { PinPad } from 'src/components/pin-pad';
 
@@ -25,7 +31,7 @@ export class ApprovalCancelled extends Error {
 }
 
 /**
- * Ask for a manager's PIN when the signed-in person lacks a permission.
+ * Ask a manager (picked by name) for their PIN when the signed-in person lacks a permission.
  *
  *   const approval = useManagerApproval();
  *   …
@@ -76,13 +82,28 @@ export function useManagerApproval() {
 
 // ----------------------------------------------------------------------
 
+/**
+ * The manager taps their name, then enters their PIN. (PINs aren't unique, so the person is
+ * picked first; wrong PINs count against that person and the till.)
+ */
 export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel }) {
   const device = getTillDevice();
+  const [approver, setApprover] = useState(null);
   const [pin, setPin] = useState('');
   const [message, setMessage] = useState(null);
 
+  const approvers = useQuery({
+    queryKey: registerKeys.approvers(device?.token, permission),
+    queryFn: () => fetchApprovalStaff({ deviceToken: device.token, permission }),
+    enabled: !!device,
+    staleTime: 0,
+  });
+  const people = approvers.data ?? [];
+  const chosen = approver ?? (people.length === 1 ? people[0] : null);
+
   const approve = useMutation({
-    mutationFn: () => approveWithPin({ deviceToken: device?.token, pin, permission }),
+    mutationFn: () =>
+      approveWithPin({ deviceToken: device?.token, staffId: chosen.id, pin, permission }),
     meta: { silent: true },
     onSuccess: (result) => {
       if (result?.ok) {
@@ -98,6 +119,91 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
     },
   });
 
+  const pick = (person) => {
+    setApprover(person);
+    setPin('');
+    setMessage(null);
+  };
+
+  let body;
+  if (!device) {
+    body = (
+      <Alert severity="warning" sx={{ width: 1 }}>
+        Approvals only work on a registered till (Settings → Tills).
+      </Alert>
+    );
+  } else if (approvers.isPending) {
+    body = <CircularProgress size={28} />;
+  } else if (approvers.isError) {
+    body = (
+      <Alert severity="error" sx={{ width: 1 }}>
+        {getErrorMessage(approvers.error)}
+      </Alert>
+    );
+  } else if (!people.length) {
+    body = (
+      <Alert severity="warning" sx={{ width: 1 }}>
+        Nobody who works at this store can approve this (or they haven’t set a PIN).
+      </Alert>
+    );
+  } else if (!chosen) {
+    body = (
+      <>
+        <Typography variant="subtitle2">Who is approving?</Typography>
+        <Stack spacing={1} sx={{ width: 1 }}>
+          {people.map((person) => (
+            <Card key={person.id} variant="outlined">
+              <ButtonBase
+                onClick={() => pick(person)}
+                sx={{ p: 1.5, gap: 1.5, width: 1, justifyContent: 'flex-start' }}
+              >
+                <ApproverAvatar person={person} />
+                <Box sx={{ textAlign: 'left', minWidth: 0 }}>
+                  <Typography variant="subtitle2" noWrap>
+                    {person.name}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {person.role}
+                  </Typography>
+                </Box>
+              </ButtonBase>
+            </Card>
+          ))}
+        </Stack>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <ApproverAvatar person={chosen} />
+          <Typography variant="subtitle1">{chosen.name}</Typography>
+          {people.length > 1 && (
+            <Button size="small" color="inherit" onClick={() => pick(null)}>
+              Change
+            </Button>
+          )}
+        </Stack>
+        {message && (
+          <Alert severity="error" sx={{ width: 1 }}>
+            {message}
+          </Alert>
+        )}
+        <PinPad
+          value={pin}
+          onChange={(value) => {
+            setPin(value);
+            if (message) setMessage(null);
+          }}
+          onSubmit={() => approve.mutate()}
+          onCancel={onCancel}
+          loading={approve.isPending}
+          submitLabel="Approve"
+        />
+      </>
+    );
+  }
+
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onCancel}>
       <DialogTitle sx={{ textAlign: 'center' }}>Manager approval needed</DialogTitle>
@@ -108,35 +214,20 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
           {reason ?? 'This needs a manager.'} Ask a manager to enter their PIN.
         </Typography>
 
-        {!device ? (
-          <Alert severity="warning" sx={{ width: 1 }}>
-            Approvals only work on a registered till (Settings → Tills).
-          </Alert>
-        ) : (
-          <>
-            {message && (
-              <Alert severity="error" sx={{ width: 1 }}>
-                {message}
-              </Alert>
-            )}
-            <PinPad
-              value={pin}
-              onChange={(value) => {
-                setPin(value);
-                if (message) setMessage(null);
-              }}
-              onSubmit={() => approve.mutate()}
-              onCancel={onCancel}
-              loading={approve.isPending}
-              submitLabel="Approve"
-            />
-          </>
-        )}
+        {body}
 
         <Button color="inherit" onClick={onCancel}>
           Cancel
         </Button>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ApproverAvatar({ person }) {
+  return (
+    <Avatar sx={{ bgcolor: person.color ?? 'primary.main', color: 'common.white' }}>
+      {person.name?.[0]?.toUpperCase()}
+    </Avatar>
   );
 }
