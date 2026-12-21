@@ -33,7 +33,7 @@ select throws_ok(
 );
 
 -- ---------------------------------------------------------------------------
--- Acting as a staff member who may delete widgets
+-- Acting as a staff member who may edit and delete widgets
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object(
@@ -41,7 +41,7 @@ select set_config('request.jwt.claims', json_build_object(
   'role', 'authenticated',
   'app_role', 'manager',
   'staff_id', '22222222-2222-2222-2222-222222222222',
-  'app_permissions', json_build_array('widgets.delete'),
+  'app_permissions', json_build_array('widgets.manage', 'widgets.delete'),
   'location_ids', json_build_array('33333333-3333-3333-3333-333333333333')
 )::text, true);
 select set_config('request.headers', '{"x-device-id":"till-1","x-location-id":"33333333-3333-3333-3333-333333333333"}', true);

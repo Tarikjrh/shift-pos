@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(102);
+select plan(103);
 
 create or replace function pg_temp.act_as(p_permissions text[], p_staff uuid)
 returns void language sql as $$
@@ -384,6 +384,10 @@ select is((select correction_reason from public.time_entry_list where id = (sele
 select is((select worked_minutes from public.time_entry_list where id = (select id from ids where name = 'a_tue')),
   600, 'worked minutes less breaks');
 select pg_temp.act_as(array['audit.view'], 'c8500000-0000-0000-0000-0000000000cc');
+select is((select count(*) from public.audit_log where table_name = 'time_entries'
+            and record_id = (select id from ids where name = 'a_tue')), 0::bigint,
+  'the history of a shift needs the right to see the shift, not only audit.view');
+select pg_temp.act_as(array['audit.view', 'time.manage'], 'c8500000-0000-0000-0000-0000000000cc');
 select is((select count(*) from public.audit_log where table_name = 'time_entries'
             and record_id = (select id from ids where name = 'a_tue')), 2::bigint, 'every version is in the history');
 select pg_temp.as_manager();
