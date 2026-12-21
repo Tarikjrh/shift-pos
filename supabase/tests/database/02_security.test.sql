@@ -23,7 +23,7 @@ select is(
 select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-      and c.relname not in ('audit_log', 'sign_ins', 'permissions', 'stock_movements', 'commission_entries',
+      and c.relname not in ('audit_log', 'sign_ins', 'app_errors', 'permissions', 'stock_movements', 'commission_entries',
                             'register_cash_movements', 'sale_items', 'sale_payments', 'sale_change',
                             'sale_revisions', 'refund_items', 'refund_payments')
       and not (exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'deleted_at' and not a.attisdropped)
