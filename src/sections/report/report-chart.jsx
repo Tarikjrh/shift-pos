@@ -25,33 +25,40 @@ export function ReportChart({ def, query, group, formatY }) {
   const horizontal = !!chart.horizontal;
   const empty = !data.series.some((s) => s.data.some((v) => (Array.isArray(v) ? v[1] : v)));
 
+  const donut = chart.kind === 'donut';
+  const xaxis =
+    chart.kind === 'rate'
+      ? { type: 'datetime' }
+      : {
+          categories: data.categories,
+          labels: horizontal
+            ? { formatter: (v) => fShortenNumber(v) }
+            : { hideOverlappingLabels: true },
+          ...(data.categories.length > 31 && { tickAmount: 12 }),
+        };
+
   const options = useChart({
     chart: { stacked: !!chart.stacked },
     plotOptions: {
       bar: { horizontal, columnWidth: '46%', barHeight: '60%', borderRadius: 3 },
-      pie: {
-        donut: { labels: { show: true, total: { formatter: (w) => formatTotal(w, formatY) } } },
-      },
+      ...(donut && {
+        pie: {
+          donut: { labels: { show: true, total: { formatter: (w) => formatTotal(w, formatY) } } },
+        },
+      }),
     },
-    labels: chart.kind === 'donut' ? data.categories : undefined,
-    legend: { show: data.series.length > 1 || chart.kind === 'donut' || chart.kind === 'rate' },
-    xaxis:
-      chart.kind === 'rate'
-        ? { type: 'datetime' }
-        : {
-            categories: data.categories,
-            tickAmount: data.categories.length > 31 ? 12 : undefined,
-            labels: horizontal
-              ? { formatter: (v) => fShortenNumber(v) }
-              : { hideOverlappingLabels: true },
-          },
-    yaxis: horizontal
-      ? { labels: { maxWidth: 220 } }
-      : { labels: { formatter: (v) => fShortenNumber(v) } },
+    ...(donut && { labels: data.categories }),
+    legend: { show: data.series.length > 1 || donut || chart.kind === 'rate' },
+    ...(!donut && { xaxis }),
+    ...(!donut && {
+      yaxis: horizontal
+        ? { labels: { maxWidth: 220 } }
+        : { labels: { formatter: (v) => fShortenNumber(v) } },
+    }),
     stroke:
       chart.kind === 'rate'
         ? { width: 2.5, curve: 'stepline' }
-        : { width: chart.type === 'bar' ? 0 : 2.5 },
+        : { width: chart.type === 'bar' || donut ? 0 : 2.5 },
     tooltip: { y: { formatter: (v) => formatY(v) } },
   });
 

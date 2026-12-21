@@ -52,3 +52,9 @@ export function hoursChart(hours = []) {
     data: shown.map((h) => Number(h.net) || 0),
   };
 }
+
+/** 1 -> "1 sale", 3 -> "3 sales" (count formatted by `format`). */
+export function plural(count, word, format = String) {
+  const n = Number(count) || 0;
+  return `${format(n)} ${word}${n === 1 ? '' : 's'}`;
+}

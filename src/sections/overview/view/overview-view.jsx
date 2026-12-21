@@ -23,7 +23,7 @@ import { formatQty } from 'src/sections/inventory/stock-utils';
 import { usePermissions } from 'src/auth/hooks';
 
 import { ListRow, ListWidget, ChartWidget, SummaryWidget } from '../overview-widgets';
-import { daysChart, hoursChart, averageTicket, percentChange } from '../overview-utils';
+import { plural, daysChart, hoursChart, averageTicket, percentChange } from '../overview-utils';
 
 // ----------------------------------------------------------------------
 
@@ -120,7 +120,7 @@ export function OverviewView() {
                 <SummaryWidget
                   title="Sales today"
                   value={formatQty(today.sales)}
-                  caption={`${formatQty(today.items)} items · yesterday ${formatQty(sales.yesterday.sales)} sales`}
+                  caption={`${plural(today.items, 'item', formatQty)} · yesterday ${plural(sales.yesterday.sales, 'sale', formatQty)}`}
                   icon="solar:cart-3-bold"
                   color="info"
                 />
@@ -138,7 +138,7 @@ export function OverviewView() {
                 <SummaryWidget
                   title="Refunds today"
                   value={money(data.refunds_today?.total ?? 0)}
-                  caption={`${formatQty(data.refunds_today?.count ?? 0)} refunds`}
+                  caption={plural(data.refunds_today?.count, 'refund', formatQty)}
                   icon="solar:reply-bold"
                   color="warning"
                 />
@@ -232,7 +232,7 @@ export function OverviewView() {
                       t.session_id
                         ? `${t.session_number} opened ${fDateTime(t.opened_at)}${t.opened_by ? ` by ${t.opened_by}` : ''}${
                             t.sales !== null && t.sales !== undefined
-                              ? ` · ${t.sales} sales${t.last_sale_at ? `, last ${fToNow(t.last_sale_at)}` : ''}`
+                              ? ` · ${plural(t.sales, 'sale')}${t.last_sale_at ? `, last ${fToNow(t.last_sale_at)}` : ''}`
                               : ''
                           }`
                         : 'Closed'
