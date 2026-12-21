@@ -27,25 +27,35 @@ describe('searchFilter', () => {
   });
 });
 
-describe('historyFilter', () => {
+describe('historyArgs', () => {
   const id = '11111111-1111-1111-1111-111111111111';
   const v1 = '22222222-2222-2222-2222-222222222222';
 
-  it('covers the record and its related rows', async () => {
-    const { historyFilter } = await import('./audit');
+  it('covers the record and its related rows, with paging', async () => {
+    const { historyArgs } = await import('./audit');
     expect(
-      historyFilter({
+      historyArgs({
         table: 'products',
         id,
-        related: [{ table: 'variant_barcodes', column: 'variant_id', values: [v1, 'not-a-uuid'] }],
+        related: [
+          { table: 'variant_barcodes', column: 'variant_id', values: [v1, 'not-a-uuid'] },
+          { table: 'variant_components', column: 'variant_id', values: [] },
+        ],
+        page: 2,
+        pageSize: 25,
       })
-    ).toBe(
-      `and(table_name.eq.products,record_id.eq.${id}),and(table_name.eq.variant_barcodes,new_data->>variant_id.in.("${v1}"))`
-    );
+    ).toEqual({
+      p_table: 'products',
+      p_id: id,
+      p_related: [{ table: 'variant_barcodes', column: 'variant_id', values: [v1] }],
+      p_offset: 50,
+      p_limit: 25,
+    });
   });
 
   it('refuses anything that is not a table name and uuid', async () => {
-    const { historyFilter } = await import('./audit');
-    expect(() => historyFilter({ table: 'x,y', id })).toThrow();
+    const { historyArgs } = await import('./audit');
+    expect(() => historyArgs({ table: 'x,y', id })).toThrow();
+    expect(() => historyArgs({ table: 'products', id: 'nope' })).toThrow();
   });
 });
