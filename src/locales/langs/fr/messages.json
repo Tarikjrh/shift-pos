@@ -1,7 +1,5 @@
 {
-  "languageSwitch": {
-    "success": "La langue a été changée!",
-    "error": "Erreur lors du changement de langue!",
-    "loading": "Chargement..."
-  }
+  "Changing the language…": "Changement de langue…",
+  "Language changed": "Langue modifiée",
+  "Couldn’t change the language": "Impossible de changer la langue"
 }

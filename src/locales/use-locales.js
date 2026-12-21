@@ -35,9 +35,9 @@ export function useTranslate(namespace) {
         const changeLangPromise = i18n.changeLanguage(lang);
 
         toast.promise(changeLangPromise, {
-          loading: tMessages('languageSwitch.loading'),
-          success: () => tMessages('languageSwitch.success'),
-          error: () => tMessages('languageSwitch.error'),
+          loading: tMessages('Changing the language…'),
+          success: () => tMessages('Language changed'),
+          error: () => tMessages('Couldn’t change the language'),
         });
 
         await changeLangPromise;

@@ -1,7 +1,5 @@
 {
-  "languageSwitch": {
-    "success": "تم تغيير اللغة!",
-    "error": "خطأ في تغيير اللغة!",
-    "loading": "جارٍ التحميل..."
-  }
+  "Changing the language…": "جارٍ تغيير اللغة…",
+  "Language changed": "تم تغيير اللغة",
+  "Couldn’t change the language": "تعذّر تغيير اللغة"
 }

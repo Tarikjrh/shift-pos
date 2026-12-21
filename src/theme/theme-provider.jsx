@@ -1,7 +1,7 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as ThemeVarsProvider } from '@mui/material/styles';
 
-import { useTranslate } from 'src/locales';
+import { useTranslate, useLocaleDirectionSync } from 'src/locales';
 
 import { useSettingsContext } from 'src/components/settings';
 
@@ -14,6 +14,8 @@ import { Rtl } from './with-settings/right-to-left';
 export function ThemeProvider({ themeOverrides, children, ...other }) {
   const settings = useSettingsContext();
   const { currentLang } = useTranslate();
+  // the layout's direction follows the language (Arabic: right to left), however it was chosen
+  useLocaleDirectionSync();
 
   const branding = useBranding();
 

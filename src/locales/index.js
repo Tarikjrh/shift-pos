@@ -1,3 +1,5 @@
+export * from './t-key';
+
 export * from './use-locales';
 
 export * from './i18n-provider';

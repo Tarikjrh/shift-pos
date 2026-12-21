@@ -73,6 +73,13 @@ export const i18nResourceLoader = resourcesToBackend(
   (lang, namespace) => import(`./langs/${lang}/${namespace}.json`)
 );
 
+/**
+ * Translations (PLAN.md Phase 10): the English text is the key, e.g. t('Pay') with
+ * { "Pay": "ادفع" } in langs/ar/till.json, so a missing translation shows the English text.
+ * One namespace per area of the app (common, till, receipt…); plurals use i18next's
+ * suffixes (`_one`, `_other`; Arabic also `_zero`, `_two`, `_few`, `_many`).
+ * `src/locales/translations.test.js` checks every t('…') in the code has its ar / fr entries.
+ */
 export function i18nOptions(lang = fallbackLng, namespace = defaultNS) {
   return {
     // debug: true,
@@ -83,6 +90,11 @@ export function i18nOptions(lang = fallbackLng, namespace = defaultNS) {
     fallbackNS: defaultNS,
     defaultNS,
     ns: namespace,
+    // keys are English sentences: '.' and ':' are text, not separators
+    keySeparator: false,
+    nsSeparator: false,
+    interpolation: { escapeValue: false },
+    returnEmptyString: false,
   };
 }
 
