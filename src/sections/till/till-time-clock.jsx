@@ -88,6 +88,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
           value={pin}
           onChange={setPin}
           onSubmit={() => call.mutate(null)}
+          submitLabel="Continue"
           onCancel={onDone}
           loading={call.isPending}
         />

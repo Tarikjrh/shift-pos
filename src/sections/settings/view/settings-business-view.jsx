@@ -236,7 +236,11 @@ function BusinessDetailsCard({ business }) {
               Time & overtime
             </Typography>
             <Box
-              sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' } }}
+              sx={{
+                gap: 2,
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' },
+              }}
             >
               <Field.Text
                 name="overtime_after_hours"

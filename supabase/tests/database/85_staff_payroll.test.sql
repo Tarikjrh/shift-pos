@@ -96,6 +96,10 @@ insert into private.staff_pins (staff_id, pin_hash) values
   ('c8500000-0000-0000-0000-0000000000aa', extensions.crypt('850417', extensions.gen_salt('bf', 4))),
   ('c8500000-0000-0000-0000-0000000000dd', extensions.crypt('850418', extensions.gen_salt('bf', 4)));
 
+-- hourly, nothing in February 2020: no line in that run
+insert into public.staff_pay (staff_id, pay_type, hourly_rate)
+values ('c8500000-0000-0000-0000-0000000000dd', 'hourly', 7);
+
 insert into public.tax_classes (id, name, rate) values ('a8500000-0000-0000-0000-0000000000f1', 'zz85 VAT', 10);
 
 insert into public.categories (id, name) values ('a8500000-0000-0000-0000-0000000000c1', 'zz85 Hair');
@@ -448,7 +452,7 @@ select pg_temp.as_payroll();
 insert into ids select 'p1', public.create_payroll_run('2020-02-01', '2020-02-29', 'zz85 February');
 select is((pg_temp.run((select id from ids where name = 'p1'))).status, 'draft', 'a new run is a draft');
 select is((select count(*) from public.payroll_lines where run_id = (select id from ids where name = 'p1')
-            and deleted_at is null), 2::bigint, 'A and B are in it (the manager has no pay setup)');
+            and deleted_at is null), 2::bigint, 'A and B only (no pay setup for the manager; nothing to pay the other hourly person)');
 select throws_ok($$ select public.create_payroll_run('2020-02-15', '2020-03-15') $$,
   '22023', null, 'periods can''t overlap');
 

@@ -348,7 +348,13 @@ export function PayrollRunView() {
                   </TableCell>
                   <TableCell align="right">{run$(l.commissions)}</TableCell>
                   <TableCell align="right">{run$(l.bonuses)}</TableCell>
-                  <TableCell align="right" sx={{ color: 'error.main' }}>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      color:
+                        Number(l.deductions) + Number(l.advances) ? 'error.main' : 'text.disabled',
+                    }}
+                  >
                     {Number(l.deductions) + Number(l.advances)
                       ? `−${run$(Number(l.deductions) + Number(l.advances))}`
                       : '—'}
@@ -500,8 +506,9 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
     ],
     [`Commissions (${line.commission_lines} entries)`, line.commissions],
     ['Bonuses', line.bonuses],
-    ['Deductions', -Number(line.deductions)],
-    ['Advances', -Number(line.advances)],
+    // `|| 0`: no "-$0.00"
+    ['Deductions', -Number(line.deductions) || 0],
+    ['Advances', -Number(line.advances) || 0],
   ].filter(Boolean);
 
   return (

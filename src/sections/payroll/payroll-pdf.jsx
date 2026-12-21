@@ -25,7 +25,7 @@ Font.registerHyphenationCallback((word) => [word]);
 const s = StyleSheet.create({
   page: { fontFamily: 'Roboto', fontSize: 9, lineHeight: 1.5, padding: 36, color: '#1C252E' },
   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
-  h1: { fontSize: 16, fontWeight: 700 },
+  h1: { fontSize: 16, fontWeight: 700, lineHeight: 1.3, marginBottom: 4 },
   h2: { fontSize: 11, fontWeight: 700, marginTop: 14, marginBottom: 4 },
   muted: { color: '#637381' },
   right: { textAlign: 'right' },
