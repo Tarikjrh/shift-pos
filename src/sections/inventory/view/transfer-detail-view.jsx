@@ -26,6 +26,7 @@ import { useRouter } from 'src/routes/hooks';
 
 import { fDateTime } from 'src/utils/format-time';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   stockKeys,
@@ -51,6 +52,7 @@ import { formatQty, receiveSummary, formatSignedQty } from '../stock-utils';
 // ----------------------------------------------------------------------
 
 export function TransferDetailView({ id }) {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -71,7 +73,7 @@ export function TransferDetailView({ id }) {
     queryFn: () => fetchStockTransferItems(id),
   });
 
-  const t = transfer.data;
+  const tr = transfer.data;
   const canTransfer = can('stock.transfer');
   const summary = receiveSummary(items.data, received);
 
@@ -82,8 +84,10 @@ export function TransferDetailView({ id }) {
     onSuccess: (result) => {
       refresh();
       setConfirmSend(false);
-      toast.success(`Transfer ${result.number} sent`);
-      if (result.negative?.length) toast.warning(`Now below zero: ${result.negative.join(', ')}`);
+      toast.success(t('Transfer {{number}} sent', { number: result.number }));
+      if (result.negative?.length) {
+        toast.warning(t('Now below zero: {{items}}', { items: result.negative.join(', ') }));
+      }
     },
   });
 
@@ -99,8 +103,10 @@ export function TransferDetailView({ id }) {
       setReceiving(false);
       toast.success(
         result.discrepancies
-          ? `Received with ${result.discrepancies} line(s) different from what was sent`
-          : `Transfer ${result.number} received`
+          ? t('Received with {{count}} lines different from what was sent', {
+              count: result.discrepancies,
+            })
+          : t('Transfer {{number}} received', { number: result.number })
       );
     },
   });
@@ -111,9 +117,9 @@ export function TransferDetailView({ id }) {
       refresh();
       setCancelling(false);
       toast.success(
-        t?.status === 'sent'
-          ? 'Transfer cancelled: the stock is back at the source'
-          : 'Draft cancelled'
+        tr?.status === 'sent'
+          ? t('Transfer cancelled: the stock is back at the source')
+          : t('Draft cancelled')
       );
     },
   });
@@ -126,70 +132,70 @@ export function TransferDetailView({ id }) {
     );
   }
 
-  if (!t) {
+  if (!tr) {
     return (
       <DashboardContent maxWidth="lg">
         <Alert severity={transfer.error ? 'error' : 'warning'}>
           {transfer.error
             ? getErrorMessage(transfer.error)
-            : 'This transfer doesn’t exist or doesn’t involve your locations.'}
+            : t('This transfer doesn’t exist or doesn’t involve your locations.')}
         </Alert>
       </DashboardContent>
     );
   }
 
-  const status = TRANSFER_STATUSES[t.status];
-  const canReceive = canTransfer && t.status === 'sent' && t.at_to;
+  const status = TRANSFER_STATUSES[tr.status];
+  const canReceive = canTransfer && tr.status === 'sent' && tr.at_to;
   const canCancel =
     canTransfer &&
-    ((t.status === 'draft' && t.at_from) || (t.status === 'sent' && (t.at_from || t.at_to)));
-  const showReceived = t.status === 'received';
+    ((tr.status === 'draft' && tr.at_from) || (tr.status === 'sent' && (tr.at_from || tr.at_to)));
+  const showReceived = tr.status === 'received';
   const needsNote = receiving && summary.discrepancies > 0 && !receiveNote.trim();
 
   const timeline = [
-    { label: 'Created', at: t.created_at, by: t.created_by_name },
-    t.sent_at && { label: 'Sent', at: t.sent_at, by: t.sent_by_name },
-    t.received_at && {
-      label: 'Received',
-      at: t.received_at,
-      by: t.received_by_name,
-      note: t.receive_note,
+    { label: t('Created'), at: tr.created_at, by: tr.created_by_name },
+    tr.sent_at && { label: t('Sent'), at: tr.sent_at, by: tr.sent_by_name },
+    tr.received_at && {
+      label: t('Received'),
+      at: tr.received_at,
+      by: tr.received_by_name,
+      note: tr.receive_note,
     },
-    t.cancelled_at && { label: 'Cancelled', at: t.cancelled_at, note: t.cancel_reason },
+    tr.cancelled_at && { label: t('Cancelled'), at: tr.cancelled_at, note: tr.cancel_reason },
   ].filter(Boolean);
 
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading={`Transfer ${t.number}`}
+        heading={t('Transfer {{number}}', { number: tr.number })}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Transfers', href: paths.dashboard.inventory.transfers },
-          { name: t.number },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Transfers'), href: paths.dashboard.inventory.transfers },
+          { name: tr.number },
         ]}
         action={
           <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {canCancel && !receiving && (
               <Button variant="outlined" color="error" onClick={() => setCancelling(true)}>
-                {t.status === 'draft' ? 'Cancel draft' : 'Cancel transfer'}
+                {tr.status === 'draft' ? t('Cancel draft') : t('Cancel transfer')}
               </Button>
             )}
-            {canTransfer && t.status === 'draft' && t.at_from && (
+            {canTransfer && tr.status === 'draft' && tr.at_from && (
               <>
                 <Button
                   variant="outlined"
                   startIcon={<Iconify icon="solar:pen-bold" />}
                   onClick={() => router.push(paths.dashboard.inventory.editTransfer(id))}
                 >
-                  Edit
+                  {t('Edit')}
                 </Button>
                 <Button
                   variant="contained"
                   startIcon={<Iconify icon="solar:transfer-horizontal-bold-duotone" />}
                   onClick={() => setConfirmSend(true)}
                 >
-                  Send
+                  {t('Send')}
                 </Button>
               </>
             )}
@@ -203,7 +209,7 @@ export function TransferDetailView({ id }) {
                   setReceiving(true);
                 }}
               >
-                Receive
+                {t('Receive')}
               </Button>
             )}
           </Box>
@@ -219,26 +225,26 @@ export function TransferDetailView({ id }) {
         >
           <Box sx={{ flex: 1 }}>
             <Label variant="soft" color={status?.color} sx={{ mb: 1.5 }}>
-              {status?.label ?? t.status}
+              {status ? t(status.label) : tr.status}
             </Label>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <Box>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  From
+                  {t('From')}
                 </Typography>
-                <Typography variant="subtitle1">{t.from_location_name}</Typography>
+                <Typography variant="subtitle1">{tr.from_location_name}</Typography>
               </Box>
               <Iconify icon="eva:arrow-forward-fill" sx={{ color: 'text.disabled' }} />
               <Box>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  To
+                  {t('To')}
                 </Typography>
-                <Typography variant="subtitle1">{t.to_location_name}</Typography>
+                <Typography variant="subtitle1">{tr.to_location_name}</Typography>
               </Box>
             </Stack>
-            {t.note && (
+            {tr.note && (
               <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary' }}>
-                {t.note}
+                {tr.note}
               </Typography>
             )}
           </Box>
@@ -246,8 +252,10 @@ export function TransferDetailView({ id }) {
             {timeline.map((step) => (
               <Box key={step.label}>
                 <Typography variant="body2">
-                  <strong>{step.label}</strong> {fDateTime(step.at)}
-                  {step.by ? ` by ${step.by}` : ''}
+                  <strong>{step.label}</strong>{' '}
+                  {step.by
+                    ? t('{{when}} by {{name}}', { when: fDateTime(step.at), name: step.by })
+                    : fDateTime(step.at)}
                 </Typography>
                 {step.note && (
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -260,16 +268,19 @@ export function TransferDetailView({ id }) {
         </Stack>
       </Card>
 
-      {t.status === 'sent' && !t.at_to && (
+      {tr.status === 'sent' && !tr.at_to && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          In transit. {t.to_location_name} receives it when it arrives.
+          {t('In transit. {{location}} receives it when it arrives.', {
+            location: tr.to_location_name,
+          })}
         </Alert>
       )}
 
       {receiving && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          Enter what actually arrived. Lines left blank arrived as sent. Missing items stay recorded
-          on the transfer.
+          {t(
+            'Enter what actually arrived. Lines left blank arrived as sent. Missing items stay recorded on the transfer.'
+          )}
         </Alert>
       )}
 
@@ -283,13 +294,21 @@ export function TransferDetailView({ id }) {
           <Table size="small" sx={{ minWidth: 560 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Item</TableCell>
-                {t.status === 'draft' && t.at_from && (
-                  <TableCell align="right">On hand at {t.from_location_name}</TableCell>
+                <TableCell>{t('Item')}</TableCell>
+                {tr.status === 'draft' && tr.at_from && (
+                  <TableCell align="right">
+                    {t('On hand at {{location}}', { location: tr.from_location_name })}
+                  </TableCell>
                 )}
-                <TableCell align="right">{t.status === 'draft' ? 'To send' : 'Sent'}</TableCell>
-                {(receiving || showReceived) && <TableCell align="right">Received</TableCell>}
-                {(receiving || showReceived) && <TableCell align="right">Difference</TableCell>}
+                <TableCell align="right">
+                  {tr.status === 'draft' ? t('To send') : t('Sent')}
+                </TableCell>
+                {(receiving || showReceived) && (
+                  <TableCell align="right">{t('Received')}</TableCell>
+                )}
+                {(receiving || showReceived) && (
+                  <TableCell align="right">{t('Difference')}</TableCell>
+                )}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -306,7 +325,7 @@ export function TransferDetailView({ id }) {
                         </Typography>
                       )}
                     </TableCell>
-                    {t.status === 'draft' && t.at_from && (
+                    {tr.status === 'draft' && tr.at_from && (
                       <TableCell
                         align="right"
                         sx={{
@@ -332,7 +351,9 @@ export function TransferDetailView({ id }) {
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Received quantity of ${item.label}`,
+                              'aria-label': t('Received quantity of {{item}}', {
+                                item: item.label,
+                              }),
                               style: { textAlign: 'right' },
                             },
                           }}
@@ -368,28 +389,30 @@ export function TransferDetailView({ id }) {
           <Box sx={{ p: 2.5 }}>
             {summary.discrepancies > 0 && (
               <Alert severity="warning" sx={{ mb: 2 }}>
-                {summary.discrepancies} line(s) differ from what was sent
-                {summary.missing ? `: ${formatQty(summary.missing)} missing` : ''}
-                {summary.extra
-                  ? `${summary.missing ? ',' : ':'} ${formatQty(summary.extra)} extra`
-                  : ''}
-                . Add a note saying why.
+                {t('{{count}} lines differ from what was sent.', {
+                  count: summary.discrepancies,
+                })}{' '}
+                {summary.missing > 0 && t('Missing: {{qty}}.', { qty: formatQty(summary.missing) })}{' '}
+                {summary.extra > 0 && t('Extra: {{qty}}.', { qty: formatQty(summary.extra) })}{' '}
+                {t('Add a note saying why.')}
               </Alert>
             )}
             <TextField
               fullWidth
-              label="Note"
+              label={t('Note')}
               value={receiveNote}
               onChange={(e) => setReceiveNote(e.target.value)}
               error={needsNote && receive.isError}
               placeholder={
-                summary.discrepancies ? 'Required: e.g. one bottle broke in transit' : 'Optional'
+                summary.discrepancies
+                  ? t('Required: e.g. one bottle broke in transit')
+                  : t('Optional')
               }
               slotProps={{ htmlInput: { maxLength: 500 } }}
             />
             <Stack direction="row" spacing={1.5} sx={{ mt: 2, justifyContent: 'flex-end' }}>
               <Button variant="outlined" color="inherit" onClick={() => setReceiving(false)}>
-                Back
+                {t('Back')}
               </Button>
               <Button
                 variant="contained"
@@ -397,7 +420,7 @@ export function TransferDetailView({ id }) {
                 disabled={!summary.valid || needsNote}
                 onClick={() => receive.mutate()}
               >
-                Confirm receipt
+                {t('Confirm receipt')}
               </Button>
             </Stack>
           </Box>
@@ -407,29 +430,32 @@ export function TransferDetailView({ id }) {
       <ConfirmDialog
         open={confirmSend}
         onClose={() => setConfirmSend(false)}
-        title={`Send ${t.number}?`}
-        content={`The stock leaves ${t.from_location_name} now and is in transit until ${t.to_location_name} receives it.`}
+        title={t('Send {{number}}?', { number: tr.number })}
+        content={t('The stock leaves {{from}} now and is in transit until {{to}} receives it.', {
+          from: tr.from_location_name,
+          to: tr.to_location_name,
+        })}
         action={
           <Button variant="contained" loading={send.isPending} onClick={() => send.mutate()}>
-            Send
+            {t('Send')}
           </Button>
         }
       />
 
       <Dialog open={cancelling} onClose={() => setCancelling(false)} fullWidth maxWidth="xs">
         <DialogTitle>
-          {t.status === 'draft' ? 'Cancel this draft?' : 'Cancel this transfer?'}
+          {tr.status === 'draft' ? t('Cancel this draft?') : t('Cancel this transfer?')}
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
-            {t.status === 'sent'
-              ? `The stock goes back to ${t.from_location_name}.`
-              : 'Nothing has moved yet.'}
+            {tr.status === 'sent'
+              ? t('The stock goes back to {{location}}.', { location: tr.from_location_name })
+              : t('Nothing has moved yet.')}
           </Typography>
           <TextField
             fullWidth
             autoFocus
-            label={t.status === 'sent' ? 'Reason (required)' : 'Reason'}
+            label={tr.status === 'sent' ? t('Reason (required)') : t('Reason')}
             value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 500 } }}
@@ -437,16 +463,16 @@ export function TransferDetailView({ id }) {
         </DialogContent>
         <DialogActions>
           <Button variant="outlined" color="inherit" onClick={() => setCancelling(false)}>
-            Keep it
+            {t('Keep it')}
           </Button>
           <Button
             variant="contained"
             color="error"
             loading={cancel.isPending}
-            disabled={t.status === 'sent' && !cancelReason.trim()}
+            disabled={tr.status === 'sent' && !cancelReason.trim()}
             onClick={() => cancel.mutate()}
           >
-            Cancel transfer
+            {t('Cancel transfer')}
           </Button>
         </DialogActions>
       </Dialog>

@@ -20,6 +20,7 @@ import { fDateTime } from 'src/utils/format-time';
 
 import { useServerTable } from 'src/hooks';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import {
   stockKeys,
   COUNT_STATUSES,
@@ -49,6 +50,7 @@ import { parseQty, formatQty, countProgress, formatSignedQty } from '../stock-ut
 const DEFAULT_SORT = { field: 'label', direction: 'asc' };
 
 export function CountDetailView({ id }) {
+  const { t } = useTranslate('inventory');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
 
@@ -102,7 +104,9 @@ export function CountDetailView({ id }) {
     })
       .then((next) => {
         refresh();
-        toast.success(`${option.label}: ${formatQty(next)}`, { duration: 1500 });
+        toast.success(t('{{item}}: {{qty}}', { item: option.label, qty: formatQty(next) }), {
+          duration: 1500,
+        });
       })
       .catch((error) => toast.error(getErrorMessage(error)));
 
@@ -113,8 +117,12 @@ export function CountDetailView({ id }) {
       setConfirmPost(false);
       toast.success(
         result.corrections
-          ? `Posted: ${result.corrections} correction(s), +${formatQty(result.units_added)} / −${formatQty(result.units_removed)}`
-          : 'Posted: stock already matched the count'
+          ? t('Posted: {{count}} corrections, +{{added}} / −{{removed}}', {
+              count: result.corrections,
+              added: formatQty(result.units_added),
+              removed: formatQty(result.units_removed),
+            })
+          : t('Posted: stock already matched the count')
       );
     },
   });
@@ -124,7 +132,7 @@ export function CountDetailView({ id }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
       setConfirmCancel(false);
-      toast.success('Count cancelled');
+      toast.success(t('Count cancelled'));
     },
   });
 
@@ -142,7 +150,7 @@ export function CountDetailView({ id }) {
         <Alert severity={count.error ? 'error' : 'warning'}>
           {count.error
             ? getErrorMessage(count.error)
-            : 'This count doesn’t exist or isn’t at your locations.'}
+            : t('This count doesn’t exist or isn’t at your locations.')}
         </Alert>
       </DashboardContent>
     );
@@ -154,12 +162,12 @@ export function CountDetailView({ id }) {
   const filterDefs = [
     {
       key: 'state',
-      label: 'Show',
-      allLabel: 'All lines',
+      label: t('Show'),
+      allLabel: t('All lines'),
       options: [
-        { value: 'uncounted', label: 'Not counted yet' },
-        { value: 'counted', label: 'Counted' },
-        ...(expectedHidden ? [] : [{ value: 'variance', label: 'With a difference' }]),
+        { value: 'uncounted', label: t('Not counted yet') },
+        { value: 'counted', label: t('Counted') },
+        ...(expectedHidden ? [] : [{ value: 'variance', label: t('With a difference') }]),
       ],
     },
   ];
@@ -167,7 +175,7 @@ export function CountDetailView({ id }) {
   const columns = [
     {
       field: 'label',
-      headerName: 'Item',
+      headerName: t('Item'),
       flex: 1.5,
       minWidth: 220,
       renderCell: ({ row }) => (
@@ -185,14 +193,14 @@ export function CountDetailView({ id }) {
     },
     {
       field: 'expected',
-      headerName: isOpen ? 'On hand now' : 'Expected',
+      headerName: isOpen ? t('On hand now') : t('Expected'),
       width: 130,
       align: 'right',
       headerAlign: 'right',
       sortable: false,
       renderCell: ({ row }) =>
         expectedHidden ? (
-          <Tooltip title="Hidden: this is a blind count">
+          <Tooltip title={t('Hidden: this is a blind count')}>
             <Iconify icon="solar:eye-closed-bold" sx={{ color: 'text.disabled' }} />
           </Tooltip>
         ) : (
@@ -201,7 +209,7 @@ export function CountDetailView({ id }) {
     },
     {
       field: 'counted_qty',
-      headerName: 'Counted',
+      headerName: t('Counted'),
       width: 170,
       align: 'right',
       headerAlign: 'right',
@@ -215,7 +223,7 @@ export function CountDetailView({ id }) {
           >
             {row.counted_qty === null
               ? c.scope === 'full' && c.status === 'posted'
-                ? '0 (not found)'
+                ? t('0 (not found)')
                 : '—'
               : formatQty(row.counted_qty)}
           </Typography>
@@ -223,7 +231,7 @@ export function CountDetailView({ id }) {
     },
     {
       field: 'variance',
-      headerName: 'Difference',
+      headerName: t('Difference'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -243,7 +251,7 @@ export function CountDetailView({ id }) {
     },
     {
       field: 'counted_at',
-      headerName: 'Counted at',
+      headerName: t('Counted at'),
       width: 170,
       valueGetter: (value) => (value ? fDateTime(value) : '—'),
     },
@@ -252,18 +260,18 @@ export function CountDetailView({ id }) {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading={`Count ${c.number}`}
+        heading={t('Count {{number}}', { number: c.number })}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Counts', href: paths.dashboard.inventory.counts },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Counts'), href: paths.dashboard.inventory.counts },
           { name: c.number },
         ]}
         action={
           canCount && (
             <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <Button variant="outlined" color="error" onClick={() => setConfirmCancel(true)}>
-                Cancel count
+                {t('Cancel count')}
               </Button>
               <Button
                 variant="contained"
@@ -271,7 +279,7 @@ export function CountDetailView({ id }) {
                 disabled={!progress.counted}
                 onClick={() => setConfirmPost(true)}
               >
-                Post count
+                {t('Post count')}
               </Button>
             </Box>
           )
@@ -288,21 +296,33 @@ export function CountDetailView({ id }) {
           <Box>
             <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', mb: 1 }}>
               <Label variant="soft" color={COUNT_STATUSES[c.status]?.color}>
-                {COUNT_STATUSES[c.status]?.label}
+                {COUNT_STATUSES[c.status] ? t(COUNT_STATUSES[c.status].label) : c.status}
               </Label>
-              <Label variant="soft">{c.scope === 'full' ? 'Full count' : 'Partial count'}</Label>
-              {c.blind && <Label variant="soft">Blind</Label>}
+              <Label variant="soft">
+                {c.scope === 'full' ? t('Full count') : t('Partial count')}
+              </Label>
+              {c.blind && <Label variant="soft">{t('Blind')}</Label>}
             </Box>
             <Typography variant="subtitle1">
               {c.location_name}
               {c.category_name ? ` · ${c.category_name}` : ''}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Started {fDateTime(c.created_at)}
-              {c.created_by_name ? ` by ${c.created_by_name}` : ''}
-              {c.posted_at
-                ? ` · posted ${fDateTime(c.posted_at)}${c.posted_by_name ? ` by ${c.posted_by_name}` : ''}`
-                : ''}
+              {c.created_by_name
+                ? t('Started {{when}} by {{name}}', {
+                    when: fDateTime(c.created_at),
+                    name: c.created_by_name,
+                  })
+                : t('Started {{when}}', { when: fDateTime(c.created_at) })}
+              {c.posted_at &&
+                ` · ${
+                  c.posted_by_name
+                    ? t('posted {{when}} by {{name}}', {
+                        when: fDateTime(c.posted_at),
+                        name: c.posted_by_name,
+                      })
+                    : t('posted {{when}}', { when: fDateTime(c.posted_at) })
+                }`}
             </Typography>
             {c.note && (
               <Typography variant="body2" sx={{ mt: 1 }}>
@@ -312,14 +332,21 @@ export function CountDetailView({ id }) {
           </Box>
           <Box sx={{ minWidth: 220 }}>
             <Typography variant="subtitle2">
-              {progress.counted} of {progress.total} counted
+              {t('{{counted}} of {{total}} counted', {
+                counted: progress.counted,
+                total: progress.total,
+              })}
             </Typography>
             <LinearProgress variant="determinate" value={progress.percent} sx={{ my: 1 }} />
             {c.status === 'posted' && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {c.corrections
-                  ? `${c.corrections} correction(s): +${formatQty(c.units_added)} / −${formatQty(c.units_removed)}`
-                  : 'No differences'}
+                  ? t('{{count}} corrections: +{{added}} / −{{removed}}', {
+                      count: c.corrections,
+                      added: formatQty(c.units_added),
+                      removed: formatQty(c.units_removed),
+                    })
+                  : t('No differences')}
               </Typography>
             )}
           </Box>
@@ -331,19 +358,22 @@ export function CountDetailView({ id }) {
           <Box sx={{ px: 2.5, pt: 2.5 }}>
             <VariantPicker
               autoFocus
-              placeholder="Scan or search an item to count one more…"
+              placeholder={t('Scan or search an item to count one more…')}
               onPick={countOne}
             />
             <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
-              Each scan adds 1. Or type the counted quantity on a line below.
-              {c.scope === 'partial' ? ' Items not on the list are added when you count them.' : ''}
+              {c.scope === 'partial'
+                ? t(
+                    'Each scan adds 1. Or type the counted quantity on a line below. Items not on the list are added when you count them.'
+                  )
+                : t('Each scan adds 1. Or type the counted quantity on a line below.')}
             </Typography>
           </Box>
         )}
 
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, SKU or barcode…"
+          searchPlaceholder={t('Search name, SKU or barcode…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -362,10 +392,11 @@ export function CountDetailView({ id }) {
           disableRowSelectionOnClick
           disableColumnMenu
           localeText={{
+            ...gridLocaleText(),
             noRowsLabel:
               c.scope === 'partial' && !table.params.q && !table.filters.state
-                ? 'Nothing on this count yet. Scan or search items to count them.'
-                : 'No lines match',
+                ? t('Nothing on this count yet. Scan or search items to count them.')
+                : t('No lines match'),
           }}
           sx={{
             border: 0,
@@ -377,26 +408,32 @@ export function CountDetailView({ id }) {
       <ConfirmDialog
         open={confirmPost}
         onClose={() => setConfirmPost(false)}
-        title={`Post ${c.number}?`}
+        title={t('Post {{number}}?', { number: c.number })}
         content={
           <>
-            Stock at {c.location_name} is set to the counted quantities (compared with what’s on
-            hand when you post).
+            {t(
+              'Stock at {{location}} is set to the counted quantities (compared with what’s on hand when you post).',
+              { location: c.location_name }
+            )}
             {uncounted > 0 &&
               (c.scope === 'full' ? (
                 <Alert severity="warning" sx={{ mt: 2 }}>
-                  {uncounted} item(s) weren’t counted. A full count sets them to 0.
+                  {t('{{count}} items weren’t counted. A full count sets them to 0.', {
+                    count: uncounted,
+                  })}
                 </Alert>
               ) : (
                 <Alert severity="info" sx={{ mt: 2 }}>
-                  {uncounted} item(s) weren’t counted and stay as they are.
+                  {t('{{count}} items weren’t counted and stay as they are.', {
+                    count: uncounted,
+                  })}
                 </Alert>
               ))}
           </>
         }
         action={
           <Button variant="contained" loading={post.isPending} onClick={() => post.mutate()}>
-            Post count
+            {t('Post count')}
           </Button>
         }
       />
@@ -404,8 +441,8 @@ export function CountDetailView({ id }) {
       <ConfirmDialog
         open={confirmCancel}
         onClose={() => setConfirmCancel(false)}
-        title={`Cancel ${c.number}?`}
-        content="Nothing changes in stock. The counted quantities stay on the cancelled count."
+        title={t('Cancel {{number}}?', { number: c.number })}
+        content={t('Nothing changes in stock. The counted quantities stay on the cancelled count.')}
         action={
           <Button
             variant="contained"
@@ -413,7 +450,7 @@ export function CountDetailView({ id }) {
             loading={cancel.isPending}
             onClick={() => cancel.mutate()}
           >
-            Cancel count
+            {t('Cancel count')}
           </Button>
         }
       />
@@ -425,6 +462,7 @@ export function CountDetailView({ id }) {
 
 /** Counted quantity of one line: saves on Enter or when leaving the field. */
 function CountedInput({ row, onSave }) {
+  const { t } = useTranslate('inventory');
   const saved = row.counted_qty === null ? '' : formatQty(row.counted_qty).replace(/,/g, '');
   const [value, setValue] = useState(saved);
   const [state, setState] = useState('idle');
@@ -465,7 +503,7 @@ function CountedInput({ row, onSave }) {
       slotProps={{
         htmlInput: {
           inputMode: 'decimal',
-          'aria-label': `Counted quantity of ${row.label}`,
+          'aria-label': t('Counted quantity of {{item}}', { item: row.label }),
           style: { textAlign: 'right' },
         },
         input: {

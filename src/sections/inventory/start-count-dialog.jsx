@@ -18,6 +18,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { useWorkingLocation } from 'src/hooks';
 import { stockKeys, categoryKeys, startStockCount, fetchCategoryTree } from 'src/api';
 
@@ -27,6 +28,7 @@ import { toast } from 'src/components/snackbar';
 
 /** Starts a full or partial stock count and opens it. */
 export function StartCountDialog({ open, onClose }) {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const queryClient = useQueryClient();
   const working = useWorkingLocation();
@@ -64,7 +66,12 @@ export function StartCountDialog({ open, onClose }) {
       }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toast.success(`Count ${result.number} started with ${result.items} item(s)`);
+      toast.success(
+        t('Count {{number}} started with {{count}} items', {
+          count: result.items,
+          number: result.number,
+        })
+      );
       onClose();
       router.push(paths.dashboard.inventory.count(result.id));
     },
@@ -72,12 +79,12 @@ export function StartCountDialog({ open, onClose }) {
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Start a stock count</DialogTitle>
+      <DialogTitle>{t('Start a stock count')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <TextField
             select
-            label="Location"
+            label={t('Location')}
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
           >
@@ -94,9 +101,9 @@ export function StartCountDialog({ open, onClose }) {
               control={<Radio />}
               label={
                 <>
-                  <Typography variant="subtitle2">Full count</Typography>
+                  <Typography variant="subtitle2">{t('Full count')}</Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Every stocked item. Anything not counted when you post is set to 0.
+                    {t('Every stocked item. Anything not counted when you post is set to 0.')}
                   </Typography>
                 </>
               }
@@ -107,9 +114,11 @@ export function StartCountDialog({ open, onClose }) {
               control={<Radio />}
               label={
                 <>
-                  <Typography variant="subtitle2">Partial count</Typography>
+                  <Typography variant="subtitle2">{t('Partial count')}</Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    A category, or just the items you scan. Items not counted stay as they are.
+                    {t(
+                      'A category, or just the items you scan. Items not counted stay as they are.'
+                    )}
                   </Typography>
                 </>
               }
@@ -120,12 +129,14 @@ export function StartCountDialog({ open, onClose }) {
           {scope === 'partial' && (
             <TextField
               select
-              label="Category"
+              label={t('Category')}
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              helperText="Includes its subcategories. Leave blank to add items as you scan them."
+              helperText={t(
+                'Includes its subcategories. Leave blank to add items as you scan them.'
+              )}
             >
-              <MenuItem value="">No category: add items as I go</MenuItem>
+              <MenuItem value="">{t('No category: add items as I go')}</MenuItem>
               {(tree.data ?? []).map((c) => (
                 <MenuItem key={c.id} value={c.id} sx={{ pl: 2 + c.depth * 2 }}>
                   {c.name}
@@ -138,9 +149,11 @@ export function StartCountDialog({ open, onClose }) {
             control={<Switch checked={blind} onChange={(e) => setBlind(e.target.checked)} />}
             label={
               <>
-                <Typography variant="subtitle2">Blind count</Typography>
+                <Typography variant="subtitle2">{t('Blind count')}</Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Counters don’t see the expected quantities (people who can adjust stock still do).
+                  {t(
+                    'Counters don’t see the expected quantities (people who can adjust stock still do).'
+                  )}
                 </Typography>
               </>
             }
@@ -148,17 +161,17 @@ export function StartCountDialog({ open, onClose }) {
           />
 
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. End of year stocktake"
+            placeholder={t('e.g. End of year stocktake')}
             slotProps={{ htmlInput: { maxLength: 500 } }}
           />
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="contained"
@@ -166,7 +179,7 @@ export function StartCountDialog({ open, onClose }) {
           disabled={!locationId}
           onClick={() => start.mutate()}
         >
-          Start counting
+          {t('Start counting')}
         </Button>
       </DialogActions>
     </Dialog>

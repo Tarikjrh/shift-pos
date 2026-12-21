@@ -11,6 +11,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useWorkingLocation } from 'src/hooks';
 import { stockKeys, getErrorMessage, TRANSFER_STATUSES, fetchStockTransfers } from 'src/api';
 
@@ -29,6 +30,7 @@ import { formatQty, locationFilterDef, resolveLocationFilter } from '../stock-ut
 const DEFAULT_SORT = { field: 'created_at', direction: 'desc' };
 
 export function TransferListView() {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const { can } = usePermissions();
   const working = useWorkingLocation();
@@ -56,27 +58,30 @@ export function TransferListView() {
       ? [
           {
             key: 'direction',
-            label: 'Direction',
-            allLabel: 'In and out',
+            label: t('Direction'),
+            allLabel: t('In and out'),
             options: [
-              { value: 'out', label: 'Outgoing' },
-              { value: 'in', label: 'Incoming' },
+              { value: 'out', label: t('Outgoing') },
+              { value: 'in', label: t('Incoming') },
             ],
           },
         ]
       : []),
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any status',
-      options: Object.entries(TRANSFER_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+      label: t('Status'),
+      allLabel: t('Any status'),
+      options: Object.entries(TRANSFER_STATUSES).map(([value, s]) => ({
+        value,
+        label: t(s.label),
+      })),
     },
   ];
 
   const columns = [
     {
       field: 'number',
-      headerName: 'Number',
+      headerName: t('Number'),
       width: 150,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
@@ -89,7 +94,7 @@ export function TransferListView() {
     },
     {
       field: 'route',
-      headerName: 'From → To',
+      headerName: t('From → To'),
       flex: 1.6,
       minWidth: 280,
       sortable: false,
@@ -119,17 +124,17 @@ export function TransferListView() {
     },
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 170,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ gap: 0.5, display: 'flex', flexWrap: 'wrap' }}>
           <Label variant="soft" color={TRANSFER_STATUSES[row.status]?.color}>
-            {TRANSFER_STATUSES[row.status]?.label ?? row.status}
+            {TRANSFER_STATUSES[row.status] ? t(TRANSFER_STATUSES[row.status].label) : row.status}
           </Label>
           {row.discrepancies > 0 && (
             <Label variant="soft" color="warning">
-              {row.discrepancies} differ
+              {t('{{count}} differ', { count: row.discrepancies })}
             </Label>
           )}
         </Box>
@@ -137,35 +142,37 @@ export function TransferListView() {
     },
     {
       field: 'quantity',
-      headerName: 'Items',
+      headerName: t('Items'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ textAlign: 'right' }}>
-          <Typography variant="body2">{formatQty(row.quantity)} units</Typography>
+          <Typography variant="body2">
+            {t('{{qty}} units', { qty: formatQty(row.quantity) })}
+          </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {row.item_count} item{row.item_count === 1 ? '' : 's'}
+            {t('{{count}} items', { count: row.item_count })}
           </Typography>
         </Box>
       ),
     },
     {
       field: 'sent_at',
-      headerName: 'Sent',
+      headerName: t('Sent'),
       width: 160,
       valueGetter: (value) => (value ? fDateTime(value) : '—'),
     },
     {
       field: 'received_at',
-      headerName: 'Received',
+      headerName: t('Received'),
       width: 160,
       valueGetter: (value) => (value ? fDateTime(value) : '—'),
     },
     {
       field: 'note',
-      headerName: 'Note',
+      headerName: t('Note'),
       flex: 1,
       minWidth: 140,
       sortable: false,
@@ -176,11 +183,11 @@ export function TransferListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Inventory"
+        heading={t('Inventory')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Transfers' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Transfers') },
         ]}
         action={
           can('stock.transfer') && (
@@ -189,7 +196,7 @@ export function TransferListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => router.push(paths.dashboard.inventory.newTransfer)}
             >
-              New transfer
+              {t('New transfer')}
             </Button>
           )
         }
@@ -201,7 +208,7 @@ export function TransferListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search number, note or location…"
+          searchPlaceholder={t('Search number, note or location…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -221,7 +228,7 @@ export function TransferListView() {
           disableRowSelectionOnClick
           disableColumnMenu
           onRowClick={({ row }) => router.push(paths.dashboard.inventory.transfer(row.id))}
-          localeText={{ noRowsLabel: 'No transfers' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No transfers') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-row': { cursor: 'pointer' },

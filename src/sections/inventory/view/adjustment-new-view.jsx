@@ -22,6 +22,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { paths } from 'src/routes/paths';
 import { useRouter, useSearchParams } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { useWorkingLocation } from 'src/hooks';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
@@ -54,6 +55,7 @@ import {
 const modeFor = (reason) => (ADJUSTMENT_REASONS[reason]?.direction === 'out' ? 'remove' : 'add');
 
 export function AdjustmentNewView() {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -121,23 +123,23 @@ export function AdjustmentNewView() {
 
   const lineErrors = lines.map((line, i) => {
     const qty = parseQty(line.value);
-    if (qty === null) return 'Enter a quantity';
-    if (qty < 0) return 'Use the +/− buttons for the direction';
-    if (line.mode !== 'set' && qty === 0) return 'Enter more than 0';
+    if (qty === null) return t('Enter a quantity');
+    if (qty < 0) return t('Use the +/− buttons for the direction');
+    if (line.mode !== 'set' && qty === 0) return t('Enter more than 0');
     if (notices[i]?.severity === 'error') return notices[i].message;
     return null;
   });
 
   const formError = !locationId
-    ? 'Pick a location.'
+    ? t('Pick a location.')
     : !reason
-      ? 'Pick a reason.'
+      ? t('Pick a reason.')
       : reason === 'other' && !note.trim()
-        ? 'Add a note saying why stock changed.'
+        ? t('Add a note saying why stock changed.')
         : !lines.length
-          ? 'Add at least one item.'
+          ? t('Add at least one item.')
           : lineErrors.some(Boolean)
-            ? 'Fix the highlighted lines.'
+            ? t('Fix the highlighted lines.')
             : null;
 
   const save = useMutation({
@@ -155,9 +157,9 @@ export function AdjustmentNewView() {
       }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toast.success(`Adjustment ${result.number} saved`);
+      toast.success(t('Adjustment {{number}} saved', { number: result.number }));
       if (result.negative?.length) {
-        toast.warning(`Now below zero: ${result.negative.join(', ')}`);
+        toast.warning(t('Now below zero: {{items}}', { items: result.negative.join(', ') }));
       }
       router.push(`${paths.dashboard.inventory.adjustments}?location=all&open=${result.id}`);
     },
@@ -185,12 +187,12 @@ export function AdjustmentNewView() {
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading="Adjust stock"
+        heading={t('Adjust stock')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Adjustments', href: paths.dashboard.inventory.adjustments },
-          { name: 'New' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Adjustments'), href: paths.dashboard.inventory.adjustments },
+          { name: t('New') },
         ]}
         sx={{ mb: 3 }}
       />
@@ -205,7 +207,7 @@ export function AdjustmentNewView() {
         >
           <TextField
             select
-            label="Location"
+            label={t('Location')}
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
             error={tried && !locationId}
@@ -218,23 +220,23 @@ export function AdjustmentNewView() {
           </TextField>
           <TextField
             select
-            label="Reason"
+            label={t('Reason')}
             value={reason}
             onChange={(e) => handleReason(e.target.value)}
             error={tried && !reason}
           >
             {Object.entries(ADJUSTMENT_REASONS).map(([value, r]) => (
               <MenuItem key={value} value={value}>
-                {r.label}
+                {t(r.label)}
               </MenuItem>
             ))}
           </TextField>
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             error={tried && reason === 'other' && !note.trim()}
-            placeholder={reason === 'other' ? 'Required: what happened?' : 'Optional'}
+            placeholder={reason === 'other' ? t('Required: what happened?') : t('Optional')}
             slotProps={{ htmlInput: { maxLength: 500 } }}
             sx={{ gridColumn: { md: '1 / -1' } }}
           />
@@ -242,8 +244,10 @@ export function AdjustmentNewView() {
         {location && (
           <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: 'text.secondary' }}>
             {allowsNegative
-              ? `${location.name} allows stock below zero (you’ll get a warning).`
-              : `${location.name} doesn’t allow stock below zero.`}
+              ? t('{{location}} allows stock below zero (you’ll get a warning).', {
+                  location: location.name,
+                })
+              : t('{{location}} doesn’t allow stock below zero.', { location: location.name })}
           </Typography>
         )}
       </Card>
@@ -274,10 +278,10 @@ export function AdjustmentNewView() {
             <Table size="small" sx={{ minWidth: 720 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Item</TableCell>
-                  <TableCell align="right">On hand</TableCell>
-                  <TableCell>Change</TableCell>
-                  <TableCell align="right">After</TableCell>
+                  <TableCell>{t('Item')}</TableCell>
+                  <TableCell align="right">{t('On hand')}</TableCell>
+                  <TableCell>{t('Change')}</TableCell>
+                  <TableCell align="right">{t('After')}</TableCell>
                   <TableCell width={48} />
                 </TableRow>
               </TableHead>
@@ -314,18 +318,18 @@ export function AdjustmentNewView() {
                             value={line.mode}
                             onChange={(_e, mode) => mode && setLine(index, { mode })}
                           >
-                            <ToggleButton value="add" aria-label="Add">
+                            <ToggleButton value="add" aria-label={t('Add')}>
                               <Iconify icon="mingcute:add-line" width={16} />
                             </ToggleButton>
-                            <ToggleButton value="remove" aria-label="Remove">
+                            <ToggleButton value="remove" aria-label={t('Remove')}>
                               <Iconify icon="mingcute:minimize-line" width={16} />
                             </ToggleButton>
                             <ToggleButton
                               value="set"
-                              aria-label="Set to"
+                              aria-label={t('Set to')}
                               sx={{ px: 1.25, typography: 'caption' }}
                             >
-                              Set to
+                              {t('Set to')}
                             </ToggleButton>
                           </ToggleButtonGroup>
                           <TextField
@@ -341,11 +345,11 @@ export function AdjustmentNewView() {
                                 ? `${formatSignedQty(preview.delta)}`
                                 : ' ')
                             }
-                            placeholder={line.mode === 'set' ? 'New count' : 'Qty'}
+                            placeholder={line.mode === 'set' ? t('New count') : t('Qty')}
                             slotProps={{
                               htmlInput: {
                                 inputMode: 'decimal',
-                                'aria-label': `Quantity for ${line.label}`,
+                                'aria-label': t('Quantity for {{item}}', { item: line.label }),
                               },
                               formHelperText: {
                                 sx: { color: warning ? 'warning.main' : undefined, mx: 0 },
@@ -367,7 +371,7 @@ export function AdjustmentNewView() {
                       </TableCell>
                       <TableCell>
                         <IconButton
-                          aria-label={`Remove ${line.label}`}
+                          aria-label={t('Remove {{item}}', { item: line.label })}
                           onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
                         >
                           <Iconify icon="solar:trash-bin-trash-bold" />
@@ -383,7 +387,7 @@ export function AdjustmentNewView() {
 
         {!lines.length && (
           <Typography variant="body2" sx={{ px: 2.5, pb: 3, color: 'text.secondary' }}>
-            Search or scan the items whose stock changed.
+            {t('Search or scan the items whose stock changed.')}
           </Typography>
         )}
       </Card>
@@ -401,10 +405,10 @@ export function AdjustmentNewView() {
 
       <Stack direction="row" spacing={1.5} sx={{ mt: 3, justifyContent: 'flex-end' }}>
         <Button variant="outlined" color="inherit" onClick={() => router.back()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button variant="contained" loading={save.isPending} onClick={submit}>
-          Save adjustment
+          {t('Save adjustment')}
         </Button>
       </Stack>
     </DashboardContent>

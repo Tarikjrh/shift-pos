@@ -1,3 +1,6 @@
+// i18n-namespace: inventory
+import { tKey } from 'src/locales/t-key';
+
 import { applyListParams } from './list';
 import { rpc, unwrap, supabase, unwrapList } from './client';
 
@@ -27,52 +30,53 @@ export const stockKeys = {
   destinations: ['stock', 'destinations'],
 };
 
+// labels are translation keys (inventory namespace): show them with t(label)
 export const MOVEMENT_TYPES = {
-  adjustment: 'Adjustment',
-  transfer_out: 'Transfer out',
-  transfer_in: 'Transfer in',
-  count_correction: 'Count correction',
-  sale: 'Sale',
-  sale_void: 'Sale voided',
-  refund: 'Refund',
-  service_consumption: 'Used by a service',
-  purchase_receipt: 'Purchase received',
-  purchase_return: 'Returned to supplier',
+  adjustment: tKey('Adjustment'),
+  transfer_out: tKey('Transfer out'),
+  transfer_in: tKey('Transfer in'),
+  count_correction: tKey('Count correction'),
+  sale: tKey('Sale'),
+  sale_void: tKey('Sale voided'),
+  refund: tKey('Refund'),
+  service_consumption: tKey('Used by a service'),
+  purchase_receipt: tKey('Purchase received'),
+  purchase_return: tKey('Returned to supplier'),
 };
 
 /** Adjustment reasons, with the direction they usually go (the UI's default sign). */
 export const ADJUSTMENT_REASONS = {
-  opening_stock: { label: 'Opening stock', direction: 'in' },
-  received: { label: 'Received (no purchase order)', direction: 'in' },
-  returned: { label: 'Returned by a customer', direction: 'in' },
-  found: { label: 'Found', direction: 'in' },
-  damaged: { label: 'Damaged', direction: 'out' },
-  expired: { label: 'Expired', direction: 'out' },
-  lost: { label: 'Lost', direction: 'out' },
-  theft: { label: 'Theft', direction: 'out' },
-  internal_use: { label: 'Used in the business', direction: 'out' },
-  correction: { label: 'Correction', direction: 'either' },
-  other: { label: 'Other (say why)', direction: 'either' },
+  opening_stock: { label: tKey('Opening stock'), direction: 'in' },
+  received: { label: tKey('Received (no purchase order)'), direction: 'in' },
+  returned: { label: tKey('Returned by a customer'), direction: 'in' },
+  found: { label: tKey('Found'), direction: 'in' },
+  damaged: { label: tKey('Damaged'), direction: 'out' },
+  expired: { label: tKey('Expired'), direction: 'out' },
+  lost: { label: tKey('Lost'), direction: 'out' },
+  theft: { label: tKey('Theft'), direction: 'out' },
+  internal_use: { label: tKey('Used in the business'), direction: 'out' },
+  correction: { label: tKey('Correction'), direction: 'either' },
+  other: { label: tKey('Other (say why)'), direction: 'either' },
 };
 
 export const STOCK_STATUSES = {
-  ok: { label: 'In stock', color: 'success' },
-  low: { label: 'Low', color: 'warning' },
-  out: { label: 'Out of stock', color: 'default' },
-  negative: { label: 'Negative', color: 'error' },
+  ok: { label: tKey('In stock'), color: 'success' },
+  low: { label: tKey('Low'), color: 'warning' },
+  out: { label: tKey('Out of stock'), color: 'default' },
+  negative: { label: tKey('Negative'), color: 'error' },
 };
 
 export const TRANSFER_STATUSES = {
-  draft: { label: 'Draft', color: 'default' },
-  sent: { label: 'In transit', color: 'info' },
-  received: { label: 'Received', color: 'success' },
-  cancelled: { label: 'Cancelled', color: 'error' },
+  draft: { label: tKey('Draft'), color: 'default' },
+  sent: { label: tKey('In transit'), color: 'info' },
+  received: { label: tKey('Received'), color: 'success' },
+  cancelled: { label: tKey('Cancelled'), color: 'error' },
 };
 
 export const COUNT_STATUSES = {
-  open: { label: 'Counting', color: 'info' },
-  posted: { label: 'Posted', color: 'success' },
-  cancelled: { label: 'Cancelled', color: 'error' },
+  open: { label: tKey('Counting'), color: 'info' },
+  posted: { label: tKey('Posted'), color: 'success' },
+  cancelled: { label: tKey('Cancelled'), color: 'error' },
 };
 
 // ----------------------------------------------------------------------

@@ -17,6 +17,7 @@ import { RouterLink } from 'src/routes/components';
 import { fDateTime } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useBaseCurrency, useWorkingLocation } from 'src/hooks';
 import {
   stockKeys,
@@ -61,6 +62,7 @@ export function referenceUrl(row) {
 }
 
 export function MovementListView() {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const { can } = usePermissions();
   const { format } = useBaseCurrency();
@@ -99,17 +101,17 @@ export function MovementListView() {
     locationFilterDef({ locations: working.locations, working: working.location }),
     {
       key: 'type',
-      label: 'Type',
-      allLabel: 'All movements',
+      label: t('Type'),
+      allLabel: t('All movements'),
       minWidth: 170,
-      options: Object.entries(MOVEMENT_TYPES).map(([value, label]) => ({ value, label })),
+      options: Object.entries(MOVEMENT_TYPES).map(([value, label]) => ({ value, label: t(label) })),
     },
   ];
 
   const columns = [
     {
       field: 'created_at',
-      headerName: 'When',
+      headerName: t('When'),
       width: 170,
       valueGetter: (value) => fDateTime(value),
     },
@@ -118,7 +120,7 @@ export function MovementListView() {
       : [
           {
             field: 'label',
-            headerName: 'Item',
+            headerName: t('Item'),
             flex: 1.4,
             minWidth: 200,
             renderCell: ({ row }) => (
@@ -148,7 +150,7 @@ export function MovementListView() {
       : [
           {
             field: 'location_name',
-            headerName: 'Location',
+            headerName: t('Location'),
             flex: 0.7,
             minWidth: 130,
             sortable: false,
@@ -156,16 +158,20 @@ export function MovementListView() {
         ]),
     {
       field: 'type',
-      headerName: 'Type',
+      headerName: t('Type'),
       flex: 0.9,
       minWidth: 160,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
-          <Typography variant="body2">{MOVEMENT_TYPES[row.type] ?? row.type}</Typography>
+          <Typography variant="body2">
+            {MOVEMENT_TYPES[row.type] ? t(MOVEMENT_TYPES[row.type]) : row.type}
+          </Typography>
           {row.reason && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {ADJUSTMENT_REASONS[row.reason]?.label ?? row.reason}
+              {ADJUSTMENT_REASONS[row.reason]
+                ? t(ADJUSTMENT_REASONS[row.reason].label)
+                : row.reason}
             </Typography>
           )}
         </Box>
@@ -173,7 +179,7 @@ export function MovementListView() {
     },
     {
       field: 'quantity',
-      headerName: 'Change',
+      headerName: t('Change'),
       width: 100,
       align: 'right',
       headerAlign: 'right',
@@ -188,7 +194,7 @@ export function MovementListView() {
     },
     {
       field: 'on_hand_after',
-      headerName: 'On hand after',
+      headerName: t('On hand after'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -199,7 +205,7 @@ export function MovementListView() {
       ? [
           {
             field: 'unit_cost',
-            headerName: 'Unit cost',
+            headerName: t('Unit cost'),
             width: 110,
             align: 'right',
             headerAlign: 'right',
@@ -210,7 +216,7 @@ export function MovementListView() {
       : []),
     {
       field: 'reference_number',
-      headerName: 'Document',
+      headerName: t('Document'),
       width: 150,
       sortable: false,
       renderCell: ({ row }) => {
@@ -232,14 +238,14 @@ export function MovementListView() {
     },
     {
       field: 'staff_name',
-      headerName: 'By',
+      headerName: t('By'),
       width: 140,
       sortable: false,
       valueGetter: (value) => value ?? '—',
     },
     {
       field: 'note',
-      headerName: 'Note',
+      headerName: t('Note'),
       flex: 1,
       minWidth: 140,
       sortable: false,
@@ -250,11 +256,11 @@ export function MovementListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Inventory"
+        heading={t('Inventory')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Movements' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Movements') },
         ]}
         sx={{ mb: 3 }}
       />
@@ -270,10 +276,10 @@ export function MovementListView() {
           >
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-                Movement history
+                {t('Movement history')}
               </Typography>
               <Typography variant="h6" noWrap>
-                {variant.data?.label ?? (variant.isPending ? '…' : 'Unknown item')}
+                {variant.data?.label ?? (variant.isPending ? '…' : t('Unknown item'))}
               </Typography>
               {variant.data?.sku && (
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -287,7 +293,7 @@ export function MovementListView() {
               startIcon={<Iconify icon="mingcute:close-line" />}
               onClick={() => table.setFilter('variant', '')}
             >
-              All items
+              {t('All items')}
             </Button>
           </Stack>
           {!!levels.data?.rows?.length && (
@@ -296,7 +302,10 @@ export function MovementListView() {
                 <Chip
                   key={l.id}
                   variant={l.location_id === locationId ? 'filled' : 'outlined'}
-                  label={`${l.location_name}: ${formatQty(l.on_hand)}`}
+                  label={t('{{location}}: {{qty}}', {
+                    location: l.location_name,
+                    qty: formatQty(l.on_hand),
+                  })}
                   onClick={() => table.setFilter('location', l.location_id)}
                 />
               ))}
@@ -308,7 +317,7 @@ export function MovementListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search item, document or note…"
+          searchPlaceholder={t('Search item, document or note…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -331,7 +340,7 @@ export function MovementListView() {
             const url = referenceUrl(row);
             if (url) router.push(url);
           }}
-          localeText={{ noRowsLabel: 'No stock movements' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No stock movements') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', minHeight: 52 },
@@ -341,7 +350,7 @@ export function MovementListView() {
 
       {variantId && !variant.isPending && !variant.data && (
         <Label color="warning" sx={{ mt: 2 }}>
-          This item no longer exists
+          {t('This item no longer exists')}
         </Label>
       )}
     </DashboardContent>

@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { TransferEditView } from 'src/sections/inventory/view';
 
@@ -6,12 +7,11 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `New transfer - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('inventory');
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('New transfer')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission="stock.transfer" hasContent>
         <TransferEditView />

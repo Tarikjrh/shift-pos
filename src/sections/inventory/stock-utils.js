@@ -1,7 +1,13 @@
+// i18n-namespace: inventory
+import { fixedT } from 'src/locales/t-key';
+
 // ----------------------------------------------------------------------
 // Pure helpers for the inventory screens (unit-tested in stock-utils.test.js).
 // The database enforces the same rules; these only give early feedback.
+// Texts are in the inventory namespace (other areas show them too: the location filter).
 // ----------------------------------------------------------------------
+
+const t = fixedT('inventory');
 
 const qtyFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 
@@ -58,10 +64,13 @@ export function previewAdjustment({ onHand, mode, value }) {
 export function negativeStockNotice(after, allowsNegative) {
   if (after === null || after === undefined || Number(after) >= 0) return null;
   return allowsNegative
-    ? { severity: 'warning', message: `Stock will go below zero (${formatQty(after)}).` }
+    ? {
+        severity: 'warning',
+        message: t('Stock will go below zero ({{qty}}).', { qty: formatQty(after) }),
+      }
     : {
         severity: 'error',
-        message: `Not enough stock: this location doesn't allow negative stock.`,
+        message: t('Not enough stock: this location doesn’t allow negative stock.'),
       };
 }
 
@@ -128,17 +137,19 @@ export function resolveLocationFilter(value, workingLocationId) {
  * A <ListFilters> definition whose blank choice is the working location (it
  * follows the header); every location can also be picked explicitly, or all.
  */
-export function locationFilterDef({ locations = [], working, label = 'Location' }) {
+export function locationFilterDef({ locations = [], working, label }) {
   return {
     key: 'location',
-    label,
-    allLabel: working ? `Working location · ${working.name}` : 'All locations',
+    label: label ?? t('Location'),
+    allLabel: working
+      ? t('Working location · {{name}}', { name: working.name })
+      : t('All locations'),
     showAllLabel: true,
     minWidth: 200,
     options: [
       ...locations.map((l) => ({ value: l.id, label: l.name })),
       ...(working && locations.length > 1
-        ? [{ value: ALL_LOCATIONS, label: 'All locations' }]
+        ? [{ value: ALL_LOCATIONS, label: t('All locations') }]
         : []),
     ],
   };

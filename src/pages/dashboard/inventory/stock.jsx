@@ -3,6 +3,7 @@ import { Navigate } from 'react-router';
 import { paths } from 'src/routes/paths';
 
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { StockListView } from 'src/sections/inventory/view';
 
@@ -11,9 +12,8 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Stock - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('inventory');
   const { can } = usePermissions();
 
   // people who only count stock land on their counts
@@ -23,7 +23,7 @@ export default function Page() {
 
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Stock')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission="stock.view" hasContent>
         <StockListView />

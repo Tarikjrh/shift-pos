@@ -13,6 +13,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDateTime } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useBaseCurrency, useWorkingLocation } from 'src/hooks';
 import { stockKeys, getErrorMessage, ADJUSTMENT_REASONS, fetchStockAdjustments } from 'src/api';
 
@@ -31,6 +32,7 @@ import { formatQty, locationFilterDef, resolveLocationFilter } from '../stock-ut
 const DEFAULT_SORT = { field: 'created_at', direction: 'desc' };
 
 export function AdjustmentListView() {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const { can } = usePermissions();
   const { format } = useBaseCurrency();
@@ -70,34 +72,37 @@ export function AdjustmentListView() {
     locationFilterDef({ locations: working.locations, working: working.location }),
     {
       key: 'reason',
-      label: 'Reason',
-      allLabel: 'Any reason',
+      label: t('Reason'),
+      allLabel: t('Any reason'),
       minWidth: 180,
-      options: Object.entries(ADJUSTMENT_REASONS).map(([value, r]) => ({ value, label: r.label })),
+      options: Object.entries(ADJUSTMENT_REASONS).map(([value, r]) => ({
+        value,
+        label: t(r.label),
+      })),
     },
   ];
 
   const columns = [
-    { field: 'number', headerName: 'Number', width: 150 },
+    { field: 'number', headerName: t('Number'), width: 150 },
     {
       field: 'created_at',
-      headerName: 'When',
+      headerName: t('When'),
       width: 170,
       valueGetter: (value) => fDateTime(value),
     },
     ...(locationId
       ? []
-      : [{ field: 'location_name', headerName: 'Location', flex: 0.7, minWidth: 130 }]),
+      : [{ field: 'location_name', headerName: t('Location'), flex: 0.7, minWidth: 130 }]),
     {
       field: 'reason',
-      headerName: 'Reason',
+      headerName: t('Reason'),
       flex: 0.9,
       minWidth: 160,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1, minWidth: 0 }}>
           <Typography variant="body2">
-            {ADJUSTMENT_REASONS[row.reason]?.label ?? row.reason}
+            {ADJUSTMENT_REASONS[row.reason] ? t(ADJUSTMENT_REASONS[row.reason].label) : row.reason}
           </Typography>
           {row.note && (
             <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
@@ -109,7 +114,7 @@ export function AdjustmentListView() {
     },
     {
       field: 'line_count',
-      headerName: 'Items',
+      headerName: t('Items'),
       width: 80,
       align: 'right',
       headerAlign: 'right',
@@ -117,7 +122,7 @@ export function AdjustmentListView() {
     },
     {
       field: 'units',
-      headerName: 'Units in / out',
+      headerName: t('Units in / out'),
       width: 130,
       align: 'right',
       headerAlign: 'right',
@@ -138,7 +143,7 @@ export function AdjustmentListView() {
       ? [
           {
             field: 'value_change',
-            headerName: 'Value',
+            headerName: t('Value'),
             width: 120,
             align: 'right',
             headerAlign: 'right',
@@ -149,7 +154,7 @@ export function AdjustmentListView() {
       : []),
     {
       field: 'staff_name',
-      headerName: 'By',
+      headerName: t('By'),
       width: 150,
       sortable: false,
       valueGetter: (value) => value ?? '—',
@@ -159,11 +164,11 @@ export function AdjustmentListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Inventory"
+        heading={t('Inventory')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Adjustments' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Adjustments') },
         ]}
         action={
           can('stock.adjust') && (
@@ -172,7 +177,7 @@ export function AdjustmentListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => router.push(paths.dashboard.inventory.newAdjustment)}
             >
-              Adjust stock
+              {t('Adjust stock')}
             </Button>
           )
         }
@@ -184,7 +189,7 @@ export function AdjustmentListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search number, note or item…"
+          searchPlaceholder={t('Search number, note or item…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -204,7 +209,7 @@ export function AdjustmentListView() {
           disableRowSelectionOnClick
           disableColumnMenu
           onRowClick={({ row }) => setOpenId(row.id)}
-          localeText={{ noRowsLabel: 'No adjustments yet' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No adjustments yet') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-row': { cursor: 'pointer' },

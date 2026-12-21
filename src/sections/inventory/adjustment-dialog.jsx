@@ -17,6 +17,7 @@ import DialogContent from '@mui/material/DialogContent';
 
 import { fDateTime } from 'src/utils/format-time';
 
+import { useTranslate } from 'src/locales';
 import { useBaseCurrency } from 'src/hooks';
 import {
   stockKeys,
@@ -34,6 +35,7 @@ import { formatQty, formatSignedQty } from './stock-utils';
 
 /** One adjustment with its lines. */
 export function AdjustmentDialog({ adjustmentId, onClose }) {
+  const { t } = useTranslate('inventory');
   const { can } = usePermissions();
   const { format } = useBaseCurrency();
   const open = !!adjustmentId;
@@ -54,7 +56,9 @@ export function AdjustmentDialog({ adjustmentId, onClose }) {
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>{a ? `Adjustment ${a.number}` : 'Adjustment'}</DialogTitle>
+      <DialogTitle>
+        {a ? t('Adjustment {{number}}', { number: a.number }) : t('Adjustment')}
+      </DialogTitle>
       <DialogContent>
         {(header.error || lines.error) && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -66,36 +70,37 @@ export function AdjustmentDialog({ adjustmentId, onClose }) {
         ) : a ? (
           <Box sx={{ mb: 2, display: 'grid', gap: 1, gridTemplateColumns: { sm: '1fr 1fr' } }}>
             <Typography variant="body2">
-              <strong>Location:</strong> {a.location_name}
+              <strong>{t('Location:')}</strong> {a.location_name}
             </Typography>
             <Typography variant="body2">
-              <strong>Reason:</strong> {ADJUSTMENT_REASONS[a.reason]?.label ?? a.reason}
+              <strong>{t('Reason:')}</strong>{' '}
+              {ADJUSTMENT_REASONS[a.reason] ? t(ADJUSTMENT_REASONS[a.reason].label) : a.reason}
             </Typography>
             <Typography variant="body2">
-              <strong>When:</strong> {fDateTime(a.created_at)}
+              <strong>{t('When:')}</strong> {fDateTime(a.created_at)}
             </Typography>
             <Typography variant="body2">
-              <strong>By:</strong> {a.staff_name ?? '—'}
+              <strong>{t('By:')}</strong> {a.staff_name ?? '—'}
             </Typography>
             {a.note && (
               <Typography variant="body2" sx={{ gridColumn: '1 / -1' }}>
-                <strong>Note:</strong> {a.note}
+                <strong>{t('Note:')}</strong> {a.note}
               </Typography>
             )}
           </Box>
         ) : (
           <Alert severity="warning">
-            This adjustment doesn’t exist or isn’t at your locations.
+            {t('This adjustment doesn’t exist or isn’t at your locations.')}
           </Alert>
         )}
 
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Item</TableCell>
-              <TableCell align="right">Change</TableCell>
-              <TableCell align="right">On hand after</TableCell>
-              {showCost && <TableCell align="right">Unit cost</TableCell>}
+              <TableCell>{t('Item')}</TableCell>
+              <TableCell align="right">{t('Change')}</TableCell>
+              <TableCell align="right">{t('On hand after')}</TableCell>
+              {showCost && <TableCell align="right">{t('Unit cost')}</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -126,13 +131,13 @@ export function AdjustmentDialog({ adjustmentId, onClose }) {
 
         {showCost && a?.value_change !== null && a?.value_change !== undefined && (
           <Typography variant="subtitle2" sx={{ mt: 2, textAlign: 'right' }}>
-            Stock value change: {format(a.value_change)}
+            {t('Stock value change: {{amount}}', { amount: format(a.value_change) })}
           </Typography>
         )}
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </DialogActions>
     </Dialog>

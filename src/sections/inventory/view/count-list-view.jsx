@@ -14,6 +14,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useWorkingLocation } from 'src/hooks';
 import { stockKeys, COUNT_STATUSES, getErrorMessage, fetchStockCounts } from 'src/api';
 
@@ -33,6 +34,7 @@ import { formatQty, countProgress, locationFilterDef, resolveLocationFilter } fr
 const DEFAULT_SORT = { field: 'created_at', direction: 'desc' };
 
 export function CountListView() {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const { can } = usePermissions();
   const working = useWorkingLocation();
@@ -60,16 +62,16 @@ export function CountListView() {
     locationFilterDef({ locations: working.locations, working: working.location }),
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any status',
-      options: Object.entries(COUNT_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+      label: t('Status'),
+      allLabel: t('Any status'),
+      options: Object.entries(COUNT_STATUSES).map(([value, s]) => ({ value, label: t(s.label) })),
     },
   ];
 
   const columns = [
     {
       field: 'number',
-      headerName: 'Number',
+      headerName: t('Number'),
       width: 160,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
@@ -85,7 +87,7 @@ export function CountListView() {
       : [
           {
             field: 'location_name',
-            headerName: 'Location',
+            headerName: t('Location'),
             flex: 0.7,
             minWidth: 130,
             sortable: false,
@@ -93,7 +95,7 @@ export function CountListView() {
         ]),
     {
       field: 'scope',
-      headerName: 'Count',
+      headerName: t('Count'),
       flex: 1,
       minWidth: 180,
       sortable: false,
@@ -101,11 +103,13 @@ export function CountListView() {
         <Box sx={{ py: 1, minWidth: 0 }}>
           <Typography variant="body2">
             {row.scope === 'full'
-              ? 'Full count'
-              : `Partial${row.category_name ? `: ${row.category_name}` : ''}`}
+              ? t('Full count')
+              : row.category_name
+                ? t('Partial: {{category}}', { category: row.category_name })
+                : t('Partial')}
             {row.blind && (
               <Label variant="soft" sx={{ ml: 1 }}>
-                Blind
+                {t('Blind')}
               </Label>
             )}
           </Typography>
@@ -119,18 +123,18 @@ export function CountListView() {
     },
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 120,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={COUNT_STATUSES[row.status]?.color}>
-          {COUNT_STATUSES[row.status]?.label ?? row.status}
+          {COUNT_STATUSES[row.status] ? t(COUNT_STATUSES[row.status].label) : row.status}
         </Label>
       ),
     },
     {
       field: 'progress',
-      headerName: 'Counted',
+      headerName: t('Counted'),
       width: 160,
       sortable: false,
       renderCell: ({ row }) => {
@@ -147,13 +151,15 @@ export function CountListView() {
     },
     {
       field: 'posted_at',
-      headerName: 'Result',
+      headerName: t('Result'),
       width: 190,
       renderCell: ({ row }) =>
         row.status === 'posted' ? (
           <Box sx={{ py: 1 }}>
             <Typography variant="body2">
-              {row.corrections ? `${row.corrections} correction(s)` : 'No differences'}
+              {row.corrections
+                ? t('{{count}} corrections', { count: row.corrections })
+                : t('No differences')}
             </Typography>
             {row.corrections > 0 && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -168,7 +174,7 @@ export function CountListView() {
     },
     {
       field: 'created_by_name',
-      headerName: 'Started by',
+      headerName: t('Started by'),
       width: 150,
       sortable: false,
       valueGetter: (value) => value ?? '—',
@@ -178,11 +184,11 @@ export function CountListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Inventory"
+        heading={t('Inventory')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Counts' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Counts') },
         ]}
         action={
           can('stock.count') && (
@@ -191,7 +197,7 @@ export function CountListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setStarting(true)}
             >
-              Start count
+              {t('Start count')}
             </Button>
           )
         }
@@ -203,7 +209,7 @@ export function CountListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search number or note…"
+          searchPlaceholder={t('Search number or note…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -223,7 +229,7 @@ export function CountListView() {
           disableRowSelectionOnClick
           disableColumnMenu
           onRowClick={({ row }) => router.push(paths.dashboard.inventory.count(row.id))}
-          localeText={{ noRowsLabel: 'No stock counts yet' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No stock counts yet') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-row': { cursor: 'pointer' },

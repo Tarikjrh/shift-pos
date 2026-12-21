@@ -14,6 +14,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fFromNow } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useBaseCurrency, useWorkingLocation } from 'src/hooks';
 import {
   stockKeys,
@@ -44,6 +45,7 @@ import { formatQty, locationFilterDef, resolveLocationFilter } from '../stock-ut
 const DEFAULT_SORT = { field: 'label', direction: 'asc' };
 
 export function StockListView() {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const { can, canAny } = usePermissions();
   const { format } = useBaseCurrency();
@@ -84,25 +86,25 @@ export function StockListView() {
     locationFilterDef({ locations: working.locations, working: working.location }),
     {
       key: 'category',
-      label: 'Category',
-      allLabel: 'All categories',
+      label: t('Category'),
+      allLabel: t('All categories'),
       minWidth: 170,
       options: (tree.data ?? []).map((c) => ({ value: c.id, label: c.name, depth: c.depth })),
     },
     {
       key: 'brand',
-      label: 'Brand',
-      allLabel: 'All brands',
+      label: t('Brand'),
+      allLabel: t('All brands'),
       options: (brands.data ?? []).map((b) => ({ value: b.id, label: b.name })),
     },
     {
       key: 'status',
-      label: 'Stock',
-      allLabel: 'Any stock',
+      label: t('Stock'),
+      allLabel: t('Any stock'),
       minWidth: 170,
       options: [
-        { value: 'reorder', label: 'Low (at reorder point)' },
-        ...Object.entries(STOCK_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+        { value: 'reorder', label: t('Low (at reorder point)') },
+        ...Object.entries(STOCK_STATUSES).map(([value, s]) => ({ value, label: t(s.label) })),
       ],
     },
   ];
@@ -110,7 +112,7 @@ export function StockListView() {
   const columns = [
     {
       field: 'label',
-      headerName: 'Item',
+      headerName: t('Item'),
       flex: 1.6,
       minWidth: 240,
       renderCell: ({ row }) => (
@@ -119,7 +121,7 @@ export function StockListView() {
             {row.label}
             {!row.is_active && (
               <Label variant="soft" sx={{ ml: 1 }}>
-                Hidden
+                {t('Hidden')}
               </Label>
             )}
           </Typography>
@@ -130,11 +132,11 @@ export function StockListView() {
       ),
     },
     ...(showLocation
-      ? [{ field: 'location_name', headerName: 'Location', flex: 0.8, minWidth: 140 }]
+      ? [{ field: 'location_name', headerName: t('Location'), flex: 0.8, minWidth: 140 }]
       : []),
     {
       field: 'on_hand',
-      headerName: 'On hand',
+      headerName: t('On hand'),
       width: 110,
       align: 'right',
       headerAlign: 'right',
@@ -149,18 +151,20 @@ export function StockListView() {
     },
     {
       field: 'stock_status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 130,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={STOCK_STATUSES[row.stock_status]?.color ?? 'default'}>
-          {STOCK_STATUSES[row.stock_status]?.label ?? row.stock_status}
+          {STOCK_STATUSES[row.stock_status]
+            ? t(STOCK_STATUSES[row.stock_status].label)
+            : row.stock_status}
         </Label>
       ),
     },
     {
       field: 'reorder_point',
-      headerName: 'Reorder at',
+      headerName: t('Reorder at'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -174,7 +178,7 @@ export function StockListView() {
             <Typography variant="body2">{formatQty(row.reorder_point)}</Typography>
             {row.reorder_qty !== null && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                order {formatQty(row.reorder_qty)}
+                {t('order {{qty}}', { qty: formatQty(row.reorder_qty) })}
               </Typography>
             )}
           </Box>
@@ -184,7 +188,7 @@ export function StockListView() {
       ? [
           {
             field: 'stock_value',
-            headerName: 'Value',
+            headerName: t('Value'),
             width: 120,
             align: 'right',
             headerAlign: 'right',
@@ -194,9 +198,9 @@ export function StockListView() {
       : []),
     {
       field: 'last_movement_at',
-      headerName: 'Last change',
+      headerName: t('Last change'),
       width: 140,
-      valueGetter: (value) => (value ? fFromNow(value) : 'Never'),
+      valueGetter: (value) => (value ? fFromNow(value) : t('Never')),
     },
     {
       field: 'actions',
@@ -208,7 +212,7 @@ export function StockListView() {
             key="history"
             showInMenu
             icon={<Iconify icon="solar:clock-circle-bold" />}
-            label="Movement history"
+            label={t('Movement history')}
             onClick={() => router.push(historyUrl(row))}
           />,
           can('stock.adjust') && (
@@ -216,7 +220,7 @@ export function StockListView() {
               key="adjust"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label="Adjust stock"
+              label={t('Adjust stock')}
               onClick={() =>
                 router.push(
                   `${paths.dashboard.inventory.newAdjustment}?location=${row.location_id}&variant=${row.variant_id}`
@@ -229,7 +233,7 @@ export function StockListView() {
               key="transfer"
               showInMenu
               icon={<Iconify icon="solar:transfer-horizontal-bold-duotone" />}
-              label="Transfer"
+              label={t('Transfer')}
               onClick={() =>
                 router.push(
                   `${paths.dashboard.inventory.newTransfer}?from=${row.location_id}&variant=${row.variant_id}`
@@ -242,7 +246,7 @@ export function StockListView() {
               key="reorder"
               showInMenu
               icon={<Iconify icon="solar:bell-bing-bold" />}
-              label="Reorder level"
+              label={t('Reorder level')}
               onClick={() => setReorderOf(row)}
             />
           ),
@@ -253,8 +257,8 @@ export function StockListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Inventory"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Stock' }]}
+        heading={t('Inventory')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Stock') }]}
         action={
           <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {can('stock.count') && (
@@ -263,7 +267,7 @@ export function StockListView() {
                 startIcon={<Iconify icon="solar:list-bold" />}
                 onClick={() => setStartingCount(true)}
               >
-                Start count
+                {t('Start count')}
               </Button>
             )}
             {can('stock.transfer') && (
@@ -272,7 +276,7 @@ export function StockListView() {
                 startIcon={<Iconify icon="solar:transfer-horizontal-bold-duotone" />}
                 onClick={() => router.push(paths.dashboard.inventory.newTransfer)}
               >
-                New transfer
+                {t('New transfer')}
               </Button>
             )}
             {can('stock.adjust') && (
@@ -281,7 +285,7 @@ export function StockListView() {
                 startIcon={<Iconify icon="mingcute:add-line" />}
                 onClick={() => router.push(paths.dashboard.inventory.newAdjustment)}
               >
-                Adjust stock
+                {t('Adjust stock')}
               </Button>
             )}
           </Box>
@@ -294,7 +298,7 @@ export function StockListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, SKU or barcode…"
+          searchPlaceholder={t('Search name, SKU or barcode…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -307,7 +311,7 @@ export function StockListView() {
 
         {!working.isPending && !working.location && (
           <Alert severity="info" sx={{ mx: 2.5, mb: 2 }}>
-            You don’t work at any active location yet, so there’s no stock to show.
+            {t('You don’t work at any active location yet, so there’s no stock to show.')}
           </Alert>
         )}
 
@@ -321,10 +325,11 @@ export function StockListView() {
           disableColumnMenu
           onRowClick={({ row }) => router.push(historyUrl(row))}
           localeText={{
+            ...gridLocaleText(),
             noRowsLabel:
               table.params.q || Object.keys(table.filters).length
-                ? 'Nothing matches these filters'
-                : 'No stocked products yet. Products that track stock show up here.',
+                ? t('Nothing matches these filters')
+                : t('No stocked products yet. Products that track stock show up here.'),
           }}
           sx={{
             border: 0,

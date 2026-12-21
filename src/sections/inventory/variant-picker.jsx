@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { useTranslate } from 'src/locales';
 import { stockKeys, getErrorMessage, findStockVariants } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
@@ -25,11 +26,12 @@ export function VariantPicker({
   locationId,
   onPick,
   excludeIds,
-  placeholder = 'Search or scan an item…',
+  placeholder,
   autoFocus,
   disabled,
   sx,
 }) {
+  const { t } = useTranslate('inventory');
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
   const keyboardHighlight = useRef(false);
@@ -53,7 +55,7 @@ export function VariantPicker({
   const pick = (option) => {
     if (!option) return;
     if (taken.has(option.variant_id)) {
-      toast.info(`${option.label} is already on the list`);
+      toast.info(t('{{item}} is already on the list', { item: option.label }));
     } else {
       onPick(option);
     }
@@ -74,7 +76,7 @@ export function VariantPicker({
       const found = await findStockVariants(term, { locationId, limit: 5 });
       const match = found.find((o) => o.exact) ?? (found.length === 1 ? found[0] : null);
       if (match) pick(match);
-      else if (!found.length) toast.warning(`Nothing found for "${term}"`);
+      else if (!found.length) toast.warning(t('Nothing found for “{{term}}”', { term }));
       else setQ(term);
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -114,7 +116,7 @@ export function VariantPicker({
                 {!option.is_active && (
                   <Typography component="span" variant="caption" sx={{ color: 'text.disabled' }}>
                     {' '}
-                    (hidden)
+                    {t('(hidden)')}
                   </Typography>
                 )}
               </Typography>
@@ -126,19 +128,19 @@ export function VariantPicker({
             </Box>
             {option.on_hand !== null && option.on_hand !== undefined && (
               <Typography variant="caption" sx={{ color: 'text.secondary', ml: 2, flexShrink: 0 }}>
-                {formatQty(option.on_hand)} on hand
+                {t('{{qty}} on hand', { qty: formatQty(option.on_hand) })}
               </Typography>
             )}
           </li>
         );
       }}
-      noOptionsText={q ? 'No stocked item matches' : 'Type a name, SKU or barcode'}
+      noOptionsText={q ? t('No stocked item matches') : t('Type a name, SKU or barcode')}
       sx={sx}
       renderInput={(params) => (
         <TextField
           {...params}
           autoFocus={autoFocus}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('Search or scan an item…')}
           onKeyDown={handleKeyDown}
           slotProps={{
             input: {

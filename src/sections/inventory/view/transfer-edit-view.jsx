@@ -21,6 +21,7 @@ import TableContainer from '@mui/material/TableContainer';
 import { paths } from 'src/routes/paths';
 import { useRouter, useSearchParams } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { useWorkingLocation } from 'src/hooks';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
@@ -48,6 +49,7 @@ import { parseQty, formatQty, allowsNegativeStock, negativeStockNotice } from '.
 
 /** New transfer, or edit a draft (id). Save as a draft, or save and send. */
 export function TransferEditView({ id }) {
+  const { t } = useTranslate('inventory');
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -135,7 +137,7 @@ export function TransferEditView({ id }) {
 
   const lineErrors = lines.map((line) => {
     const qty = parseQty(line.value);
-    if (qty === null || qty <= 0) return 'Enter how many to send';
+    if (qty === null || qty <= 0) return t('Enter how many to send');
     return null;
   });
   const notices = lines.map((line) => {
@@ -145,15 +147,15 @@ export function TransferEditView({ id }) {
   });
 
   const formError = !fromId
-    ? 'Pick where the stock comes from.'
+    ? t('Pick where the stock comes from.')
     : !toId
-      ? 'Pick where the stock goes.'
+      ? t('Pick where the stock goes.')
       : fromId === toId
-        ? 'A transfer goes to another location.'
+        ? t('A transfer goes to another location.')
         : !lines.length
-          ? 'Add at least one item.'
+          ? t('Add at least one item.')
           : lineErrors.some(Boolean)
-            ? 'Fix the highlighted lines.'
+            ? t('Fix the highlighted lines.')
             : null;
 
   const save = useMutation({
@@ -181,13 +183,18 @@ export function TransferEditView({ id }) {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
       if (sendError) {
         toast.error(
-          `Saved ${saved.number} as a draft, but it wasn't sent: ${getErrorMessage(sendError)}`
+          t('Saved {{number}} as a draft, but it wasn’t sent: {{error}}', {
+            number: saved.number,
+            error: getErrorMessage(sendError),
+          })
         );
       } else if (sent) {
-        toast.success(`Transfer ${saved.number} sent`);
-        if (sent.negative?.length) toast.warning(`Now below zero: ${sent.negative.join(', ')}`);
+        toast.success(t('Transfer {{number}} sent', { number: saved.number }));
+        if (sent.negative?.length) {
+          toast.warning(t('Now below zero: {{items}}', { items: sent.negative.join(', ') }));
+        }
       } else {
-        toast.success(`Draft ${saved.number} saved`);
+        toast.success(t('Draft {{number}} saved', { number: saved.number }));
       }
       router.push(paths.dashboard.inventory.transfer(saved.id));
     },
@@ -222,11 +229,11 @@ export function TransferEditView({ id }) {
               color="inherit"
               onClick={() => router.push(paths.dashboard.inventory.transfer(id))}
             >
-              Open
+              {t('Open')}
             </Button>
           }
         >
-          Only a draft can be changed, from the sending location.
+          {t('Only a draft can be changed, from the sending location.')}
         </Alert>
       </DashboardContent>
     );
@@ -235,12 +242,16 @@ export function TransferEditView({ id }) {
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading={id ? `Edit transfer ${existing.data?.number ?? ''}` : 'New transfer'}
+        heading={
+          id
+            ? t('Edit transfer {{number}}', { number: existing.data?.number ?? '' })
+            : t('New transfer')
+        }
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Stock', href: paths.dashboard.inventory.root },
-          { name: 'Transfers', href: paths.dashboard.inventory.transfers },
-          { name: id ? existing.data?.number : 'New' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Stock'), href: paths.dashboard.inventory.root },
+          { name: t('Transfers'), href: paths.dashboard.inventory.transfers },
+          { name: id ? existing.data?.number : t('New') },
         ]}
         sx={{ mb: 3 }}
       />
@@ -257,7 +268,7 @@ export function TransferEditView({ id }) {
         >
           <TextField
             select
-            label="From"
+            label={t('From')}
             value={fromId}
             onChange={(e) => setFromId(e.target.value)}
             error={tried && !fromId}
@@ -278,7 +289,7 @@ export function TransferEditView({ id }) {
           />
           <TextField
             select
-            label="To"
+            label={t('To')}
             value={destinations.data ? toId : ''}
             onChange={(e) => setToId(e.target.value)}
             error={tried && (!toId || toId === fromId)}
@@ -293,16 +304,16 @@ export function TransferEditView({ id }) {
                     variant="caption"
                     sx={{ ml: 1, color: 'text.secondary' }}
                   >
-                    {l.type === 'warehouse' ? 'Warehouse' : 'Store'}
+                    {l.type === 'warehouse' ? t('Warehouse') : t('Store')}
                   </Typography>
                 </MenuItem>
               ))}
           </TextField>
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Optional, e.g. restock for the weekend"
+            placeholder={t('Optional, e.g. restock for the weekend')}
             slotProps={{ htmlInput: { maxLength: 500 } }}
             sx={{ gridColumn: '1 / -1' }}
           />
@@ -329,9 +340,13 @@ export function TransferEditView({ id }) {
             <Table size="small" sx={{ minWidth: 600 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Item</TableCell>
-                  <TableCell align="right">On hand at {from?.name ?? 'source'}</TableCell>
-                  <TableCell>Quantity to send</TableCell>
+                  <TableCell>{t('Item')}</TableCell>
+                  <TableCell align="right">
+                    {from
+                      ? t('On hand at {{location}}', { location: from.name })
+                      : t('On hand at the source')}
+                  </TableCell>
+                  <TableCell>{t('Quantity to send')}</TableCell>
                   <TableCell width={48} />
                 </TableRow>
               </TableHead>
@@ -359,11 +374,11 @@ export function TransferEditView({ id }) {
                           onChange={(e) => setLine(index, { value: e.target.value })}
                           error={!!error || notice?.severity === 'error'}
                           helperText={error ?? notice?.message ?? ' '}
-                          placeholder="Qty"
+                          placeholder={t('Qty')}
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Quantity of ${line.label}`,
+                              'aria-label': t('Quantity of {{item}}', { item: line.label }),
                             },
                             formHelperText: {
                               sx: {
@@ -380,7 +395,7 @@ export function TransferEditView({ id }) {
                       </TableCell>
                       <TableCell>
                         <IconButton
-                          aria-label={`Remove ${line.label}`}
+                          aria-label={t('Remove {{item}}', { item: line.label })}
                           onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
                         >
                           <Iconify icon="solar:trash-bin-trash-bold" />
@@ -394,7 +409,7 @@ export function TransferEditView({ id }) {
           </TableContainer>
         ) : (
           <Typography variant="body2" sx={{ px: 2.5, pb: 3, color: 'text.secondary' }}>
-            Search or scan the items to send.
+            {t('Search or scan the items to send.')}
           </Typography>
         )}
       </Card>
@@ -406,8 +421,14 @@ export function TransferEditView({ id }) {
       )}
       {tried && !formError && triedSend && notices.some((n) => n?.severity === 'error') && (
         <Alert severity="error" sx={{ mt: 3 }}>
-          Some items don’t have enough stock at {from?.name ?? 'the source'} to send. Lower the
-          quantities, or save a draft and send it later.
+          {from
+            ? t(
+                'Some items don’t have enough stock at {{location}} to send. Lower the quantities, or save a draft and send it later.',
+                { location: from.name }
+              )
+            : t(
+                'Some items don’t have enough stock at the source to send. Lower the quantities, or save a draft and send it later.'
+              )}
         </Alert>
       )}
       {save.error && (
@@ -422,7 +443,7 @@ export function TransferEditView({ id }) {
         sx={{ mt: 3, justifyContent: 'flex-end', flexWrap: 'wrap' }}
       >
         <Button variant="outlined" color="inherit" onClick={() => router.back()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="outlined"
@@ -430,7 +451,7 @@ export function TransferEditView({ id }) {
           disabled={save.isPending}
           onClick={() => submit(false)}
         >
-          Save draft
+          {t('Save draft')}
         </Button>
         <Button
           variant="contained"
@@ -439,7 +460,7 @@ export function TransferEditView({ id }) {
           disabled={save.isPending}
           onClick={() => submit(true)}
         >
-          Send now
+          {t('Send now')}
         </Button>
       </Stack>
     </DashboardContent>

@@ -1,0 +1,22 @@
+{
+  "Count {{number}} started with {{count}} items_one": "Count {{number}} started with {{count}} item",
+  "Count {{number}} started with {{count}} items_other": "Count {{number}} started with {{count}} items",
+  "Posted: {{count}} corrections, +{{added}} / −{{removed}}_one": "Posted: {{count}} correction, +{{added}} / −{{removed}}",
+  "Posted: {{count}} corrections, +{{added}} / −{{removed}}_other": "Posted: {{count}} corrections, +{{added}} / −{{removed}}",
+  "{{count}} corrections: +{{added}} / −{{removed}}_one": "{{count}} correction: +{{added}} / −{{removed}}",
+  "{{count}} corrections: +{{added}} / −{{removed}}_other": "{{count}} corrections: +{{added}} / −{{removed}}",
+  "{{count}} items weren’t counted. A full count sets them to 0._one": "{{count}} item wasn’t counted. A full count sets it to 0.",
+  "{{count}} items weren’t counted. A full count sets them to 0._other": "{{count}} items weren’t counted. A full count sets them to 0.",
+  "{{count}} items weren’t counted and stay as they are._one": "{{count}} item wasn’t counted and stays as it is.",
+  "{{count}} items weren’t counted and stay as they are._other": "{{count}} items weren’t counted and stay as they are.",
+  "{{count}} corrections_one": "{{count}} correction",
+  "{{count}} corrections_other": "{{count}} corrections",
+  "Received with {{count}} lines different from what was sent_one": "Received with {{count}} line different from what was sent",
+  "Received with {{count}} lines different from what was sent_other": "Received with {{count}} lines different from what was sent",
+  "{{count}} lines differ from what was sent._one": "{{count}} line differs from what was sent.",
+  "{{count}} lines differ from what was sent._other": "{{count}} lines differ from what was sent.",
+  "{{count}} differ_one": "{{count}} differs",
+  "{{count}} differ_other": "{{count}} differ",
+  "{{count}} items_one": "{{count}} item",
+  "{{count}} items_other": "{{count}} items"
+}
