@@ -114,6 +114,26 @@ async function inspect(target) {
       );
     else check('migrations', 'ok', `${versions.length} applied, up to date (${r.version})`);
 
+    // app errors reported in the last day (app_errors, phase 10; older tenants don't have it)
+    try {
+      const [errors] = dbQuery(
+        target.dbUrl,
+        `select count(*)::int as errors, coalesce(sum(occurrences), 0)::int as times,
+                count(distinct staff_id)::int as people
+           from public.app_errors where last_seen_at > now() - interval '1 day'`
+      );
+      r.appErrors = errors;
+      check(
+        'app errors',
+        errors.errors ? 'warn' : 'ok',
+        errors.errors
+          ? `${errors.errors} in the last 24 h (${errors.times} times, ${errors.people} people): Settings > App errors`
+          : 'none in the last 24 h'
+      );
+    } catch {
+      check('app errors', 'unknown', 'no app_errors table yet (migrate)');
+    }
+
     const setUp = r.db.set_up;
     r.setUp = setUp;
     const lastSale = r.db.last_sale ? new Date(r.db.last_sale).toISOString().slice(0, 10) : 'none';
@@ -347,6 +367,7 @@ if (asJson) {
     'migrations',
     'schema',
     'business',
+    'app errors',
     'web',
     'sign-ups',
     'API',
