@@ -10,6 +10,13 @@ const { ipcRenderer, contextBridge } = require('electron');
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
+// synchronous: { value } or { error }
+const sync = (channel, ...args) => {
+  const result = ipcRenderer.sendSync(channel, ...args) ?? {};
+  if (result.error) throw new Error(result.error);
+  return result.value;
+};
+
 contextBridge.exposeInMainWorld('shiftpos', {
   // hardware
   printReceipt: (html, options) => invoke('hw:print', String(html), { ...options }),
@@ -27,6 +34,14 @@ contextBridge.exposeInMainWorld('shiftpos', {
 
   // device setup
   fetchTenantConfig: (address) => invoke('tenant:fetch', String(address ?? '')),
+
+  // this device's secrets (the till token), encrypted with the OS keychain
+  secureStore: {
+    available: () => sync('secure:available'),
+    get: (key) => sync('secure:get', String(key)),
+    set: (key, value) => sync('secure:set', String(key), String(value)),
+    remove: (key) => sync('secure:remove', String(key)),
+  },
 
   // about this install
   appInfo: () => invoke('app:info'),

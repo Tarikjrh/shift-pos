@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { BrowserWindow } from 'electron';
 
 import { sendRaw } from './raw-print.js';
+import { withReceiptCsp } from './receipt-csp.js';
 import { getSettings } from './settings-store.js';
 import { PRINT_MM, drawerJob, PRINT_DOTS, receiptJob, toMonochrome } from './escpos.js';
 
@@ -50,7 +51,9 @@ function renderWindow(html, { width, height = 600, offscreen = false }) {
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
-  const loaded = win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  const loaded = win.loadURL(
+    `data:text/html;charset=utf-8,${encodeURIComponent(withReceiptCsp(html))}`
+  );
   return { win, loaded };
 }
 

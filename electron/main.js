@@ -7,7 +7,9 @@ import { fetchTenantConfig } from './tenant.js';
 import { startUpdater, updateStatus } from './updater.js';
 import { startScanner, listSerialPorts } from './scanner.js';
 import { getSettings, saveSettings } from './settings-store.js';
+import { contentSecurityPolicy } from './content-security-policy.js';
 import { openDrawer, listPrinters, printReceipt } from './printing.js';
+import { secureGet, secureSet, secureRemove, secureStoreAvailable } from './secure-store.js';
 
 // ----------------------------------------------------------------------
 
@@ -19,7 +21,11 @@ import { openDrawer, listPrinters, printReceipt } from './printing.js';
  *   web. In development (yarn electron:dev) it loads the Vite dev server instead.
  * - The page runs sandboxed with contextIsolation and no node; preload.cjs exposes
  *   window.shiftpos, and every IPC call checks it comes from our own page.
+ * - Every app:// response carries the Content-Security-Policy (content-security-policy.js), as
+ *   the web does. (Not in development: the Vite dev server injects inline scripts.)
  */
+
+const CSP = contentSecurityPolicy();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ORIGIN = 'app://shiftpos';
@@ -78,7 +84,12 @@ function serveApp() {
         ? file
         : path.join(APP_ROOT, 'index.html');
 
-    return net.fetch(pathToFileURL(target).toString());
+    return net.fetch(pathToFileURL(target).toString()).then((response) => {
+      const headers = new Headers(response.headers);
+      headers.set('Content-Security-Policy', CSP);
+      headers.set('X-Content-Type-Options', 'nosniff');
+      return new Response(response.body, { status: response.status, headers });
+    });
   });
 }
 
@@ -132,7 +143,27 @@ function handle(channel, fn) {
   });
 }
 
+/** Synchronous channels (the page reads the till token synchronously); same sender check. */
+function handleSync(channel, fn) {
+  ipcMain.on(channel, (event, ...args) => {
+    if (!isOwnPage(event.senderFrame?.url ?? '')) {
+      event.returnValue = { error: 'Not allowed' };
+      return;
+    }
+    try {
+      event.returnValue = { value: fn(...args) };
+    } catch (error) {
+      event.returnValue = { error: error.message };
+    }
+  });
+}
+
 function registerIpc() {
+  handleSync('secure:available', () => secureStoreAvailable());
+  handleSync('secure:get', (key) => secureGet(String(key)));
+  handleSync('secure:set', (key, value) => secureSet(String(key), value));
+  handleSync('secure:remove', (key) => secureRemove(String(key)));
+
   handle('hw:print', (html, options) => printReceipt(String(html), options ?? {}));
   handle('hw:drawer', () => openDrawer());
   handle('hw:printers', () => listPrinters());
