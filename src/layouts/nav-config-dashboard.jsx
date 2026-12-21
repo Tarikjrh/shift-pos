@@ -22,6 +22,7 @@ const ICONS = {
   clients: icon('ic-booking'),
   till: icon('ic-ecommerce'),
   sales: icon('ic-order'),
+  reports: icon('ic-analytics'),
 };
 
 // ----------------------------------------------------------------------
@@ -42,6 +43,13 @@ export const navData = [
         path: paths.dashboard.root,
         icon: ICONS.dashboard,
         permission: 'dashboard.view',
+      },
+      {
+        title: 'Reports',
+        path: paths.dashboard.reports.root,
+        icon: ICONS.reports,
+        permission: ['reports.view', 'reports.financial'],
+        deepMatch: true,
       },
       { title: 'Blank', path: paths.dashboard.blank, icon: ICONS.blank },
     ],

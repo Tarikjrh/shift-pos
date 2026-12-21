@@ -1,0 +1,92 @@
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Alert from '@mui/material/Alert';
+import Skeleton from '@mui/material/Skeleton';
+import CardHeader from '@mui/material/CardHeader';
+import Typography from '@mui/material/Typography';
+
+import { fShortenNumber } from 'src/utils/format-number';
+
+import { getErrorMessage } from 'src/api';
+
+import { Chart, useChart } from 'src/components/chart';
+
+import { chartData } from './report-utils';
+
+// ----------------------------------------------------------------------
+
+/**
+ * The report's chart (time series, top 10 or donut) from rows fetched for it.
+ * formatY: (value) -> text for tooltips (money in the base currency, hours, counts…).
+ */
+export function ReportChart({ def, query, group, formatY }) {
+  const chart = def.chart;
+  const data = chartData(def, query.data?.rows ?? [], { group });
+  const horizontal = !!chart.horizontal;
+  const empty = !data.series.some((s) => s.data.some((v) => (Array.isArray(v) ? v[1] : v)));
+
+  const options = useChart({
+    chart: { stacked: !!chart.stacked },
+    plotOptions: {
+      bar: { horizontal, columnWidth: '46%', barHeight: '60%', borderRadius: 3 },
+      pie: {
+        donut: { labels: { show: true, total: { formatter: (w) => formatTotal(w, formatY) } } },
+      },
+    },
+    labels: chart.kind === 'donut' ? data.categories : undefined,
+    legend: { show: data.series.length > 1 || chart.kind === 'donut' || chart.kind === 'rate' },
+    xaxis:
+      chart.kind === 'rate'
+        ? { type: 'datetime' }
+        : {
+            categories: data.categories,
+            tickAmount: data.categories.length > 31 ? 12 : undefined,
+            labels: horizontal
+              ? { formatter: (v) => fShortenNumber(v) }
+              : { hideOverlappingLabels: true },
+          },
+    yaxis: horizontal
+      ? { labels: { maxWidth: 220 } }
+      : { labels: { formatter: (v) => fShortenNumber(v) } },
+    stroke:
+      chart.kind === 'rate'
+        ? { width: 2.5, curve: 'stepline' }
+        : { width: chart.type === 'bar' ? 0 : 2.5 },
+    tooltip: { y: { formatter: (v) => formatY(v) } },
+  });
+
+  const type = chart.kind === 'donut' ? 'donut' : chart.type;
+  const series = chart.kind === 'donut' ? (data.series[0]?.data ?? []) : data.series;
+  const height = horizontal ? Math.max(220, data.categories.length * 34 + 60) : 320;
+
+  return (
+    <Card sx={{ mb: 3 }}>
+      <CardHeader
+        title={chart.kind === 'top' ? `Top ${data.categories.length || ''}`.trim() : 'Chart'}
+        subheader={chart.series.map((s) => s.label).join(' · ')}
+      />
+      <Box sx={{ p: 2.5, pt: 1 }}>
+        {query.error && <Alert severity="error">{getErrorMessage(query.error)}</Alert>}
+        {query.isPending && <Skeleton variant="rounded" height={280} />}
+        {query.isSuccess && empty && (
+          <Typography variant="body2" sx={{ color: 'text.secondary', py: 6, textAlign: 'center' }}>
+            Nothing to chart for these filters.
+          </Typography>
+        )}
+        {query.isSuccess && !empty && (
+          <Chart
+            type={type}
+            series={series}
+            options={options}
+            sx={{ height, ...(chart.kind === 'donut' && { maxWidth: 420, mx: 'auto' }) }}
+          />
+        )}
+      </Box>
+    </Card>
+  );
+}
+
+function formatTotal(w, formatY) {
+  const sum = (w?.globals?.seriesTotals ?? []).reduce((a, b) => a + b, 0);
+  return formatY(sum);
+}

@@ -24,6 +24,8 @@ export * from './records';
 
 export * from './catalog';
 
+export * from './reports';
+
 export * from './sign-ins';
 
 export * from './business';

@@ -1,6 +1,6 @@
 import { CONFIG } from 'src/global-config';
 
-import { BlankView } from 'src/sections/blank/view';
+import { OverviewView } from 'src/sections/overview/view';
 
 import { PermissionGuard } from 'src/auth/guard';
 
@@ -14,7 +14,7 @@ export default function Page() {
       <title>{metadata.title}</title>
 
       <PermissionGuard permission="dashboard.view" hasContent>
-        <BlankView title="Dashboard" description="Sales overview widgets land here in phase 9." />
+        <OverviewView />
       </PermissionGuard>
     </>
   );

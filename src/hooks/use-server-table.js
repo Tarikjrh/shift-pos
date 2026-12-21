@@ -115,6 +115,8 @@ export function useServerTable({
   return {
     params,
     filters,
+    // everything the fetcher returned (e.g. report totals)
+    data: query.data,
     rows: gridProps.rows,
     total: gridProps.rowCount,
     isPending: query.isPending,
