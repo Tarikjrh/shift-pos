@@ -19,6 +19,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
+import { tKey, useTranslate } from 'src/locales';
 import {
   roleKeys,
   createRole,
@@ -38,20 +39,21 @@ import { usePermissions } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
 
+// permission groups (permissions.module); the permission texts come from the database
 const MODULE_LABELS = {
-  dashboard: 'Dashboard',
-  pos: 'Till (POS)',
-  sales: 'Sales',
-  clients: 'Clients',
-  products: 'Products & services',
-  stock: 'Stock',
-  purchasing: 'Purchasing',
-  staff: 'Staff & roles',
-  time: 'Time & commissions',
-  payroll: 'Payroll',
-  reports: 'Reports',
-  settings: 'Settings',
-  messaging: 'Messaging',
+  dashboard: tKey('Dashboard'),
+  pos: tKey('Till (POS)'),
+  sales: tKey('Sales'),
+  clients: tKey('Clients'),
+  products: tKey('Products & services'),
+  stock: tKey('Stock'),
+  purchasing: tKey('Purchasing'),
+  staff: tKey('Staff & roles'),
+  time: tKey('Time & commissions'),
+  payroll: tKey('Payroll'),
+  reports: tKey('Reports'),
+  settings: tKey('Settings'),
+  messaging: tKey('Messaging'),
 };
 
 const NEW_ROLE = {
@@ -70,6 +72,7 @@ const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
 // ----------------------------------------------------------------------
 
 export function SettingsRolesView() {
+  const { t } = useTranslate('settings');
   const roles = useQuery({ queryKey: roleKeys.list, queryFn: fetchRoles });
   const groups = useQuery({ queryKey: roleKeys.permissions, queryFn: fetchPermissionGroups });
 
@@ -91,21 +94,21 @@ export function SettingsRolesView() {
         <Card>
           <Box sx={{ p: 2, display: 'flex', alignItems: 'center' }}>
             <Typography variant="subtitle1" sx={{ flex: 1 }}>
-              Roles
+              {t('Roles')}
             </Typography>
             <Button
               size="small"
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setSelectedId('new')}
             >
-              New role
+              {t('New role')}
             </Button>
           </Box>
           <Divider />
           <List disablePadding>
             {selectedId === 'new' && (
               <ListItemButton selected>
-                <ListItemText primary="New role" secondary="Not saved yet" />
+                <ListItemText primary={t('New role')} secondary={t('Not saved yet')} />
               </ListItemButton>
             )}
             {roles.data.map((role) => (
@@ -116,15 +119,15 @@ export function SettingsRolesView() {
               >
                 <ListItemText
                   primary={role.name}
-                  secondary={`${role.staffCount} staff · ${
+                  secondary={`${t('{{count}} staff', { count: role.staffCount })} · ${
                     role.permissions.includes('*')
-                      ? 'all permissions'
-                      : `${role.permissions.length} permissions`
+                      ? t('all permissions')
+                      : t('{{count}} permissions', { count: role.permissions.length })
                   }`}
                 />
                 {role.is_system && (
                   <Label variant="soft" sx={{ ml: 1 }}>
-                    System
+                    {t('System')}
                   </Label>
                 )}
               </ListItemButton>
@@ -152,6 +155,7 @@ export function SettingsRolesView() {
 // ----------------------------------------------------------------------
 
 function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const { can, permissions: myPermissions } = usePermissions();
 
@@ -206,7 +210,9 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: roleKeys.all });
       toast.success(
-        `${saved.name} saved. People with this role get the change when they next sign in.`
+        t('{{name}} saved. People with this role get the change when they next sign in.', {
+          name: saved.name,
+        })
       );
       onSaved(saved);
     },
@@ -216,15 +222,15 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
     mutationFn: () => deleteRole(role.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: roleKeys.all });
-      toast.success(`${role.name} deleted`);
+      toast.success(t('{{name}} deleted', { name: role.name }));
       setConfirmDelete(false);
       onDeleted();
     },
   });
 
   const grantedCount = useMemo(
-    () => (isAdminRole ? 'All' : granted.filter((k) => k !== '*').length),
-    [granted, isAdminRole]
+    () => (isAdminRole ? t('All') : granted.filter((k) => k !== '*').length),
+    [granted, isAdminRole, t]
   );
 
   return (
@@ -232,25 +238,25 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
       <Stack spacing={3}>
         <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' } }}>
           <TextField
-            label="Role name"
+            label={t('Role name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             error={nameTouched && !name.trim()}
             onBlur={() => setNameTouched(true)}
             helperText={
               isAdminRole
-                ? 'System role: always has every permission'
+                ? t('System role: always has every permission')
                 : role.is_system
-                  ? 'System role: you can rename it and change its permissions'
+                  ? t('System role: you can rename it and change its permissions')
                   : ' '
             }
           />
           <TextField
-            label="Max discount without approval"
+            label={t('Max discount without approval')}
             value={maxDiscount}
             onChange={(e) => setMaxDiscount(e.target.value.replace(/[^\d.]/g, ''))}
             error={!discountValid}
-            helperText="Above this, a manager PIN is needed"
+            helperText={t('Above this, a manager PIN is needed')}
             slotProps={{
               input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
               htmlInput: { inputMode: 'decimal' },
@@ -258,18 +264,22 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
           />
         </Box>
         <TextField
-          label="Description"
+          label={t('Description')}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           multiline
         />
 
         <Box>
-          <Typography variant="subtitle1">Permissions ({grantedCount})</Typography>
+          <Typography variant="subtitle1">
+            {t('Permissions ({{number}})', { number: grantedCount })}
+          </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {isAdminRole
-              ? 'The Admin role always has every permission.'
-              : 'Greyed-out permissions are ones you don’t have yourself, so you can’t give them.'}
+              ? t('The Admin role always has every permission.')
+              : t(
+                  'Greyed-out permissions are ones you don’t have yourself, so you can’t give them.'
+                )}
           </Typography>
         </Box>
 
@@ -282,7 +292,7 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
                 <FormControlLabel
                   label={
                     <Typography variant="subtitle2">
-                      {MODULE_LABELS[group.module] ?? group.module}
+                      {MODULE_LABELS[group.module] ? t(MODULE_LABELS[group.module]) : group.module}
                     </Typography>
                   }
                   control={
@@ -319,7 +329,10 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
                     return allowed ? (
                       control
                     ) : (
-                      <Tooltip key={permission.key} title="You don't have this permission yourself">
+                      <Tooltip
+                        key={permission.key}
+                        title={t('You don’t have this permission yourself')}
+                      >
                         <span>{control}</span>
                       </Tooltip>
                     );
@@ -333,7 +346,7 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
 
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
           {!isNew && !role.is_system && can('roles.delete') && (
-            <Tooltip title={role.staffCount ? 'Move its staff to another role first' : ''}>
+            <Tooltip title={role.staffCount ? t('Move its staff to another role first') : ''}>
               <span>
                 <Button
                   color="error"
@@ -341,13 +354,13 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
                   startIcon={<Iconify icon="solar:trash-bin-trash-bold" />}
                   onClick={() => setConfirmDelete(true)}
                 >
-                  Delete role
+                  {t('Delete role')}
                 </Button>
               </span>
             </Tooltip>
           )}
           <Box sx={{ flex: 1 }} />
-          {isNew && <Button onClick={onCancelNew}>Cancel</Button>}
+          {isNew && <Button onClick={onCancelNew}>{t('Cancel')}</Button>}
           {!isNew && (
             <Button
               disabled={!isDirty}
@@ -358,7 +371,7 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
                 setGranted(role.permissions);
               }}
             >
-              Discard
+              {t('Discard')}
             </Button>
           )}
           <Button
@@ -367,7 +380,7 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
-            {isNew ? 'Create role' : 'Save role'}
+            {isNew ? t('Create role') : t('Save role')}
           </Button>
         </Box>
       </Stack>
@@ -375,8 +388,10 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        title={`Delete ${role.name}?`}
-        content="It can't be assigned anymore. It stays in the history, and an admin can restore it."
+        title={t('Delete {{name}}?', { name: role.name })}
+        content={t(
+          'It can’t be assigned anymore. It stays in the history, and an admin can restore it.'
+        )}
         action={
           <Button
             variant="contained"
@@ -384,7 +399,7 @@ function RoleEditor({ role, groups, onSaved, onDeleted, onCancelNew }) {
             loading={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />

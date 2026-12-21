@@ -19,6 +19,7 @@ import CardContent from '@mui/material/CardContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { CONFIG } from 'src/global-config';
+import { tKey, useTranslate } from 'src/locales';
 import { useBranding } from 'src/theme/branding';
 import { brandingFileUrl, getErrorMessage } from 'src/api';
 import { hardware, BAUD_RATES, DRAWER_PINS, PAPER_WIDTHS } from 'src/hardware';
@@ -47,8 +48,8 @@ const hwKeys = {
 };
 
 const MODE_LABELS = {
-  driver: 'Printer driver (any printer)',
-  escpos: 'ESC/POS raw (thermal printers)',
+  driver: tKey('Printer driver (any printer)'),
+  escpos: tKey('ESC/POS raw (thermal printers)'),
 };
 
 /**
@@ -56,6 +57,7 @@ const MODE_LABELS = {
  * with test buttons. Feature code reads the same settings through src/hardware.
  */
 export function SettingsHardwareView() {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const desktop = hardware.capabilities.desktop;
 
@@ -79,7 +81,7 @@ export function SettingsHardwareView() {
       const result = await hardware.saveSettings(form);
       if (!result.ok) {
         setErrors(result.errors);
-        throw new Error('Check the highlighted fields.');
+        throw new Error(t('Check the highlighted fields.'));
       }
       return result.settings;
     },
@@ -102,8 +104,10 @@ export function SettingsHardwareView() {
     <Stack spacing={3}>
       {!desktop && (
         <Alert severity="info">
-          In a browser, receipts open the print dialog and keyboard scanners work as is. Silent
-          printing, the cash drawer and serial scanners need the {CONFIG.appName} desktop app.
+          {t(
+            'In a browser, receipts open the print dialog and keyboard scanners work as is. Silent printing, the cash drawer and serial scanners need the {{app}} desktop app.',
+            { app: CONFIG.appName }
+          )}
         </Alert>
       )}
 
@@ -122,16 +126,16 @@ export function SettingsHardwareView() {
               setErrors({});
             }}
           >
-            Undo changes
+            {t('Undo changes')}
           </Button>
         )}
         <Button
           variant="contained"
           disabled={!dirty}
           loading={save.isPending}
-          onClick={() => save.mutate(undefined, { onSuccess: () => toast.success('Saved') })}
+          onClick={() => save.mutate(undefined, { onSuccess: () => toast.success(t('Saved')) })}
         >
-          Save
+          {t('Save')}
         </Button>
       </Stack>
 
@@ -143,6 +147,7 @@ export function SettingsHardwareView() {
 // ----------------------------------------------------------------------
 
 function PrinterCard({ form, errors, set, desktop, saveFirst }) {
+  const { t } = useTranslate('settings');
   const branding = useBranding();
   const printers = useQuery({
     queryKey: hwKeys.printers,
@@ -157,15 +162,17 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
         ...(await receiptTranslator(i18next.language)),
         businessName: branding?.name ?? '',
         deviceName: getTillDevice()?.name ?? '',
-        printer: desktop ? form.printerName : 'Print dialog',
-        mode: desktop ? MODE_LABELS[form.printMode] : '',
+        printer: desktop ? form.printerName : t('Print dialog'),
+        mode: desktop && MODE_LABELS[form.printMode] ? t(MODE_LABELS[form.printMode]) : '',
         width: Number(form.paperWidth),
         logoUrl: brandingFileUrl(branding?.logoPath),
       });
       return hardware.printReceipt(html);
     },
     onSuccess: (result) =>
-      toast.success(result?.file ? `Test written to ${result.file}` : 'Test receipt sent'),
+      toast.success(
+        result?.file ? t('Test written to {{file}}', { file: result.file }) : t('Test receipt sent')
+      ),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 
@@ -175,8 +182,8 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
   return (
     <Card>
       <CardHeader
-        title="Receipt printer"
-        subheader="Receipts, X and Z reports print here."
+        title={t('Receipt printer')}
+        subheader={t('Receipts, X and Z reports print here.')}
         avatar={<Iconify icon="solar:printer-minimalistic-bold" width={28} />}
       />
       <CardContent>
@@ -184,21 +191,20 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
           {desktop && (
             <TextField
               select
-              label="Printer"
+              label={t('Printer')}
               value={form.printerName}
               onChange={set('printerName')}
               slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               error={!!errors.printerName}
               helperText={
                 errors.printerName ||
-                (missing ? 'This printer is not installed on this computer.' : ' ')
+                (missing ? t('This printer is not installed on this computer.') : ' ')
               }
             >
-              <MenuItem value="">System default printer</MenuItem>
+              <MenuItem value="">{t('System default printer')}</MenuItem>
               {list.map((p) => (
                 <MenuItem key={p.name} value={p.name}>
-                  {p.displayName}
-                  {p.isDefault ? ' (default)' : ''}
+                  {p.isDefault ? t('{{name}} (default)', { name: p.displayName }) : p.displayName}
                 </MenuItem>
               ))}
               {missing && <MenuItem value={form.printerName}>{form.printerName}</MenuItem>}
@@ -207,7 +213,7 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
 
           <TextField
             select
-            label="Paper width"
+            label={t('Paper width')}
             value={form.paperWidth}
             onChange={set('paperWidth')}
             error={!!errors.paperWidth}
@@ -215,7 +221,7 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
           >
             {PAPER_WIDTHS.map((w) => (
               <MenuItem key={w} value={w}>
-                {w} mm
+                {t('{{width}} mm', { width: w })}
               </MenuItem>
             ))}
           </TextField>
@@ -223,18 +229,18 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
           {desktop && (
             <TextField
               select
-              label="How to print"
+              label={t('How to print')}
               value={form.printMode}
               onChange={set('printMode')}
               helperText={
                 form.printMode === 'escpos'
-                  ? 'Sent straight to the printer as an image, with a paper cut.'
-                  : 'Silent printing through the installed driver.'
+                  ? t('Sent straight to the printer as an image, with a paper cut.')
+                  : t('Silent printing through the installed driver.')
               }
             >
               {Object.entries(MODE_LABELS).map(([value, label]) => (
                 <MenuItem key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </MenuItem>
               ))}
             </TextField>
@@ -244,17 +250,17 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
             <Stack direction="row" spacing={1.5}>
               <TextField
                 fullWidth
-                label="Network printer address (optional)"
+                label={t('Network printer address (optional)')}
                 placeholder="192.168.1.50"
                 value={form.printerHost}
                 onChange={set('printerHost')}
                 error={!!errors.printerHost}
                 helperText={
-                  errors.printerHost || 'For a thermal printer on the network (raw and drawer).'
+                  errors.printerHost || t('For a thermal printer on the network (raw and drawer).')
                 }
               />
               <TextField
-                label="Port"
+                label={t('Port')}
                 value={form.printerPort}
                 onChange={set('printerPort')}
                 error={!!errors.printerPort}
@@ -273,7 +279,7 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
           startIcon={<Iconify icon="solar:printer-minimalistic-bold" />}
           onClick={() => test.mutate()}
         >
-          Print a test receipt
+          {t('Print a test receipt')}
         </Button>
       </CardContent>
     </Card>
@@ -283,43 +289,50 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
 // ----------------------------------------------------------------------
 
 function DrawerCard({ form, set, saveFirst }) {
+  const { t } = useTranslate('settings');
   const open = useMutation({
     mutationFn: async () => {
       await saveFirst();
       const result = await hardware.openDrawer();
-      if (!result?.ok) throw new Error(result?.reason || 'The drawer did not open.');
+      if (!result?.ok) throw new Error(result?.reason || t('The drawer did not open.'));
       return result;
     },
     onSuccess: (result) =>
-      toast.success(result?.file ? `Drawer pulse written to ${result.file}` : 'Drawer pulse sent'),
+      toast.success(
+        result?.file
+          ? t('Drawer pulse written to {{file}}', { file: result.file })
+          : t('Drawer pulse sent')
+      ),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 
   return (
     <Card>
       <CardHeader
-        title="Cash drawer"
-        subheader="A drawer plugged into the receipt printer opens after each sale and cash move."
+        title={t('Cash drawer')}
+        subheader={t(
+          'A drawer plugged into the receipt printer opens after each sale and cash move.'
+        )}
         avatar={<Iconify icon="solar:wad-of-money-bold" width={28} />}
       />
       <CardContent>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} alignItems="flex-start">
           <FormControlLabel
             control={<Switch checked={form.drawerEnabled} onChange={set('drawerEnabled')} />}
-            label="This till has a cash drawer"
+            label={t('This till has a cash drawer')}
           />
           <TextField
             select
-            label="Drawer connector pin"
+            label={t('Drawer connector pin')}
             value={form.drawerPin}
             onChange={set('drawerPin')}
             disabled={!form.drawerEnabled}
-            helperText="Pin 2 for most drawers; try 5 if it doesn't open."
+            helperText={t('Pin 2 for most drawers; try 5 if it doesn’t open.')}
             sx={{ minWidth: 220 }}
           >
             {DRAWER_PINS.map((pin) => (
               <MenuItem key={pin} value={pin}>
-                Pin {pin}
+                {t('Pin {{pin}}', { pin })}
               </MenuItem>
             ))}
           </TextField>
@@ -329,7 +342,7 @@ function DrawerCard({ form, set, saveFirst }) {
             loading={open.isPending}
             onClick={() => open.mutate()}
           >
-            Open the drawer
+            {t('Open the drawer')}
           </Button>
         </Stack>
       </CardContent>
@@ -340,12 +353,13 @@ function DrawerCard({ form, set, saveFirst }) {
 // ----------------------------------------------------------------------
 
 const STATUS = {
-  off: { label: 'No serial scanner', color: 'default' },
-  open: { label: 'Connected', color: 'success' },
-  error: { label: 'Not connected', color: 'error' },
+  off: { label: tKey('No serial scanner'), color: 'default' },
+  open: { label: tKey('Connected'), color: 'success' },
+  error: { label: tKey('Not connected'), color: 'error' },
 };
 
 function ScannerCard({ form, errors, set, desktop }) {
+  const { t } = useTranslate('settings');
   const [scans, setScans] = useState([]);
 
   const ports = useQuery({
@@ -376,25 +390,27 @@ function ScannerCard({ form, errors, set, desktop }) {
   return (
     <Card>
       <CardHeader
-        title="Barcode scanner"
-        subheader="Keyboard scanners work without setup. Serial (COM / USB-serial) scanners need their port."
+        title={t('Barcode scanner')}
+        subheader={t(
+          'Keyboard scanners work without setup. Serial (COM / USB-serial) scanners need their port.'
+        )}
         avatar={<Iconify icon="solar:smartphone-2-bold" width={28} />}
-        action={desktop && <Chip size="small" label={state.label} color={state.color} />}
+        action={desktop && <Chip size="small" label={t(state.label)} color={state.color} />}
       />
       <CardContent>
         {desktop && (
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} sx={{ mb: 2 }}>
             <TextField
               select
-              label="Serial port"
+              label={t('Serial port')}
               value={form.scannerPort}
               onChange={set('scannerPort')}
               slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               error={!!errors.scannerPort}
-              helperText={errors.scannerPort || `${list.length} port(s) found`}
+              helperText={errors.scannerPort || t('{{count}} ports found', { count: list.length })}
               sx={{ minWidth: 280 }}
             >
-              <MenuItem value="">None (keyboard scanner)</MenuItem>
+              <MenuItem value="">{t('None (keyboard scanner)')}</MenuItem>
               {list.map((p) => (
                 <MenuItem key={p.path} value={p.path}>
                   {p.path}
@@ -405,11 +421,11 @@ function ScannerCard({ form, errors, set, desktop }) {
             </TextField>
             <TextField
               select
-              label="Speed (baud)"
+              label={t('Speed (baud)')}
               value={form.scannerBaud}
               onChange={set('scannerBaud')}
               disabled={!form.scannerPort}
-              helperText="9600 for most scanners"
+              helperText={t('9600 for most scanners')}
               sx={{ minWidth: 160 }}
             >
               {BAUD_RATES.map((b) => (
@@ -424,7 +440,7 @@ function ScannerCard({ form, errors, set, desktop }) {
               onClick={() => ports.refetch()}
               sx={{ alignSelf: 'center' }}
             >
-              Look for ports
+              {t('Look for ports')}
             </Button>
           </Stack>
         )}
@@ -436,7 +452,7 @@ function ScannerCard({ form, errors, set, desktop }) {
         )}
 
         <Typography variant="subtitle2" sx={{ mb: 1 }}>
-          Scan something to test
+          {t('Scan something to test')}
         </Typography>
         {scans.length ? (
           <Stack divider={<Divider flexItem />} sx={{ typography: 'body2' }}>
@@ -453,7 +469,7 @@ function ScannerCard({ form, errors, set, desktop }) {
           </Stack>
         ) : (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            No scans yet. Codes appear here as they are read.
+            {t('No scans yet. Codes appear here as they are read.')}
           </Typography>
         )}
       </CardContent>
@@ -464,6 +480,7 @@ function ScannerCard({ form, errors, set, desktop }) {
 // ----------------------------------------------------------------------
 
 function ThisComputerCard() {
+  const { t } = useTranslate('settings');
   const [confirm, setConfirm] = useState(false);
   const info = useQuery({ queryKey: hwKeys.info, queryFn: () => hardware.appInfo() });
   const tenant = getTenantConfig();
@@ -477,23 +494,31 @@ function ThisComputerCard() {
 
   return (
     <Card>
-      <CardHeader title="This computer" avatar={<Iconify icon="solar:monitor-bold" width={28} />} />
+      <CardHeader
+        title={t('This computer')}
+        avatar={<Iconify icon="solar:monitor-bold" width={28} />}
+      />
       <CardContent>
         <Stack spacing={1} sx={{ typography: 'body2' }}>
           <div>
-            Business: <strong>{tenant.name || '—'}</strong>
+            {t('Business:')} <strong>{tenant.name || '—'}</strong>
             {tenant.address ? ` (${tenant.address})` : ''}
           </div>
-          <div>Till: {till ? `${till.name} · ${till.locationName ?? ''}` : 'not registered'}</div>
           <div>
-            App version: {info.data?.version ?? '…'} ({info.data?.platform}) · updates:{' '}
-            {info.data?.updates ?? '…'}
+            {t('Till:')} {till ? `${till.name} · ${till.locationName ?? ''}` : t('not registered')}
+          </div>
+          <div>
+            {t('App version: {{version}} ({{platform}})', {
+              version: info.data?.version ?? '…',
+              platform: info.data?.platform ?? '…',
+            })}{' '}
+            · {t('updates: {{status}}', { status: info.data?.updates ?? '…' })}
           </div>
         </Stack>
 
         {tenant.source === 'device' && (
           <Button sx={{ mt: 2 }} color="error" variant="outlined" onClick={() => setConfirm(true)}>
-            Disconnect this computer
+            {t('Disconnect this computer')}
           </Button>
         )}
       </CardContent>
@@ -501,11 +526,13 @@ function ThisComputerCard() {
       <ConfirmDialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title="Disconnect this computer?"
-        content="It forgets the business and its till registration. To use it again, set it up with the business's web address and register it as a till."
+        title={t('Disconnect this computer?')}
+        content={t(
+          'It forgets the business and its till registration. To use it again, set it up with the business’s web address and register it as a till.'
+        )}
         action={
           <Button variant="contained" color="error" onClick={disconnect}>
-            Disconnect
+            {t('Disconnect')}
           </Button>
         }
       />

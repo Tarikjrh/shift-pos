@@ -25,6 +25,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { fFromNow } from 'src/utils/format-time';
 
+import { useTranslate } from 'src/locales';
 import { getTillDevice, saveTillDevice, clearTillDevice } from 'src/tenant';
 import {
   locationKeys,
@@ -48,6 +49,7 @@ import { usePermissions } from 'src/auth/hooks';
 // ----------------------------------------------------------------------
 
 export function SettingsTillsView() {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
 
@@ -66,7 +68,9 @@ export function SettingsTillsView() {
         clearTillDevice();
         setDevice(null);
       }
-      toast.success(`${register.name} removed. That device can no longer be used as a till.`);
+      toast.success(
+        t('{{name}} removed. That device can no longer be used as a till.', { name: register.name })
+      );
       setRemoving(null);
     },
   });
@@ -91,23 +95,25 @@ export function SettingsTillsView() {
         onForget={() => {
           clearTillDevice();
           setDevice(null);
-          toast.success('This device is no longer a till');
+          toast.success(t('This device is no longer a till'));
         }}
       />
 
       <Card>
-        <CardHeader title="Tills" subheader="Devices registered to sell at a location" />
+        <CardHeader title={t('Tills')} subheader={t('Devices registered to sell at a location')} />
         <CardContent sx={{ px: 0, pb: '0 !important' }}>
           {registers.data.length === 0 ? (
-            <Typography sx={{ px: 3, pb: 3, color: 'text.secondary' }}>No tills yet.</Typography>
+            <Typography sx={{ px: 3, pb: 3, color: 'text.secondary' }}>
+              {t('No tills yet.')}
+            </Typography>
           ) : (
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Till</TableCell>
-                  <TableCell>Location</TableCell>
-                  <TableCell>Last used</TableCell>
-                  <TableCell>Status</TableCell>
+                  <TableCell>{t('Till')}</TableCell>
+                  <TableCell>{t('Location')}</TableCell>
+                  <TableCell>{t('Last used')}</TableCell>
+                  <TableCell>{t('Status')}</TableCell>
                   <TableCell />
                 </TableRow>
               </TableHead>
@@ -119,14 +125,14 @@ export function SettingsTillsView() {
                         {register.name}
                         {device?.registerId === register.id && (
                           <Label color="primary" sx={{ ml: 1 }}>
-                            This device
+                            {t('This device')}
                           </Label>
                         )}
                       </Typography>
                     </TableCell>
                     <TableCell>{register.location_name}</TableCell>
                     <TableCell>
-                      {register.last_seen_at ? fFromNow(register.last_seen_at) : 'Never'}
+                      {register.last_seen_at ? fFromNow(register.last_seen_at) : t('Never')}
                     </TableCell>
                     <TableCell>
                       <Label
@@ -135,14 +141,14 @@ export function SettingsTillsView() {
                         onClick={() => can('registers.manage') && toggle.mutate(register)}
                         sx={{ cursor: can('registers.manage') ? 'pointer' : 'default' }}
                       >
-                        {register.is_active ? 'Active' : 'Disabled'}
+                        {register.is_active ? t('Active') : t('Disabled')}
                       </Label>
                     </TableCell>
                     <TableCell align="right">
                       {can('registers.delete') && (
                         <IconButton
                           color="error"
-                          aria-label={`Remove ${register.name}`}
+                          aria-label={t('Remove {{name}}', { name: register.name })}
                           onClick={() => setRemoving(register)}
                         >
                           <Iconify icon="solar:trash-bin-trash-bold" />
@@ -160,8 +166,8 @@ export function SettingsTillsView() {
       <ConfirmDialog
         open={!!removing}
         onClose={() => setRemoving(null)}
-        title={`Remove ${removing?.name}?`}
-        content="That device stops working as a till right away. Its history is kept."
+        title={t('Remove {{name}}?', { name: removing?.name ?? '' })}
+        content={t('That device stops working as a till right away. Its history is kept.')}
         action={
           <Button
             variant="contained"
@@ -169,7 +175,7 @@ export function SettingsTillsView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(removing)}
           >
-            Remove
+            {t('Remove')}
           </Button>
         }
       />
@@ -180,15 +186,18 @@ export function SettingsTillsView() {
 // ----------------------------------------------------------------------
 
 function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
+  const { t } = useTranslate('settings');
   const approval = useManagerApproval();
 
   const testApproval = async () => {
     try {
       const { approverName } = await approval.request(
         'sales.refund',
-        'Test: this is how refunds and big discounts will ask for a manager.'
+        t('Test: this is how refunds and big discounts will ask for a manager.')
       );
-      toast.success(`Approved by ${approverName}. Manager PINs work on this till.`);
+      toast.success(
+        t('Approved by {{name}}. Manager PINs work on this till.', { name: approverName })
+      );
     } catch (error) {
       if (!(error instanceof ApprovalCancelled)) toast.error(error.message);
     }
@@ -210,7 +219,7 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
       };
       saveTillDevice(next);
       onRegistered(next);
-      toast.success(`This device is now the till "${next.name}"`);
+      toast.success(t('This device is now the till “{{name}}”', { name: next.name }));
     },
   });
 
@@ -218,8 +227,15 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
     return (
       <Card>
         <CardHeader
-          title="This device"
-          subheader={`Till "${device.name}" at ${device.locationName ?? 'its location'}`}
+          title={t('This device')}
+          subheader={
+            device.locationName
+              ? t('Till “{{name}}” at {{location}}', {
+                  name: device.name,
+                  location: device.locationName,
+                })
+              : t('Till “{{name}}”', { name: device.name })
+          }
         />
         <CardContent>
           <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
@@ -229,17 +245,17 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
               variant="contained"
               startIcon={<Iconify icon="solar:lock-keyhole-bold" />}
             >
-              Open the till sign-in screen
+              {t('Open the till sign-in screen')}
             </Button>
             <Button
               variant="outlined"
               startIcon={<Iconify icon="solar:shield-user-bold-duotone" />}
               onClick={testApproval}
             >
-              Test a manager PIN
+              {t('Test a manager PIN')}
             </Button>
             <Button color="inherit" onClick={onForget}>
-              Stop using this device as a till
+              {t('Stop using this device as a till')}
             </Button>
           </Box>
           {approval.dialog}
@@ -251,8 +267,8 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
   return (
     <Card>
       <CardHeader
-        title="Use this device as a till"
-        subheader="Staff will then sign in here by picking their name and entering their PIN"
+        title={t('Use this device as a till')}
+        subheader={t('Staff will then sign in here by picking their name and entering their PIN')}
       />
       <CardContent>
         <Box
@@ -265,11 +281,11 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
         >
           <TextField
             select
-            label="Store"
+            label={t('Store')}
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
             sx={{ minWidth: 200 }}
-            helperText={locations.length ? ' ' : 'Add an active store in Locations first'}
+            helperText={locations.length ? ' ' : t('Add an active store in Locations first')}
           >
             {locations.map((l) => (
               <MenuItem key={l.id} value={l.id}>
@@ -278,8 +294,8 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
             ))}
           </TextField>
           <TextField
-            label="Till name"
-            placeholder="e.g. Front counter"
+            label={t('Till name')}
+            placeholder={t('e.g. Front counter')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             helperText=" "
@@ -293,12 +309,12 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
             loading={register.isPending}
             sx={{ mt: 0.5 }}
           >
-            Register this device
+            {t('Register this device')}
           </Button>
         </Box>
         <Divider sx={{ my: 2, borderStyle: 'dashed' }} />
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Do this on the computer or tablet at the counter, signed in as a manager.
+          {t('Do this on the computer or tablet at the counter, signed in as a manager.')}
         </Typography>
       </CardContent>
     </Card>

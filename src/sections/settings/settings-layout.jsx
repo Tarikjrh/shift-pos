@@ -7,6 +7,7 @@ import { paths } from 'src/routes/paths';
 import { usePathname } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Iconify } from 'src/components/iconify';
@@ -20,6 +21,7 @@ import { SETTINGS_TABS, SETTINGS_PERMISSIONS } from './settings-tabs';
 // ----------------------------------------------------------------------
 
 export function SettingsLayout({ children }) {
+  const { t } = useTranslate('settings');
   const pathname = usePathname();
   const { canAny } = usePermissions();
 
@@ -34,8 +36,8 @@ export function SettingsLayout({ children }) {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Settings"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Settings' }]}
+        heading={t('Settings')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Settings') }]}
         sx={{ mb: 3 }}
       />
 
@@ -47,7 +49,7 @@ export function SettingsLayout({ children }) {
               component={RouterLink}
               value={tab.href}
               href={tab.href}
-              label={tab.label}
+              label={t(tab.label)}
               icon={<Iconify width={24} icon={tab.icon} />}
               iconPosition="start"
             />

@@ -15,6 +15,7 @@ import DialogActions from '@mui/material/DialogActions';
 import { fFromNow, fDateTime } from 'src/utils/format-time';
 
 import { useServerTable } from 'src/hooks';
+import { tKey, useTranslate, gridLocaleText } from 'src/locales';
 import { appErrorKeys, fetchAppErrors, getErrorMessage } from 'src/api';
 
 import { Label } from 'src/components/label';
@@ -23,12 +24,16 @@ import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 // ----------------------------------------------------------------------
 
 const SOURCES = {
-  web: { label: 'Browser', color: 'info' },
-  desktop: { label: 'Desktop app', color: 'secondary' },
-  'desktop-main': { label: 'Desktop app (system)', color: 'warning' },
+  web: { label: tKey('Browser'), color: 'info' },
+  desktop: { label: tKey('Desktop app'), color: 'secondary' },
+  'desktop-main': { label: tKey('Desktop app (system)'), color: 'warning' },
 };
 
-const PERIODS = { day: 'Last 24 hours', week: 'Last 7 days', month: 'Last 30 days' };
+const PERIODS = {
+  day: tKey('Last 24 hours'),
+  week: tKey('Last 7 days'),
+  month: tKey('Last 30 days'),
+};
 
 const DEFAULT_SORT = { field: 'last_seen_at', direction: 'desc' };
 
@@ -49,6 +54,7 @@ function When({ value }) {
  * row with a count.
  */
 export function SettingsAppErrorsView() {
+  const { t } = useTranslate('settings');
   const [open, setOpen] = useState(null);
 
   const table = useServerTable({
@@ -62,13 +68,13 @@ export function SettingsAppErrorsView() {
   const columns = [
     {
       field: 'last_seen_at',
-      headerName: 'Last seen',
+      headerName: t('Last seen'),
       width: 180,
       renderCell: ({ row }) => <When value={row.last_seen_at} />,
     },
     {
       field: 'message',
-      headerName: 'Error',
+      headerName: t('Error'),
       flex: 2,
       minWidth: 260,
       sortable: false,
@@ -94,7 +100,7 @@ export function SettingsAppErrorsView() {
     },
     {
       field: 'source',
-      headerName: 'Where',
+      headerName: t('Where'),
       width: 190,
       sortable: false,
       renderCell: ({ row }) => (
@@ -112,7 +118,7 @@ export function SettingsAppErrorsView() {
             color={SOURCES[row.source]?.color ?? 'default'}
             sx={{ alignSelf: 'flex-start' }}
           >
-            {SOURCES[row.source]?.label ?? row.source}
+            {SOURCES[row.source] ? t(SOURCES[row.source].label) : row.source}
           </Label>
           <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
             {row.location_name ?? ''}
@@ -122,7 +128,7 @@ export function SettingsAppErrorsView() {
     },
     {
       field: 'staff_name',
-      headerName: 'Who',
+      headerName: t('Who'),
       flex: 1,
       minWidth: 140,
       sortable: false,
@@ -130,13 +136,13 @@ export function SettingsAppErrorsView() {
     },
     {
       field: 'occurrences',
-      headerName: 'Times',
+      headerName: t('Times'),
       width: 90,
       type: 'number',
     },
     {
       field: 'release',
-      headerName: 'Version',
+      headerName: t('Version'),
       width: 100,
       sortable: false,
       valueGetter: (_v, row) => row.release ?? '',
@@ -146,16 +152,16 @@ export function SettingsAppErrorsView() {
   const filterDefs = [
     {
       key: 'period',
-      label: 'Seen',
-      allLabel: 'Any time',
-      options: Object.entries(PERIODS).map(([value, label]) => ({ value, label })),
+      label: t('Seen'),
+      allLabel: t('Any time'),
+      options: Object.entries(PERIODS).map(([value, label]) => ({ value, label: t(label) })),
     },
     {
       key: 'source',
-      label: 'Where',
-      allLabel: 'Anywhere',
+      label: t('Where'),
+      allLabel: t('Anywhere'),
       minWidth: 190,
-      options: Object.entries(SOURCES).map(([value, { label }]) => ({ value, label })),
+      options: Object.entries(SOURCES).map(([value, { label }]) => ({ value, label: t(label) })),
     },
   ];
 
@@ -164,16 +170,16 @@ export function SettingsAppErrorsView() {
   return (
     <>
       <Alert severity="info" sx={{ mb: 3 }}>
-        Unexpected errors the app ran into while someone was signed in. Mistakes people make (a
-        wrong PIN, a missing permission, a form not filled in) aren&apos;t listed. Your support
-        contact may also see them in their error monitoring.
+        {t(
+          'Unexpected errors the app ran into while someone was signed in. Mistakes people make (a wrong PIN, a missing permission, a form not filled in) aren’t listed. Your support contact may also see them in their error monitoring.'
+        )}
       </Alert>
 
       <Card>
         <ListFilters
           table={table}
           filters={filterDefs}
-          searchPlaceholder="Search errors, pages, people…"
+          searchPlaceholder={t('Search errors, pages, people…')}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
 
@@ -192,7 +198,8 @@ export function SettingsAppErrorsView() {
           disableColumnMenu
           onRowClick={({ row }) => setOpen(row)}
           localeText={{
-            noRowsLabel: hasFilters ? 'No errors match these filters' : 'No errors reported',
+            ...gridLocaleText(),
+            noRowsLabel: hasFilters ? t('No errors match these filters') : t('No errors reported'),
           }}
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
@@ -219,6 +226,7 @@ function Fact({ label, children }) {
 }
 
 function AppErrorDialog({ error, onClose }) {
+  const { t } = useTranslate('settings');
   const context = error.context && Object.keys(error.context).length ? error.context : null;
 
   return (
@@ -229,19 +237,22 @@ function AppErrorDialog({ error, onClose }) {
       </DialogTitle>
       <DialogContent>
         <Stack spacing={1}>
-          <Fact label="Where">
-            {SOURCES[error.source]?.label ?? error.source}
+          <Fact label={t('Where')}>
+            {SOURCES[error.source] ? t(SOURCES[error.source].label) : error.source}
             {error.location_name ? ` · ${error.location_name}` : ''}
           </Fact>
-          <Fact label="Page">{error.route ?? '—'}</Fact>
-          <Fact label="Who">{error.staff_name ?? '—'}</Fact>
-          <Fact label="Times">
-            {error.occurrences} (first {fDateTime(error.first_seen_at)}, last{' '}
-            {fDateTime(error.last_seen_at)})
+          <Fact label={t('Page')}>{error.route ?? '—'}</Fact>
+          <Fact label={t('Who')}>{error.staff_name ?? '—'}</Fact>
+          <Fact label={t('Times')}>
+            {t('{{count}} times (first {{first}}, last {{last}})', {
+              count: error.occurrences,
+              first: fDateTime(error.first_seen_at),
+              last: fDateTime(error.last_seen_at),
+            })}
           </Fact>
-          <Fact label="Version">{error.release ?? '—'}</Fact>
-          <Fact label="Device">{error.user_agent ?? '—'}</Fact>
-          <Fact label="Reference">{error.fingerprint}</Fact>
+          <Fact label={t('Version')}>{error.release ?? '—'}</Fact>
+          <Fact label={t('Device')}>{error.user_agent ?? '—'}</Fact>
+          <Fact label={t('Reference')}>{error.fingerprint}</Fact>
         </Stack>
 
         {error.stack && (
@@ -280,7 +291,7 @@ function AppErrorDialog({ error, onClose }) {
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t('Close')}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -1,0 +1,10 @@
+{
+  "{{count}} times (first {{first}}, last {{last}})_one": "{{count}} time (first {{first}}, last {{last}})",
+  "{{count}} times (first {{first}}, last {{last}})_other": "{{count}} times (first {{first}}, last {{last}})",
+  "{{count}} ports found_one": "{{count}} port found",
+  "{{count}} ports found_other": "{{count}} ports found",
+  "{{count}} staff_one": "{{count}} staff",
+  "{{count}} staff_other": "{{count}} staff",
+  "{{count}} permissions_one": "{{count}} permission",
+  "{{count}} permissions_other": "{{count}} permissions"
+}

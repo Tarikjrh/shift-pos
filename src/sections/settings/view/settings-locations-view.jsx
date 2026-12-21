@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { tKey, useTranslate } from 'src/locales';
 import {
   locationKeys,
   createLocation,
@@ -46,26 +47,32 @@ import { usePermissions } from 'src/auth/hooks';
 // ----------------------------------------------------------------------
 
 const NEGATIVE_STOCK = [
-  { value: 'inherit', label: 'Use the business setting' },
-  { value: 'allow', label: 'Allow (warn only)' },
-  { value: 'block', label: 'Block' },
+  { value: 'inherit', label: tKey('Use the business setting') },
+  { value: 'allow', label: tKey('Allow (warn only)') },
+  { value: 'block', label: tKey('Block') },
 ];
 
-const LocationSchema = z.object({
-  name: z.string().trim().min(1, { error: 'Name is required' }),
-  code: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{1,6}$/, { error: '1–6 letters or digits' }),
-  type: z.enum(['store', 'warehouse']),
-  phone: z.string().trim(),
-  address: z.string().trim(),
-  receipt_header: z.string(),
-  receipt_footer: z.string(),
-  is_active: z.boolean(),
-  negative_stock: z.enum(['inherit', 'allow', 'block']),
-});
+const TYPE_LABELS = { store: tKey('Store'), warehouse: tKey('Warehouse') };
+
+const locationSchema = (t) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: t('Name is required') }),
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{1,6}$/, { error: t('1–6 letters or digits') }),
+    type: z.enum(['store', 'warehouse']),
+    phone: z.string().trim(),
+    address: z.string().trim(),
+    receipt_header: z.string(),
+    receipt_footer: z.string(),
+    is_active: z.boolean(),
+    negative_stock: z.enum(['inherit', 'allow', 'block']),
+  });
 
 const toForm = (l) => ({
   name: l?.name ?? '',
@@ -88,6 +95,7 @@ const toRow = ({ negative_stock, ...values }) => ({
 // ----------------------------------------------------------------------
 
 export function SettingsLocationsView() {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
 
@@ -107,7 +115,7 @@ export function SettingsLocationsView() {
     mutationFn: (location) => deleteLocation(location.id),
     onSuccess: (_data, location) => {
       queryClient.invalidateQueries({ queryKey: locationKeys.all });
-      toast.success(`${location.name} deleted`);
+      toast.success(t('{{name}} deleted', { name: location.name }));
       setDeleting(null);
     },
   });
@@ -119,10 +127,11 @@ export function SettingsLocationsView() {
     <Card>
       <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
         <Box sx={{ flex: 1 }}>
-          <Typography variant="h6">Locations</Typography>
+          <Typography variant="h6">{t('Locations')}</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Stores sell; warehouses hold and move stock. Each has its own stock levels and receipt
-            numbering.
+            {t(
+              'Stores sell; warehouses hold and move stock. Each has its own stock levels and receipt numbering.'
+            )}
           </Typography>
         </Box>
         {can('locations.manage') && (
@@ -131,21 +140,21 @@ export function SettingsLocationsView() {
             startIcon={<Iconify icon="mingcute:add-line" />}
             onClick={() => setEditing('new')}
           >
-            Add location
+            {t('Add location')}
           </Button>
         )}
       </Box>
 
       {locations.length === 0 ? (
-        <EmptyContent title="No locations yet" sx={{ py: 8 }} />
+        <EmptyContent title={t('No locations yet')} sx={{ py: 8 }} />
       ) : (
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell>Name</TableCell>
-              <TableCell>Code</TableCell>
-              <TableCell>Type</TableCell>
-              <TableCell>Status</TableCell>
+              <TableCell>{t('Name')}</TableCell>
+              <TableCell>{t('Code')}</TableCell>
+              <TableCell>{t('Type')}</TableCell>
+              <TableCell>{t('Status')}</TableCell>
               <TableCell align="right" />
             </TableRow>
           </TableHead>
@@ -161,18 +170,18 @@ export function SettingsLocationsView() {
                 <TableCell>{location.code}</TableCell>
                 <TableCell>
                   <Label variant="soft" color={location.type === 'store' ? 'primary' : 'info'}>
-                    {location.type}
+                    {TYPE_LABELS[location.type] ? t(TYPE_LABELS[location.type]) : location.type}
                   </Label>
                 </TableCell>
                 <TableCell>
                   <Label variant="soft" color={location.is_active ? 'success' : 'default'}>
-                    {location.is_active ? 'Active' : 'Inactive'}
+                    {location.is_active ? t('Active') : t('Inactive')}
                   </Label>
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   {can('locations.manage') && (
                     <IconButton
-                      aria-label={`Edit ${location.name}`}
+                      aria-label={t('Edit {{name}}', { name: location.name })}
                       onClick={() => setEditing(location)}
                     >
                       <Iconify icon="solar:pen-bold" />
@@ -180,7 +189,7 @@ export function SettingsLocationsView() {
                   )}
                   {can('locations.delete') && (
                     <IconButton
-                      aria-label={`Delete ${location.name}`}
+                      aria-label={t('Delete {{name}}', { name: location.name })}
                       color="error"
                       onClick={() => setDeleting(location)}
                     >
@@ -204,8 +213,10 @@ export function SettingsLocationsView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        content="It disappears from lists and can't be used for new sales. Its history is kept, and an admin can restore it."
+        title={t('Delete {{name}}?', { name: deleting?.name ?? '' })}
+        content={t(
+          'It disappears from lists and can’t be used for new sales. Its history is kept, and an admin can restore it.'
+        )}
         action={
           <Button
             variant="contained"
@@ -213,7 +224,7 @@ export function SettingsLocationsView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />
@@ -224,11 +235,14 @@ export function SettingsLocationsView() {
 // ----------------------------------------------------------------------
 
 function LocationDialog({ location, onClose }) {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const isNew = !location;
 
+  const schema = useMemo(() => locationSchema(t), [t]);
+
   const methods = useForm({
-    resolver: zodResolver(LocationSchema),
+    resolver: zodResolver(schema),
     defaultValues: toForm(location),
   });
 
@@ -244,7 +258,11 @@ function LocationDialog({ location, onClose }) {
       isNew ? createLocation(toRow(values)) : updateLocation({ id: location.id, ...toRow(values) }),
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: locationKeys.all });
-      toast.success(isNew ? `${saved.name} added` : `${saved.name} saved`);
+      toast.success(
+        isNew
+          ? t('{{name}} added', { name: saved.name })
+          : t('{{name}} saved', { name: saved.name })
+      );
       onClose();
     },
   });
@@ -254,7 +272,9 @@ function LocationDialog({ location, onClose }) {
   return (
     <Dialog open fullWidth maxWidth="sm" scroll="body" onClose={onClose}>
       <Form methods={methods} onSubmit={onSubmit}>
-        <DialogTitle>{isNew ? 'Add location' : `Edit ${location.name}`}</DialogTitle>
+        <DialogTitle>
+          {isNew ? t('Add location') : t('Edit {{name}}', { name: location.name })}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <Box
@@ -262,7 +282,7 @@ function LocationDialog({ location, onClose }) {
             >
               <Field.Text
                 name="name"
-                label="Name"
+                label={t('Name')}
                 onChange={(event) => {
                   setValue('name', event.target.value, {
                     shouldValidate: getFieldState('name').isTouched,
@@ -274,33 +294,33 @@ function LocationDialog({ location, onClose }) {
               />
               <Field.Text
                 name="code"
-                label="Code"
-                helperText="Used in document numbers"
+                label={t('Code')}
+                helperText={t('Used in document numbers')}
                 slotProps={{ htmlInput: { style: { textTransform: 'uppercase' }, maxLength: 6 } }}
               />
             </Box>
-            <Field.Select name="type" label="Type">
-              <MenuItem value="store">Store (sells)</MenuItem>
-              <MenuItem value="warehouse">Warehouse (stock only)</MenuItem>
+            <Field.Select name="type" label={t('Type')}>
+              <MenuItem value="store">{t('Store (sells)')}</MenuItem>
+              <MenuItem value="warehouse">{t('Warehouse (stock only)')}</MenuItem>
             </Field.Select>
-            <Field.Text name="phone" label="Phone" />
-            <Field.Text name="address" label="Address" multiline minRows={2} />
-            <Field.Select name="negative_stock" label="Selling below zero stock">
+            <Field.Text name="phone" label={t('Phone')} />
+            <Field.Text name="address" label={t('Address')} multiline minRows={2} />
+            <Field.Select name="negative_stock" label={t('Selling below zero stock')}>
               {NEGATIVE_STOCK.map((o) => (
                 <MenuItem key={o.value} value={o.value}>
-                  {o.label}
+                  {t(o.label)}
                 </MenuItem>
               ))}
             </Field.Select>
-            <Field.Text name="receipt_header" label="Receipt header" multiline minRows={2} />
-            <Field.Text name="receipt_footer" label="Receipt footer" multiline minRows={2} />
-            {!isNew && <Field.Switch name="is_active" label="Active" />}
+            <Field.Text name="receipt_header" label={t('Receipt header')} multiline minRows={2} />
+            <Field.Text name="receipt_footer" label={t('Receipt footer')} multiline minRows={2} />
+            {!isNew && <Field.Switch name="is_active" label={t('Active')} />}
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={isSubmitting}>
-            {isNew ? 'Add location' : 'Save'}
+            {isNew ? t('Add location') : t('Save')}
           </Button>
         </DialogActions>
       </Form>

@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { SetupView } from 'src/sections/setup/view';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Set up your business - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('settings');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Set up your business')} - ${CONFIG.appName}`}</title>
 
       <SetupView />
     </>

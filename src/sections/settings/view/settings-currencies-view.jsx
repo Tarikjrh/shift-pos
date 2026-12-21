@@ -25,6 +25,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import { fFromNow, fDateTime } from 'src/utils/format-time';
 
 import { formatMoney } from 'src/money';
+import { useTranslate } from 'src/locales';
 import {
   staffKeys,
   currencyKeys,
@@ -48,7 +49,11 @@ const ROUNDING_OPTIONS = {
   default: [0.01, 0.05, 0.1, 1],
 };
 
+// keeps "+5.00%" in one piece inside Arabic text
+const isolate = (text) => `\u2068${text}\u2069`;
+
 export function SettingsCurrenciesView() {
+  const { t } = useTranslate('settings');
   const {
     data: rates,
     isPending,
@@ -67,9 +72,10 @@ export function SettingsCurrenciesView() {
   return (
     <Stack spacing={3}>
       <Alert severity="info" variant="outlined">
-        Everything is priced in <strong>{base?.code}</strong>. Rates below say how much of each
-        currency equals 1 {base?.code}. A new rate applies to new sales right away; past sales keep
-        the rate they used.
+        {t(
+          'Everything is priced in {{code}}. Rates below say how much of each currency equals 1 {{code}}. A new rate applies to new sales right away; past sales keep the rate they used.',
+          { code: base?.code ?? '' }
+        )}
       </Alert>
 
       {others.map((currency) => (
@@ -84,6 +90,7 @@ export function SettingsCurrenciesView() {
 // ----------------------------------------------------------------------
 
 function RateCard({ currency, base }) {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
 
@@ -107,6 +114,7 @@ function RateCard({ currency, base }) {
   const parsed = Number(String(rate).replace(/,/g, ''));
   const isValid = rate !== '' && Number.isFinite(parsed) && parsed > 0;
   const change = currency.rate && isValid ? ((parsed - currency.rate) / currency.rate) * 100 : null;
+  const pct = change == null ? '' : isolate(`${change > 0 ? '+' : ''}${change.toFixed(2)}%`);
 
   const save = useMutation({
     mutationFn: () => setExchangeRate({ code: currency.code, rate: parsed, note }),
@@ -115,7 +123,7 @@ function RateCard({ currency, base }) {
       setNote('');
       setPage(0);
       queryClient.invalidateQueries({ queryKey: currencyKeys.all });
-      toast.success(`${currency.code} rate updated`);
+      toast.success(t('{{code}} rate updated', { code: currency.code }));
     },
   });
 
@@ -124,9 +132,14 @@ function RateCard({ currency, base }) {
       <CardHeader
         title={`${currency.name} (${currency.code})`}
         subheader={
-          currency.rate
-            ? `Set ${fFromNow(currency.effectiveFrom)}${names.data?.[currency.setBy] ? ` by ${names.data[currency.setBy]}` : ''}`
-            : 'No rate set yet'
+          !currency.rate
+            ? t('No rate set yet')
+            : names.data?.[currency.setBy]
+              ? t('Set {{when}} by {{name}}', {
+                  when: fFromNow(currency.effectiveFrom),
+                  name: names.data[currency.setBy],
+                })
+              : t('Set {{when}}', { when: fFromNow(currency.effectiveFrom) })
         }
       />
       <CardContent>
@@ -150,20 +163,25 @@ function RateCard({ currency, base }) {
             sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start', mb: 3 }}
           >
             <TextField
-              label={`New rate (${currency.code} per 1 ${base.code})`}
+              label={t('New rate ({{code}} per 1 {{base}})', {
+                code: currency.code,
+                base: base.code,
+              })}
               value={rate}
               onChange={(event) => setRate(event.target.value)}
               slotProps={{ htmlInput: { inputMode: 'decimal' } }}
               error={rate !== '' && !isValid}
               helperText={
-                change != null && Math.abs(change) >= 0.01
-                  ? `${change > 0 ? '+' : ''}${change.toFixed(2)}% vs current${Math.abs(change) > 10 ? ': double-check this' : ''}`
-                  : ' '
+                change == null || Math.abs(change) < 0.01
+                  ? ' '
+                  : Math.abs(change) > 10
+                    ? t('{{change}} vs current: double-check this', { change: pct })
+                    : t('{{change}} vs current', { change: pct })
               }
               sx={{ width: { xs: 1, sm: 280 } }}
             />
             <TextField
-              label="Note (optional)"
+              label={t('Note (optional)')}
               value={note}
               onChange={(event) => setNote(event.target.value)}
               helperText=" "
@@ -177,23 +195,23 @@ function RateCard({ currency, base }) {
               loading={save.isPending}
               sx={{ mt: 0.5 }}
             >
-              Set rate
+              {t('Set rate')}
             </Button>
           </Box>
         )}
 
         <Divider sx={{ borderStyle: 'dashed', mb: 1 }} />
         <Typography variant="subtitle2" sx={{ my: 1.5 }}>
-          History
+          {t('History')}
         </Typography>
 
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Set at</TableCell>
-              <TableCell align="right">Rate</TableCell>
-              <TableCell>By</TableCell>
-              <TableCell>Note</TableCell>
+              <TableCell>{t('Set at')}</TableCell>
+              <TableCell align="right">{t('Rate')}</TableCell>
+              <TableCell>{t('By')}</TableCell>
+              <TableCell>{t('Note')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -202,7 +220,7 @@ function RateCard({ currency, base }) {
                 <TableCell>{fDateTime(row.effective_from)}</TableCell>
                 <TableCell align="right">{formatMoney(Number(row.rate), currency)}</TableCell>
                 <TableCell>
-                  {names.data?.[row.created_by] ?? (row.created_by ? '—' : 'System')}
+                  {names.data?.[row.created_by] ?? (row.created_by ? '—' : t('System'))}
                 </TableCell>
                 <TableCell sx={{ color: 'text.secondary' }}>{row.note}</TableCell>
               </TableRow>
@@ -226,6 +244,7 @@ function RateCard({ currency, base }) {
 // ----------------------------------------------------------------------
 
 function CurrencyOptionsCard() {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const canManage = can('currencies.manage');
@@ -239,23 +258,23 @@ function CurrencyOptionsCard() {
     mutationFn: updateCurrency,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: currencyKeys.all });
-      toast.success('Currency updated');
+      toast.success(t('Currency updated'));
     },
   });
 
   return (
     <Card>
       <CardHeader
-        title="Currencies"
-        subheader="Cash rounding is applied at the till when paying in that currency"
+        title={t('Currencies')}
+        subheader={t('Cash rounding is applied at the till when paying in that currency')}
       />
       <CardContent>
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Currency</TableCell>
-              <TableCell>Cash rounding</TableCell>
-              <TableCell align="right">Active</TableCell>
+              <TableCell>{t('Currency')}</TableCell>
+              <TableCell>{t('Cash rounding')}</TableCell>
+              <TableCell align="right">{t('Active')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -269,7 +288,7 @@ function CurrencyOptionsCard() {
                     <Typography variant="subtitle2">{c.code}</Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {c.name}
-                      {c.is_base && ' · base currency'}
+                      {c.is_base && ` · ${t('base currency')}`}
                     </Typography>
                   </TableCell>
                   <TableCell>

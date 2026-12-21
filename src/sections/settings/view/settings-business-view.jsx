@@ -17,6 +17,7 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import CardContent from '@mui/material/CardContent';
 
+import { tKey, useTranslate } from 'src/locales';
 import { isHexColor, useBranding, generatePalette } from 'src/theme/branding';
 import {
   uploadLogo,
@@ -34,11 +35,20 @@ import { ColorPicker } from 'src/components/color-utils';
 
 // ----------------------------------------------------------------------
 
+// native name, then the name in the screen's language: "العربية (Arabic)"
 const LANGUAGES = [
-  { value: 'en', label: 'English' },
-  { value: 'ar', label: 'العربية (Arabic)' },
-  { value: 'fr', label: 'Français (French)' },
+  { value: 'en', native: 'English', name: tKey('English') },
+  { value: 'ar', native: 'العربية', name: tKey('Arabic') },
+  { value: 'fr', native: 'Français', name: tKey('French') },
 ];
+
+function useLanguageOptions() {
+  const { t, currentLang } = useTranslate('settings');
+  return LANGUAGES.map((l) => ({
+    value: l.value,
+    label: l.value === currentLang.value ? l.native : `${l.native} (${t(l.name)})`,
+  }));
+}
 
 const BRAND_PRESETS = [
   '#00A76F',
@@ -53,30 +63,34 @@ const BRAND_PRESETS = [
 
 const optionalText = z.string().trim().optional().or(z.literal(''));
 
-const BusinessSchema = z.object({
-  name: z.string().trim().min(1, { error: 'The business name is required' }),
-  legal_name: optionalText,
-  phone: optionalText,
-  email: z.union([z.literal(''), z.email({ error: 'Enter a valid email' })]),
-  address: optionalText,
-  tax_number: optionalText,
-  default_language: z.enum(['en', 'ar', 'fr']),
-  receipt_language: z.enum(['en', 'ar', 'fr']),
-  tax_enabled: z.boolean(),
-  prices_include_tax: z.boolean(),
-  allow_negative_stock: z.boolean(),
-  allow_sale_edit_after_close: z.boolean(),
-  require_discount_reason: z.boolean(),
-  overtime_period: z.enum(['day', 'week']),
-  overtime_after_hours: z.coerce
-    .number({ error: 'Enter the hours' })
-    .gt(0, { error: 'More than 0 hours' })
-    .max(168, { error: 'At most 168 hours' }),
-  overtime_multiplier: z.coerce
-    .number({ error: 'Enter the multiplier' })
-    .min(1, { error: 'At least 1' })
-    .max(5, { error: 'At most 5' }),
-});
+const businessSchema = (t) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: t('The business name is required') }),
+    legal_name: optionalText,
+    phone: optionalText,
+    email: z.union([z.literal(''), z.email({ error: t('Enter a valid email') })]),
+    address: optionalText,
+    tax_number: optionalText,
+    default_language: z.enum(['en', 'ar', 'fr']),
+    receipt_language: z.enum(['en', 'ar', 'fr']),
+    tax_enabled: z.boolean(),
+    prices_include_tax: z.boolean(),
+    allow_negative_stock: z.boolean(),
+    allow_sale_edit_after_close: z.boolean(),
+    require_discount_reason: z.boolean(),
+    overtime_period: z.enum(['day', 'week']),
+    overtime_after_hours: z.coerce
+      .number({ error: t('Enter the hours') })
+      .gt(0, { error: t('More than 0 hours') })
+      .max(168, { error: t('At most 168 hours') }),
+    overtime_multiplier: z.coerce
+      .number({ error: t('Enter the multiplier') })
+      .min(1, { error: t('At least 1') })
+      .max(5, { error: t('At most 5') }),
+  });
 
 const toForm = (b) => ({
   name: b.name ?? '',
@@ -142,11 +156,15 @@ export function SettingsBusinessView() {
 // ----------------------------------------------------------------------
 
 function BusinessDetailsCard({ business }) {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const branding = useBranding();
+  const languages = useLanguageOptions();
+
+  const schema = useMemo(() => businessSchema(t), [t]);
 
   const methods = useForm({
-    resolver: zodResolver(BusinessSchema),
+    resolver: zodResolver(schema),
     defaultValues: toForm(business),
   });
 
@@ -163,7 +181,7 @@ function BusinessDetailsCard({ business }) {
       queryClient.setQueryData(businessKeys.detail, saved);
       reset(toForm(saved));
       branding.refresh();
-      toast.success('Business settings saved');
+      toast.success(t('Business settings saved'));
     },
   });
 
@@ -173,33 +191,33 @@ function BusinessDetailsCard({ business }) {
 
   return (
     <Card>
-      <CardHeader title="Business" subheader="Shown on receipts and documents" />
+      <CardHeader title={t('Business')} subheader={t('Shown on receipts and documents')} />
       <CardContent>
         <Form methods={methods} onSubmit={onSubmit}>
           <Stack spacing={3}>
             <Box
               sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}
             >
-              <Field.Text name="name" label="Business name" />
-              <Field.Text name="legal_name" label="Legal name" />
-              <Field.Text name="phone" label="Phone" />
-              <Field.Text name="email" label="Email" />
-              <Field.Text name="tax_number" label="Tax / VAT number" />
-              <Field.Select name="default_language" label="Default language">
-                {LANGUAGES.map((l) => (
+              <Field.Text name="name" label={t('Business name')} />
+              <Field.Text name="legal_name" label={t('Legal name')} />
+              <Field.Text name="phone" label={t('Phone')} />
+              <Field.Text name="email" label={t('Email')} />
+              <Field.Text name="tax_number" label={t('Tax / VAT number')} />
+              <Field.Select name="default_language" label={t('Default language')}>
+                {languages.map((l) => (
                   <MenuItem key={l.value} value={l.value}>
                     {l.label}
                   </MenuItem>
                 ))}
               </Field.Select>
             </Box>
-            <Field.Text name="address" label="Address" multiline minRows={2} />
+            <Field.Text name="address" label={t('Address')} multiline minRows={2} />
 
             <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-              Receipts & tax
+              {t('Receipts & tax')}
             </Typography>
-            <Field.Select name="receipt_language" label="Receipt language">
-              {LANGUAGES.map((l) => (
+            <Field.Select name="receipt_language" label={t('Receipt language')}>
+              {languages.map((l) => (
                 <MenuItem key={l.value} value={l.value}>
                   {l.label}
                 </MenuItem>
@@ -207,33 +225,42 @@ function BusinessDetailsCard({ business }) {
             </Field.Select>
             <Field.Switch
               name="tax_enabled"
-              label="Charge tax (VAT)"
-              helperText="Off for businesses that don't charge VAT. Tax rates are set up with products."
+              label={t('Charge tax (VAT)')}
+              helperText={t(
+                'Off for businesses that don’t charge VAT. Tax rates are set up with products.'
+              )}
             />
             <Field.Switch
               name="prices_include_tax"
-              label="Prices include tax"
+              label={t('Prices include tax')}
               disabled={!taxEnabled}
-              helperText="On: shelf prices already include VAT. Off: VAT is added at checkout."
+              helperText={t('On: shelf prices already include VAT. Off: VAT is added at checkout.')}
             />
 
             <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-              Rules
+              {t('Rules')}
             </Typography>
             <Field.Switch
               name="allow_negative_stock"
-              label="Allow selling below zero stock"
-              helperText="Off: the till blocks items that are out of stock. On: it warns and continues. Locations can override this."
+              label={t('Allow selling below zero stock')}
+              helperText={t(
+                'Off: the till blocks items that are out of stock. On: it warns and continues. Locations can override this.'
+              )}
             />
             <Field.Switch
               name="allow_sale_edit_after_close"
-              label="Allow editing sales after the register is closed"
-              helperText="Still needs the “Edit sales after close” permission. Every edit is kept in the history."
+              label={t('Allow editing sales after the register is closed')}
+              helperText={t(
+                'Still needs the “Edit sales after close” permission. Every edit is kept in the history.'
+              )}
             />
-            <Field.Switch name="require_discount_reason" label="Require a reason for discounts" />
+            <Field.Switch
+              name="require_discount_reason"
+              label={t('Require a reason for discounts')}
+            />
 
             <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-              Time & overtime
+              {t('Time & overtime')}
             </Typography>
             <Box
               sx={{
@@ -245,32 +272,32 @@ function BusinessDetailsCard({ business }) {
               <Field.Text
                 name="overtime_after_hours"
                 type="number"
-                label="Overtime after (hours)"
+                label={t('Overtime after (hours)')}
                 slotProps={{ htmlInput: { min: 0, max: 168, step: 'any' } }}
               />
-              <Field.Select name="overtime_period" label="Counted per">
-                <MenuItem value="week">Week (Monday to Sunday)</MenuItem>
-                <MenuItem value="day">Day</MenuItem>
+              <Field.Select name="overtime_period" label={t('Counted per')}>
+                <MenuItem value="week">{t('Week (Monday to Sunday)')}</MenuItem>
+                <MenuItem value="day">{t('Day')}</MenuItem>
               </Field.Select>
               <Field.Text
                 name="overtime_multiplier"
                 type="number"
-                label="Overtime pay (× hourly rate)"
+                label={t('Overtime pay (× hourly rate)')}
                 slotProps={{ htmlInput: { min: 1, max: 5, step: 'any' } }}
               />
             </Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
-              Hours from the time clock beyond this are overtime in timesheets and payroll. Hourly
-              staff without their own overtime rate get their rate × the multiplier; salaried staff
-              only with an overtime rate (Staff › Pay & commission).
+              {t(
+                'Hours from the time clock beyond this are overtime in timesheets and payroll. Hourly staff without their own overtime rate get their rate × the multiplier; salaried staff only with an overtime rate (Staff › Pay & commission).'
+              )}
             </Typography>
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button disabled={!isDirty} onClick={() => reset(toForm(business))}>
-                Discard
+                {t('Discard')}
               </Button>
               <Button type="submit" variant="contained" disabled={!isDirty} loading={isSubmitting}>
-                Save changes
+                {t('Save changes')}
               </Button>
             </Box>
           </Stack>
@@ -283,6 +310,7 @@ function BusinessDetailsCard({ business }) {
 // ----------------------------------------------------------------------
 
 function BrandingCard({ business }) {
+  const { t } = useTranslate('settings');
   const queryClient = useQueryClient();
   const branding = useBranding();
 
@@ -319,15 +347,15 @@ function BrandingCard({ business }) {
       setLogoFile(null);
       setRemoveLogo(false);
       await branding.refresh();
-      toast.success('Branding saved');
+      toast.success(t('Branding saved'));
     },
   });
 
   return (
     <Card>
       <CardHeader
-        title="Branding"
-        subheader="Your logo and color, used across the app and on receipts"
+        title={t('Branding')}
+        subheader={t('Your logo and color, used across the app and on receipts')}
       />
       <CardContent>
         <Stack spacing={3}>
@@ -352,8 +380,8 @@ function BrandingCard({ business }) {
                   color: 'text.disabled',
                 }}
               >
-                PNG, JPG or WebP, up to 2 MB.
-                <br /> A square logo works best.
+                {t('PNG, JPG or WebP, up to 2 MB.')}
+                <br /> {t('A square logo works best.')}
               </Typography>
             }
           />
@@ -368,13 +396,13 @@ function BrandingCard({ business }) {
                 setRemoveLogo(!!savedLogoUrl);
               }}
             >
-              Remove logo
+              {t('Remove logo')}
             </Button>
           )}
 
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
-              Brand color
+              {t('Brand color')}
             </Typography>
             <ColorPicker
               value={primary.toUpperCase()}
@@ -396,21 +424,21 @@ function BrandingCard({ business }) {
                   bgcolor: 'transparent',
                   cursor: 'pointer',
                 }}
-                aria-label="Pick a custom color"
+                aria-label={t('Pick a custom color')}
               />
               <TextField
                 size="small"
-                label="Hex"
+                label={t('Hex')}
                 value={primary}
-                placeholder="Template default"
+                placeholder={t('Template default')}
                 onChange={(event) => setPrimary(event.target.value.trim())}
                 error={!isValid}
-                helperText={!isValid ? 'Use #RRGGBB, e.g. #0E7C66' : ' '}
+                helperText={!isValid ? t('Use #RRGGBB, e.g. #0E7C66') : ' '}
                 sx={{ width: 180 }}
               />
               {primary && (
                 <Button size="small" color="inherit" onClick={() => setPrimary('')}>
-                  Use default
+                  {t('Use default')}
                 </Button>
               )}
             </Box>
@@ -419,7 +447,7 @@ function BrandingCard({ business }) {
           {palette && (
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                Preview
+                {t('Preview')}
               </Typography>
               <Box sx={{ display: 'flex', borderRadius: 1, overflow: 'hidden', mb: 2 }}>
                 {['lighter', 'light', 'main', 'dark', 'darker'].map((shade) => (
@@ -441,7 +469,7 @@ function BrandingCard({ business }) {
                     color: palette.contrastText,
                   }}
                 >
-                  Charge $23.50
+                  {t('Charge {{amount}}', { amount: '$23.50' })}
                 </Box>
                 <Box
                   sx={{
@@ -453,7 +481,7 @@ function BrandingCard({ business }) {
                     color: palette.darker,
                   }}
                 >
-                  Hold order
+                  {t('Hold order')}
                 </Box>
               </Box>
             </Box>
@@ -468,7 +496,7 @@ function BrandingCard({ business }) {
                 setRemoveLogo(false);
               }}
             >
-              Discard
+              {t('Discard')}
             </Button>
             <Button
               variant="contained"
@@ -476,7 +504,7 @@ function BrandingCard({ business }) {
               loading={save.isPending}
               onClick={() => save.mutate()}
             >
-              Save branding
+              {t('Save branding')}
             </Button>
           </Box>
         </Stack>

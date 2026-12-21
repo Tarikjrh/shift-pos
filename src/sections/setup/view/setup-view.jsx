@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { supabase } from 'src/lib/supabase';
 import { useBranding } from 'src/theme/branding';
 import { setupKeys, getErrorMessage, completeFirstRunSetup } from 'src/api';
@@ -24,17 +25,27 @@ import { FormHead } from 'src/auth/components/form-head';
 
 // ----------------------------------------------------------------------
 
-const SetupSchema = z.object({
-  firstName: z.string().trim().min(1, { error: 'Your first name is required' }),
-  lastName: z.string().trim(),
-  businessName: z.string().trim().min(1, { error: 'The business name is required' }),
-  locationName: z.string().trim().min(1, { error: 'Name your first store' }),
-  locationCode: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{1,6}$/, { error: '1–6 letters or digits, e.g. HM' }),
-});
+const setupSchema = (t) =>
+  z.object({
+    firstName: z
+      .string()
+      .trim()
+      .min(1, { error: t('Your first name is required') }),
+    lastName: z.string().trim(),
+    businessName: z
+      .string()
+      .trim()
+      .min(1, { error: t('The business name is required') }),
+    locationName: z
+      .string()
+      .trim()
+      .min(1, { error: t('Name your first store') }),
+    locationCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{1,6}$/, { error: t('1–6 letters or digits, e.g. HM') }),
+  });
 
 /** "Hamra Street" -> "HS", "Downtown" -> "DOWN" */
 export function suggestLocationCode(name) {
@@ -55,6 +66,7 @@ export function suggestLocationCode(name) {
 // ----------------------------------------------------------------------
 
 export function SetupView() {
+  const { t } = useTranslate('settings');
   const router = useRouter();
   const queryClient = useQueryClient();
   const branding = useBranding();
@@ -64,8 +76,10 @@ export function SetupView() {
 
   const [first = '', ...rest] = (user?.user_metadata?.display_name ?? '').trim().split(/\s+/);
 
+  const schema = useMemo(() => setupSchema(t), [t]);
+
   const methods = useForm({
-    resolver: zodResolver(SetupSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       firstName: first,
       lastName: rest.join(' '),
@@ -103,8 +117,10 @@ export function SetupView() {
   return (
     <>
       <FormHead
-        title="Set up your business"
-        description="You're the first person here, so you'll be the Admin. You can change all of this later in Settings."
+        title={t('Set up your business')}
+        description={t(
+          'You’re the first person here, so you’ll be the Admin. You can change all of this later in Settings.'
+        )}
       />
 
       {!!errorMessage && (
@@ -116,27 +132,27 @@ export function SetupView() {
       <Form methods={methods} onSubmit={onSubmit}>
         <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
           <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-            You
+            {t('You')}
           </Typography>
 
           <Box sx={{ gap: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' } }}>
-            <Field.Text name="firstName" label="First name" />
-            <Field.Text name="lastName" label="Last name" />
+            <Field.Text name="firstName" label={t('First name')} />
+            <Field.Text name="lastName" label={t('Last name')} />
           </Box>
 
           <Divider sx={{ borderStyle: 'dashed' }} />
 
           <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-            Business
+            {t('Business')}
           </Typography>
 
-          <Field.Text name="businessName" label="Business name" />
+          <Field.Text name="businessName" label={t('Business name')} />
 
           <Box sx={{ gap: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' } }}>
             <Field.Text
               name="locationName"
-              label="First store"
-              placeholder="e.g. Hamra"
+              label={t('First store')}
+              placeholder={t('e.g. Hamra')}
               onChange={(event) => {
                 const name = event.target.value;
                 setValue('locationName', name, {
@@ -149,8 +165,10 @@ export function SetupView() {
             />
             <Field.Text
               name="locationCode"
-              label="Store code"
-              helperText={`Used in receipt numbers, e.g. ${watch('locationCode') || 'HM'}-000123`}
+              label={t('Store code')}
+              helperText={t('Used in receipt numbers, e.g. {{example}}', {
+                example: `${watch('locationCode') || 'HM'}-000123`,
+              })}
               sx={{ maxWidth: { sm: 180 } }}
               slotProps={{ htmlInput: { style: { textTransform: 'uppercase' }, maxLength: 6 } }}
             />
@@ -162,9 +180,9 @@ export function SetupView() {
             type="submit"
             variant="contained"
             loading={isSubmitting}
-            loadingIndicator="Setting up..."
+            loadingIndicator={t('Setting up…')}
           >
-            Finish setup
+            {t('Finish setup')}
           </Button>
         </Box>
       </Form>
