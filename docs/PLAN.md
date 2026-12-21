@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops, app hardening and error monitoring done; translation pass: every screen in Arabic and French, waiting for a native speaker's review.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops, app hardening and error monitoring done; translation pass: every screen in Arabic and French, waiting for a native speaker's review; performance pass done (lists, dashboard and history under 0.3 s on a year of a busy shop).**
 
 ## Status: what's built so far
 
@@ -27,7 +27,7 @@
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Till token encrypted with the OS keychain; Content-Security-Policy on the app and on receipts. Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
 | **Security** | Schema-wide security tests (RLS everywhere, nothing for signed-out users but branding / setup status / the till's lock screen, definer internals closed, read-only views, hidden costs) and a role-by-role suite (Admin, Manager, Staff at two stores, Warehouse, Client, a signed-in stranger, custom roles). History (audit log) follows the rules of the table each row came from |
 | **Monitoring** | Unexpected errors (browser, desktop app and its main process) go to Sentry when configured and to each tenant's own App errors list (Settings, `audit.view`), without personal data; mistakes people make aren't reported; `yarn tenants:status` counts the last day's |
-| **Tests** | 987 database tests (pgTAP, on the dev project), 299 unit tests (Vitest) |
+| **Tests** | 1,000 database tests (pgTAP, on the dev project), 299 unit tests (Vitest); performance timings with `yarn perf:measure` |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -70,7 +70,7 @@
 | Out of scope | Billing tenants for their subscriptions |
 | Error monitoring | **Sentry** (alerts, grouping; one project, tagged by tenant) **and** an error table in each tenant's project (Phase 10) |
 | Translations | Arabic and French **machine-drafted**, then reviewed by a native speaker (Phase 10) |
-| Performance tests | On a **throwaway Supabase project** with a large fake tenant, never the dev project (Phase 10) |
+| Performance tests | On a **throwaway Supabase project** with a large fake tenant (`yarn perf:*`). The first run used the dev project, which the owner declared throwaway (`--dev`); `yarn perf:clean` removes the data (Phase 10) |
 
 ---
 
@@ -556,7 +556,7 @@ Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP
 - [x] RLS & permission test suite (each role sees only what it should): `02_security.test.sql` (rules over the whole schema) + `95_roles_security.test.sql` (role by role); fixes in `20261228000000_security_hardening` and `20261228010000_record_history`
 - [x] Multi-tenant ops: migrate-all dry run, version report, rollback plan (`yarn tenants:migrate --dry-run`, `yarn tenants:status`, `scripts/tenants/RUNBOOK.md`)
 - [x] App hardening (from the phase 6 limits): Content-Security-Policy for the web (`vercel.json`, with security headers) and the desktop app (one source, `electron/content-security-policy.js`), the till token in the OS keychain on the desktop, receipts print without scripts
-- [ ] Performance: indexes, report query plans, large seed data
+- [x] Performance: large seed data (`yarn perf:seed`), timings of ~100 reads (`yarn perf:measure`), fixes in `20261230000000_performance` (permission checks once per query, list indexes, report plans and paging). Left: dead stock on a cold free-tier disk, sales search (see limits)
 - [x] Error monitoring and logging: Sentry (when the build has `VITE_SENTRY_DSN`) + each tenant's `app_errors` (Settings > App errors), desktop main-process log; where to look in `scripts/tenants/RUNBOOK.md`
 - [ ] Backups/PITR per project: restore steps in the runbook and the report's backup line are done; turning on backups / PITR per tenant is the owner's decision in Supabase
 - [ ] Onboarding wizard for new tenants, docs, demo tenant
@@ -640,7 +640,7 @@ None right now. New questions go here as they come up.
 - `staff.view` (the staff list) and `registers.manage` (tills) aren't limited to the person's stores.
 - History rows of a table carrying hidden costs (variants, purchase lines, supplier items) are hidden whole from people without the cost right, not shown with the cost removed. History follows today's access: losing access to a record hides its history too.
 - The API must expose only `public` (and `graphql_public`): `private` holds internals. Checked on the dev project; the tenant ops report (next chunk) should check every tenant.
-- RLS policies call `private.has_permission()` per row; the performance pass should wrap them as `(select private.has_permission(...))` so Postgres evaluates them once per query.
+- RLS policies call the permission helpers per row. Since the performance pass these are inlined and cheap; the policies and views on the big tables check rows against `(select private.caller())`, read once per query.
 - Checked in the browser (admin, localhost): the sign-in page's branding signed out (cache cleared, fetched again), a product's History (variants, values, barcode, store price, picture) and a sale's History with its refund, after the change. Through the API with the public key: tables and views refused, branding / setup status / till lookup still answer. **Not checked in the browser:** non-admin logins (covered role by role in `95_roles_security.test.sql`), the till lock screen and PIN screens, Electron.
 
 **Ops for the owner (phase 10), outside the code:**
@@ -649,10 +649,17 @@ None right now. New questions go here as they come up.
 - Desktop app: Apple Developer ID + notarization credentials, a Windows code-signing certificate, where update files are hosted, app icon art.
 - A real Windows till with printer, cash drawer and scanner to test on.
 - A native speaker to review the Arabic and French text.
-- A throwaway Supabase project for the performance tests; Supabase + Vercel projects for the demo tenant.
+- Supabase + Vercel projects for the demo tenant. (Performance tests ran on the dev project, declared throwaway; its perf data stays until `yarn perf:clean --dev`.)
+
+**Phase 10, performance (`yarn perf:*`, `scripts/perf/README.md`):**
+- Data: 3 stores and a warehouse, 4,000 products (~10,000 variants), 10,000 clients, 30,000 sales over a year (~75,000 lines), 110,000 stock movements, 75,000 commissions, a till session per till and day, ~3,800 shifts, history rows. Half the planned scale: the dev project is on the free plan, whose disk filled once during dry runs (the database turned read-only; fixed with vacuum and reindex, nothing lost). Times are medians of 3 runs after a warm-up, on the Supabase free plan (eu-west-1), measured from inside the database (no network).
+- Before → after: sales list 21 s → 0.42 s (it failed: the app's requests stop at 8 s); a cashier's sales list 14 s → 0.4 s; sale history 26 s → 2 ms; commissions 31 s → 0.3 s; stock movements 26 s → 0.26 s; time entries 4.8 s → 0.08 s; dashboard 6 s → 0.1 s; products / clients lists 2 s → 0.25-0.3 s; finding a client at the till 2 s → 0.26 s; sales reports over 30 days ~3 s → 0.04-0.4 s, over 365 days ~3.5-5 s → 0.4-1.8 s. Already fast before: sale detail, till grid, search and barcode scan, stock levels, purchase orders, till session report.
+- Cause: every row ran the permission helpers as full function calls (their `set search_path` stops inlining) that each re-read the JWT; the history lookup scanned the whole audit log; reports couldn't use the date index (the filter function was assumed to return 1,000 rows).
+- Left: the dead stock report lists every unsold stock line (31,000 here): 1.7-3.5 s warm, up to 12 s on the first run of a session on the free plan's disk, which fails at the 8 s limit. Fix: keep each stock line's last sale date on `stock_levels` (set by `post_stock_movement`) instead of looking into the movements. Sales search (number, client, staff, note) reads every sale: 0.5 s here; a stored, trigram-indexed search column on `sales` would make it instant. Lists count every row they match (exact count): fine at this size, `count=estimated` is the lever for much bigger tables.
+- New rule (CLAUDE.md): policies and views over big tables check rows against `(select private.caller())`; small non-definer SQL helpers stay without `set search_path` so they inline (`98_performance.test.sql` keeps both).
 
 **Known limits to revisit (phase 9, reports & dashboard):**
-- Reports are computed on the fly from the ledgers (no summary tables). Fine for a shop's volumes; a busy tenant may need indexed summaries or materialized views (phase 10 performance pass). `run_report` builds every row before paging, so very long lists (thousands of variants) cost more than one page.
+- Reports are computed on the fly from the ledgers (no summary tables). Measured in phase 10 on 30,000 sales a year: 30-day reports 0.04-0.4 s, 365-day 0.4-1.8 s. A tenant with several times that volume may need summaries. `run_report` builds every row before paging (it trims only the page), so very long lists cost more than one page.
 - Report period presets are worked out on the device and read as days in the business time zone (both Beirut for now).
 - Product, category and location names in reports are today's names, not the names when sold (sale lines keep a snapshot of the item name, used for the variant report). The category filter uses each product's current category.
 - Net sales count refunds against the day of the sale (as the sales list does); the refunds report, tax refunded and the tender reports use the refund's day. Commissions use `earned_at`; hours the local day the shift started.
