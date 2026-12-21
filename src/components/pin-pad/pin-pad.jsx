@@ -4,6 +4,8 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
+import { useTranslate } from 'src/locales';
+
 import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
@@ -23,11 +25,12 @@ export function PinPad({
   onCancel,
   loading = false,
   disabled = false,
-  submitLabel = 'Sign in',
+  submitLabel,
   minLength = 4,
   maxLength = 6,
   sx,
 }) {
+  const { t } = useTranslate('common');
   const blocked = disabled || loading;
   const canSubmit = !blocked && value.length >= minLength;
 
@@ -95,11 +98,11 @@ export function PinPad({
             size="large"
             disabled={blocked}
             onClick={() => press(key)}
-            aria-label={key === 'back' ? 'Delete digit' : key === 'clear' ? 'Clear' : key}
+            aria-label={key === 'back' ? t('Delete digit') : key === 'clear' ? t('Clear') : key}
             sx={{ height: 64, fontSize: 24 }}
           >
             {key === 'back' && <Iconify icon="solar:backspace-bold" width={28} />}
-            {key === 'clear' && <Typography variant="button">Clear</Typography>}
+            {key === 'clear' && <Typography variant="button">{t('Clear')}</Typography>}
             {key.length === 1 && key}
           </Button>
         ))}
@@ -113,7 +116,7 @@ export function PinPad({
         loading={loading}
         onClick={onSubmit}
       >
-        {submitLabel}
+        {submitLabel ?? t('Sign in')}
       </Button>
     </Box>
   );

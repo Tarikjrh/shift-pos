@@ -14,6 +14,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 import {
   posKeys,
   categoryKeys,
@@ -31,11 +32,12 @@ import { Iconify } from 'src/components/iconify';
 // ----------------------------------------------------------------------
 
 function StockLabel({ onHand }) {
+  const { t } = useTranslate('till');
   if (onHand === null || onHand === undefined) return null;
   const n = Number(onHand);
   return (
     <Label variant="soft" color={n <= 0 ? 'error' : n < 5 ? 'warning' : 'default'}>
-      {n <= 0 ? 'Out' : `${n} left`}
+      {n <= 0 ? t('Out') : t('{{count}} left', { count: n })}
     </Label>
   );
 }
@@ -90,6 +92,7 @@ function VariantPickerDialog({ product, onPick, onClose }) {
  * scanTick: changes after each hardware scan (the box is cleared).
  */
 export function PosCatalog({ onAdd, scanTick }) {
+  const { t } = useTranslate('till');
   const queryClient = useQueryClient();
   const { format, base } = useCurrencies();
   const [search, setSearch] = useState('');
@@ -144,7 +147,7 @@ export function PosCatalog({ onAdd, scanTick }) {
       addProduct(products.data[0]);
       setSearch('');
     } else if (!products.data?.length) {
-      toast.warning(`Nothing matches “${code}”`);
+      toast.warning(t('Nothing matches “{{text}}”', { text: code }));
     }
   };
 
@@ -154,7 +157,7 @@ export function PosCatalog({ onAdd, scanTick }) {
         <TextField
           fullWidth
           autoFocus
-          placeholder="Search or scan…"
+          placeholder={t('Search or scan…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => {
@@ -177,7 +180,7 @@ export function PosCatalog({ onAdd, scanTick }) {
         {topCategories.length > 0 && (
           <Box sx={{ mt: 1.5, gap: 1, display: 'flex', overflowX: 'auto', pb: 0.5 }}>
             <Chip
-              label="All"
+              label={t('All')}
               color={categoryId ? 'default' : 'primary'}
               variant={categoryId ? 'outlined' : 'filled'}
               onClick={() => setCategoryId(null)}
@@ -199,7 +202,7 @@ export function PosCatalog({ onAdd, scanTick }) {
       <Box sx={{ p: 2, pt: 1, flex: 1, overflowY: 'auto' }}>
         {products.data && !products.data.length && (
           <Typography sx={{ color: 'text.secondary', textAlign: 'center', py: 6 }}>
-            {q ? `Nothing matches “${q}”` : 'No products to sell yet'}
+            {q ? t('Nothing matches “{{text}}”', { text: q }) : t('No products to sell yet')}
           </Typography>
         )}
         <Box
@@ -255,11 +258,15 @@ export function PosCatalog({ onAdd, scanTick }) {
                     }}
                   >
                     <Typography variant="body2" sx={{ fontWeight: 600, mr: 'auto' }}>
-                      {format(p.min_price, base?.code)}
-                      {Number(p.max_price) !== Number(p.min_price) && '+'}
+                      <bdi>
+                        {format(p.min_price, base?.code)}
+                        {Number(p.max_price) !== Number(p.min_price) && '+'}
+                      </bdi>
                     </Typography>
                     {p.variant_count > 1 ? (
-                      <Label variant="soft">{p.variant_count} options</Label>
+                      <Label variant="soft">
+                        {t('{{count}} options', { count: p.variant_count })}
+                      </Label>
                     ) : (
                       <StockLabel onHand={p.on_hand} />
                     )}

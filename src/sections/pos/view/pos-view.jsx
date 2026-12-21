@@ -20,6 +20,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { hardware } from 'src/hardware';
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 import { getTillDevice } from 'src/tenant';
 import { salePayload } from 'src/pos/cart';
 import { queryClient as rootQueryClient } from 'src/lib/query-client';
@@ -78,6 +79,7 @@ function Centered({ children }) {
 }
 
 export function PosView() {
+  const { t } = useTranslate('till');
   const router = useRouter();
   const { can, canAny } = usePermissions();
   const device = getTillDevice();
@@ -99,13 +101,14 @@ export function PosView() {
     return (
       <Centered>
         <Logo sx={{ width: 48, height: 48 }} />
-        <Typography variant="h4">This device isn’t a till</Typography>
+        <Typography variant="h4">{t('This device isn’t a till')}</Typography>
         <Typography sx={{ color: 'text.secondary', maxWidth: 440 }}>
-          Selling happens on a registered till, so every sale and the cash belong to a drawer. A
-          manager registers this device in Settings → Tills.
+          {t(
+            'Selling happens on a registered till, so every sale and the cash belong to a drawer. A manager registers this device in Settings → Tills.'
+          )}
         </Typography>
         <Button component={RouterLink} href={paths.dashboard.settings.tills} variant="outlined">
-          Settings → Tills
+          {t('Settings → Tills')}
         </Button>
       </Centered>
     );
@@ -128,7 +131,7 @@ export function PosView() {
           {getErrorMessage(context.error)}
         </Alert>
         <Button component={RouterLink} href={paths.dashboard.root} variant="outlined">
-          Back office
+          {t('Back office')}
         </Button>
       </Centered>
     );
@@ -140,6 +143,7 @@ export function PosView() {
 // ----------------------------------------------------------------------
 
 function PosScreen({ context, canSell }) {
+  const { t } = useTranslate('till');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -172,22 +176,22 @@ function PosScreen({ context, canSell }) {
   useEffect(() => {
     if (!session || !canSell) return undefined;
     return hardware.onScan(async (code) => {
-      setScanTick((t) => t + 1);
+      setScanTick((n) => n + 1);
       try {
         const variant = await lookupPosCode(code);
         if (variant) add(variant);
-        else toast.warning(`No item with the code ${code}`);
+        else toast.warning(t('No item with the code {{code}}', { code }));
       } catch (error) {
         toast.error(getErrorMessage(error));
       }
     });
-  }, [session, canSell, add]);
+  }, [session, canSell, add, t]);
 
   const hold = useMutation({
     mutationFn: () => holdSale(salePayload(cart, priced)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: posKeys.held });
-      toast.success('Sale held');
+      toast.success(t('Sale held'));
       cartState.reset();
     },
   });
@@ -221,7 +225,7 @@ function PosScreen({ context, canSell }) {
           display: 'flex',
           alignItems: 'center',
           bgcolor: 'background.paper',
-          borderBottom: (t) => `solid 1px ${t.vars.palette.divider}`,
+          borderBottom: (theme) => `solid 1px ${theme.vars.palette.divider}`,
         }}
       >
         <Logo sx={{ width: 32, height: 32 }} />
@@ -230,8 +234,8 @@ function PosScreen({ context, canSell }) {
             {location?.name} · {register?.name}
           </Typography>
           <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
-            {me?.name ?? 'Signed in'}
-            {session ? ` · ${session.session.number}` : ' · till closed'}
+            {me?.name ?? t('Signed in')}
+            {session ? ` · ${session.session.number}` : ` · ${t('till closed')}`}
           </Typography>
         </Box>
         <Box sx={{ flex: 1 }} />
@@ -240,7 +244,8 @@ function PosScreen({ context, canSell }) {
             key={c.code}
             size="small"
             variant="soft"
-            label={`1 ${base?.code} = ${format(c.rate, c.code)}`}
+            // a formula: always left to right, also in Arabic
+            label={<bdi dir="ltr">{`1 ${base?.code} = ${format(c.rate, c.code)}`}</bdi>}
           />
         ))}
         {session && (
@@ -255,11 +260,11 @@ function PosScreen({ context, canSell }) {
               startIcon={<Iconify icon="solar:pause-circle-bold" />}
               onClick={() => setDialog({ type: 'held' })}
             >
-              Held
+              {t('Held')}
             </Button>
           </Badge>
         )}
-        <IconButton aria-label="Till menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
+        <IconButton aria-label={t('Till menu')} onClick={(e) => setMenuAnchor(e.currentTarget)}>
           <Iconify icon="eva:more-vertical-fill" />
         </IconButton>
         <Button
@@ -268,7 +273,7 @@ function PosScreen({ context, canSell }) {
           startIcon={<Iconify icon="solar:lock-keyhole-bold-duotone" />}
           onClick={lock}
         >
-          Lock
+          {t('Lock')}
         </Button>
       </Box>
 
@@ -283,7 +288,7 @@ function PosScreen({ context, canSell }) {
             <ListItemIcon>
               <Iconify icon="solar:wad-of-money-bold" />
             </ListItemIcon>
-            Cash in / out
+            {t('Cash in / out')}
           </MenuItem>
         )}
         {session && (
@@ -296,7 +301,7 @@ function PosScreen({ context, canSell }) {
             <ListItemIcon>
               <Iconify icon="solar:printer-minimalistic-bold" />
             </ListItemIcon>
-            Print X report
+            {t('Print X report')}
           </MenuItem>
         )}
         {session && can('pos.register.open_close') && (
@@ -309,7 +314,7 @@ function PosScreen({ context, canSell }) {
             <ListItemIcon>
               <Iconify icon="solar:stop-circle-bold" />
             </ListItemIcon>
-            Close till
+            {t('Close till')}
           </MenuItem>
         )}
         <Divider />
@@ -321,14 +326,14 @@ function PosScreen({ context, canSell }) {
             <ListItemIcon>
               <Iconify icon="solar:bill-list-bold" />
             </ListItemIcon>
-            Sales this session (refund, void)
+            {t('Sales this session (refund, void)')}
           </MenuItem>
         )}
         <MenuItem component={RouterLink} href={paths.dashboard.root}>
           <ListItemIcon>
             <Iconify icon="solar:home-angle-bold-duotone" />
           </ListItemIcon>
-          Back office
+          {t('Back office')}
         </MenuItem>
       </Menu>
 
@@ -341,7 +346,7 @@ function PosScreen({ context, canSell }) {
         </Box>
       ) : !canSell ? (
         <Box sx={{ flex: 1, p: 3 }}>
-          <Alert severity="info">Selling needs the “pos.sell” permission.</Alert>
+          <Alert severity="info">{t('Selling needs the “pos.sell” permission.')}</Alert>
         </Box>
       ) : (
         <Box
@@ -359,7 +364,7 @@ function PosScreen({ context, canSell }) {
             sx={{
               minHeight: 0,
               bgcolor: 'background.paper',
-              borderLeft: (t) => `solid 1px ${t.vars.palette.divider}`,
+              borderLeft: (theme) => `solid 1px ${theme.vars.palette.divider}`,
             }}
           >
             <PosCart
@@ -428,8 +433,8 @@ function PosScreen({ context, canSell }) {
       <ConfirmDialog
         open={dialog?.type === 'clear'}
         onClose={close}
-        title="Clear the cart?"
-        content="The items, client and discounts are removed. Nothing was charged."
+        title={t('Clear the cart?')}
+        content={t('The items, client and discounts are removed. Nothing was charged.')}
         action={
           <Button
             variant="contained"
@@ -439,7 +444,7 @@ function PosScreen({ context, canSell }) {
               close();
             }}
           >
-            Clear
+            {t('Clear')}
           </Button>
         }
       />

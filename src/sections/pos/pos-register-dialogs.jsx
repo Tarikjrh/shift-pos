@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -20,6 +21,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { hardware } from 'src/hardware';
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 import {
   posKeys,
   getErrorMessage,
@@ -31,6 +33,7 @@ import {
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
+import { receiptTranslator } from './receipt-i18n';
 import { buildSessionReportHtml } from './receipt-html';
 
 // ----------------------------------------------------------------------
@@ -53,10 +56,11 @@ export function MoneyField({ currency, value, onChange, ...other }) {
   );
 }
 
-/** Prints an X/Z report. */
+/** Prints an X/Z report (in the language of the person printing it). */
 export async function printSessionReport(report, currencies) {
   const { paperWidth } = await hardware.getSettings();
   const html = buildSessionReportHtml(report, {
+    ...(await receiptTranslator(i18next.language)),
     width: paperWidth,
     currencies: currencies.map((c) => ({
       code: c.code,
@@ -72,6 +76,7 @@ export async function printSessionReport(report, currencies) {
 
 /** Shown while the till is closed: count the float into the drawer and open. */
 export function OpenTillCard({ canOpen }) {
+  const { t } = useTranslate('till');
   const queryClient = useQueryClient();
   const { currencies, isPending: loadingCurrencies } = useCurrencies();
   const [floats, setFloats] = useState({});
@@ -87,7 +92,7 @@ export function OpenTillCard({ canOpen }) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: posKeys.context });
-      toast.success('Till open');
+      toast.success(t('Till open'));
     },
   });
 
@@ -95,20 +100,20 @@ export function OpenTillCard({ canOpen }) {
     <Card sx={{ p: 4, width: 1, maxWidth: 480 }}>
       <Stack spacing={2.5}>
         <Box>
-          <Typography variant="h5">Open the till</Typography>
+          <Typography variant="h5">{t('Open the till')}</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Count the cash you start with (the float) in each currency.
+            {t('Count the cash you start with (the float) in each currency.')}
           </Typography>
         </Box>
         {!canOpen && (
           <Alert severity="info">
-            Opening the till needs the “pos.register.open_close” permission.
+            {t('Opening the till needs the “pos.register.open_close” permission.')}
           </Alert>
         )}
         {currencies.map((c) => (
           <MoneyField
             key={c.code}
-            label={`Float in ${c.code}`}
+            label={t('Float in {{currency}}', { currency: c.code })}
             currency={c}
             value={floats[c.code] ?? ''}
             onChange={(v) => setFloats((f) => ({ ...f, [c.code]: v }))}
@@ -116,7 +121,7 @@ export function OpenTillCard({ canOpen }) {
           />
         ))}
         <TextField
-          label="Note"
+          label={t('Note')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           disabled={!canOpen}
@@ -129,7 +134,7 @@ export function OpenTillCard({ canOpen }) {
           onClick={() => open.mutate()}
           startIcon={<Iconify icon="solar:wad-of-money-bold" />}
         >
-          Open till
+          {t('Open till')}
         </Button>
       </Stack>
     </Card>
@@ -139,11 +144,12 @@ export function OpenTillCard({ canOpen }) {
 // ----------------------------------------------------------------------
 
 const CASH_REASONS = {
-  in: ['Float top-up', 'Change from the bank'],
-  out: ['Bank deposit', 'Petty cash', 'Paid a supplier'],
+  in: [tKey('Float top-up'), tKey('Change from the bank')],
+  out: [tKey('Bank deposit'), tKey('Petty cash'), tKey('Paid a supplier')],
 };
 
 export function CashMoveDialog({ onClose }) {
+  const { t } = useTranslate('till');
   const queryClient = useQueryClient();
   const { currencies, base } = useCurrencies();
   const [direction, setDirection] = useState('out');
@@ -170,7 +176,7 @@ export function CashMoveDialog({ onClose }) {
 
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitle>Cash in / out</DialogTitle>
+      <DialogTitle>{t('Cash in / out')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <ToggleButtonGroup
@@ -179,13 +185,13 @@ export function CashMoveDialog({ onClose }) {
             value={direction}
             onChange={(_e, v) => v && setDirection(v)}
           >
-            <ToggleButton value="out">Take out</ToggleButton>
-            <ToggleButton value="in">Put in</ToggleButton>
+            <ToggleButton value="out">{t('Take out')}</ToggleButton>
+            <ToggleButton value="in">{t('Put in')}</ToggleButton>
           </ToggleButtonGroup>
           <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: '110px 1fr' }}>
             <TextField
               select
-              label="Currency"
+              label={t('Currency')}
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
@@ -196,7 +202,7 @@ export function CashMoveDialog({ onClose }) {
               ))}
             </TextField>
             <MoneyField
-              label="Amount"
+              label={t('Amount')}
               autoFocus
               currency={currencies.find((c) => c.code === currency)}
               value={amount}
@@ -206,28 +212,28 @@ export function CashMoveDialog({ onClose }) {
           <Box>
             <TextField
               fullWidth
-              label="Why"
+              label={t('Why')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
             <Box sx={{ mt: 1, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
               {CASH_REASONS[direction].map((r) => (
-                <Chip key={r} size="small" label={r} onClick={() => setReason(r)} />
+                <Chip key={r} size="small" label={t(r)} onClick={() => setReason(t(r))} />
               ))}
             </Box>
           </Box>
-          <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+          <TextField label={t('Note')} value={note} onChange={(e) => setNote(e.target.value)} />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('Cancel')}</Button>
         <Button
           variant="contained"
           disabled={!(Number(amount) > 0) || !reason.trim()}
           loading={save.isPending}
           onClick={() => save.mutate()}
         >
-          {direction === 'out' ? 'Take out' : 'Put in'}
+          {direction === 'out' ? t('Take out') : t('Put in')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -238,6 +244,7 @@ export function CashMoveDialog({ onClose }) {
 
 /** Count each currency in the drawer, close, print the Z report. */
 export function CloseTillDialog({ session, onClose }) {
+  const { t } = useTranslate('till');
   const queryClient = useQueryClient();
   const { currencies, byCode, format } = useCurrencies();
   const [counts, setCounts] = useState({});
@@ -258,7 +265,7 @@ export function CloseTillDialog({ session, onClose }) {
     onSuccess: (report) => {
       setClosed(report);
       queryClient.invalidateQueries({ queryKey: posKeys.all });
-      toast.success('Till closed');
+      toast.success(t('Till closed'));
       printSessionReport(report, currencies).catch(() => {});
     },
   });
@@ -266,7 +273,9 @@ export function CloseTillDialog({ session, onClose }) {
   if (closed) {
     return (
       <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-        <DialogTitle>Till closed · {closed.session.number}</DialogTitle>
+        <DialogTitle>
+          {t('Till closed · {{number}}', { number: closed.session.number })}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={1}>
             {closed.cash.map((c) => (
@@ -284,17 +293,25 @@ export function CloseTillDialog({ session, onClose }) {
                   }}
                 >
                   {Number(c.difference) === 0
-                    ? 'Right'
-                    : `${Number(c.difference) < 0 ? 'Short' : 'Over'} ${format(Math.abs(c.difference), c.currency)}`}
+                    ? t('Right')
+                    : Number(c.difference) < 0
+                      ? t('Short {{amount}}', {
+                          amount: format(Math.abs(c.difference), c.currency),
+                        })
+                      : t('Over {{amount}}', {
+                          amount: format(Math.abs(c.difference), c.currency),
+                        })}
                 </Typography>
               </Box>
             ))}
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => printSessionReport(closed, currencies)}>Print Z report</Button>
+          <Button onClick={() => printSessionReport(closed, currencies)}>
+            {t('Print Z report')}
+          </Button>
           <Button variant="contained" onClick={onClose}>
-            Done
+            {t('Done')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -303,23 +320,23 @@ export function CloseTillDialog({ session, onClose }) {
 
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitle>Close the till</DialogTitle>
+      <DialogTitle>{t('Close the till')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Count the cash in the drawer, per currency. The Z report shows any difference.
+            {t('Count the cash in the drawer, per currency. The Z report shows any difference.')}
           </Typography>
           {cash.map((c) => (
             <MoneyField
               key={c.currency}
-              label={`Counted ${c.currency}`}
+              label={t('Counted {{currency}}', { currency: c.currency })}
               currency={byCode[c.currency]}
               value={counts[c.currency] ?? ''}
               onChange={(v) => setCounts((x) => ({ ...x, [c.currency]: v }))}
             />
           ))}
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             multiline
@@ -328,7 +345,7 @@ export function CloseTillDialog({ session, onClose }) {
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('Cancel')}</Button>
         <Button
           variant="contained"
           color="error"
@@ -336,7 +353,7 @@ export function CloseTillDialog({ session, onClose }) {
           loading={close.isPending}
           onClick={() => close.mutate()}
         >
-          Close till
+          {t('Close till')}
         </Button>
       </DialogActions>
     </Dialog>

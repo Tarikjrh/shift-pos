@@ -25,6 +25,7 @@ import { formatPhone } from 'src/utils/phone';
 
 import { useCurrencies } from 'src/hooks';
 import { getTillDevice } from 'src/tenant';
+import { useTranslate } from 'src/locales';
 import { clientKeys, registerKeys, searchClients, fetchTillInfo } from 'src/api';
 
 import { Iconify } from 'src/components/iconify';
@@ -35,6 +36,7 @@ import { ClientFormDialog } from 'src/sections/client/client-form-dialog';
 
 /** Discount as a percent or an amount in the base currency. */
 function DiscountInput({ type, value, onTypeChange, onValueChange, symbol, autoFocus }) {
+  const { t } = useTranslate('till');
   return (
     <Box sx={{ gap: 1, display: 'flex' }}>
       <ToggleButtonGroup
@@ -54,7 +56,7 @@ function DiscountInput({ type, value, onTypeChange, onValueChange, symbol, autoF
         fullWidth
         size="small"
         type="number"
-        label="Discount"
+        label={t('Discount')}
         autoFocus={autoFocus}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
@@ -79,6 +81,7 @@ export function useTillStaff() {
 }
 
 export function LineDialog({ line, onChange, onRemove, onClose, maxDiscountPercent }) {
+  const { t } = useTranslate('till');
   const { base, format } = useCurrencies();
   const staff = useTillStaff();
   const [draft, setDraft] = useState({
@@ -124,20 +127,22 @@ export function LineDialog({ line, onChange, onRemove, onClose, maxDiscountPerce
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
             <TextField
-              label="Quantity"
+              label={t('Quantity')}
               type="number"
               value={draft.quantity}
               onChange={(e) => set({ quantity: e.target.value })}
               slotProps={{ htmlInput: { min: 0, step: 'any', inputMode: 'decimal' } }}
             />
             <TextField
-              label="Price"
+              label={t('Price')}
               type="number"
               value={draft.unitPrice}
               placeholder={String(line.listPrice)}
               onChange={(e) => set({ unitPrice: e.target.value })}
               helperText={
-                draft.unitPrice !== '' ? `List price ${format(line.listPrice, base?.code)}` : ' '
+                draft.unitPrice !== ''
+                  ? t('List price {{price}}', { price: format(line.listPrice, base?.code) })
+                  : ' '
               }
               slotProps={{
                 htmlInput: { min: 0, step: 'any', inputMode: 'decimal' },
@@ -157,18 +162,20 @@ export function LineDialog({ line, onChange, onRemove, onClose, maxDiscountPerce
           />
           {percent > maxDiscountPercent && (
             <Alert severity="info">
-              Above your {maxDiscountPercent}% limit: a manager approves when you pay.
+              {t('Above your {{percent}}% limit: a manager approves when you pay.', {
+                percent: maxDiscountPercent,
+              })}
             </Alert>
           )}
           {staff.length > 0 && (
             <TextField
               select
-              label="Sold by"
+              label={t('Sold by')}
               value={draft.staffId}
               onChange={(e) => set({ staffId: e.target.value })}
               slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
             >
-              <MenuItem value="">Me (the cashier)</MenuItem>
+              <MenuItem value="">{t('Me (the cashier)')}</MenuItem>
               {staff.map((s) => (
                 <MenuItem key={s.id} value={s.id}>
                   {s.name}
@@ -177,7 +184,7 @@ export function LineDialog({ line, onChange, onRemove, onClose, maxDiscountPerce
             </TextField>
           )}
           <TextField
-            label="Note"
+            label={t('Note')}
             value={draft.note}
             onChange={(e) => set({ note: e.target.value })}
           />
@@ -193,11 +200,11 @@ export function LineDialog({ line, onChange, onRemove, onClose, maxDiscountPerce
           }}
           sx={{ mr: 'auto' }}
         >
-          Remove
+          {t('Remove')}
         </Button>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('Cancel')}</Button>
         <Button variant="contained" onClick={save}>
-          Done
+          {t('Done')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -207,6 +214,7 @@ export function LineDialog({ line, onChange, onRemove, onClose, maxDiscountPerce
 // ----------------------------------------------------------------------
 
 export function CartDiscountDialog({ cart, onSave, onClose, requireReason, maxDiscountPercent }) {
+  const { t } = useTranslate('till');
   const { base } = useCurrencies();
   const [type, setType] = useState(cart.cartDiscount?.type ?? 'percent');
   const [value, setValue] = useState(
@@ -216,7 +224,7 @@ export function CartDiscountDialog({ cart, onSave, onClose, requireReason, maxDi
 
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitle>Discount on the whole sale</DialogTitle>
+      <DialogTitle>{t('Discount on the whole sale')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <DiscountInput
@@ -229,11 +237,13 @@ export function CartDiscountDialog({ cart, onSave, onClose, requireReason, maxDi
           />
           {type === 'percent' && Number(value) > maxDiscountPercent && (
             <Alert severity="info">
-              Above your {maxDiscountPercent}% limit: a manager approves when you pay.
+              {t('Above your {{percent}}% limit: a manager approves when you pay.', {
+                percent: maxDiscountPercent,
+              })}
             </Alert>
           )}
           <TextField
-            label={requireReason ? 'Reason (required)' : 'Reason'}
+            label={requireReason ? t('Reason (required)') : t('Reason')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -249,10 +259,10 @@ export function CartDiscountDialog({ cart, onSave, onClose, requireReason, maxDi
               onClose();
             }}
           >
-            Remove
+            {t('Remove')}
           </Button>
         )}
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('Cancel')}</Button>
         <Button
           variant="contained"
           onClick={() => {
@@ -263,7 +273,7 @@ export function CartDiscountDialog({ cart, onSave, onClose, requireReason, maxDi
             onClose();
           }}
         >
-          Apply
+          {t('Apply')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -274,6 +284,7 @@ export function CartDiscountDialog({ cart, onSave, onClose, requireReason, maxDi
 
 /** Find a client by phone or name, or create one on the spot. */
 export function ClientPickerDialog({ onPick, onClose }) {
+  const { t } = useTranslate('till');
   const { format, base } = useCurrencies();
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
@@ -313,12 +324,12 @@ export function ClientPickerDialog({ onPick, onClose }) {
 
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitle>Client</DialogTitle>
+      <DialogTitle>{t('Client')}</DialogTitle>
       <DialogContent sx={{ pb: 1 }}>
         <TextField
           fullWidth
           autoFocus
-          placeholder="Phone or name"
+          placeholder={t('Phone or name')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           slotProps={{
@@ -330,7 +341,7 @@ export function ClientPickerDialog({ onPick, onClose }) {
                 </InputAdornment>
               ),
               endAdornment: search && (
-                <IconButton size="small" onClick={() => setSearch('')} aria-label="Clear">
+                <IconButton size="small" onClick={() => setSearch('')} aria-label={t('Clear')}>
                   <Iconify icon="mingcute:close-line" width={18} />
                 </IconButton>
               ),
@@ -351,9 +362,9 @@ export function ClientPickerDialog({ onPick, onClose }) {
                 secondary={[
                   formatPhone(c.phone),
                   c.visit_count
-                    ? `${c.visit_count} visits · ${format(c.total_spent, base?.code)}`
-                    : 'New',
-                  c.last_visit_at ? `last ${fDate(c.last_visit_at)}` : null,
+                    ? `${t('{{count}} visits', { count: c.visit_count })} · ${format(c.total_spent, base?.code)}`
+                    : t('New'),
+                  c.last_visit_at ? t('last {{date}}', { date: fDate(c.last_visit_at) }) : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -362,21 +373,21 @@ export function ClientPickerDialog({ onPick, onClose }) {
           ))}
           {q.length >= 2 && results.data && !results.data.length && (
             <Typography variant="body2" sx={{ color: 'text.secondary', p: 2 }}>
-              No client matches “{q}”.
+              {t('No client matches “{{text}}”.', { text: q })}
             </Typography>
           )}
         </List>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} sx={{ mr: 'auto' }}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="contained"
           startIcon={<Iconify icon="solar:user-plus-bold" />}
           onClick={() => setCreating(true)}
         >
-          New client
+          {t('New client')}
         </Button>
       </DialogActions>
     </Dialog>

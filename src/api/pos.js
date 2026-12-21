@@ -1,3 +1,5 @@
+// i18n-namespace: till
+import { tKey } from 'src/locales/t-key';
 import { getTillDevice } from 'src/tenant';
 
 import { rpc, unwrap, supabase } from './client';
@@ -17,11 +19,12 @@ export const posKeys = {
   session: (id) => ['pos', 'session', id],
 };
 
+// labels are translation keys (till namespace): show them with t(label)
 export const PAYMENT_METHODS = {
-  cash: { label: 'Cash', icon: 'solar:wad-of-money-bold' },
-  card: { label: 'Card', icon: 'solar:card-bold' },
-  transfer: { label: 'Transfer', icon: 'solar:transfer-horizontal-bold-duotone' },
-  other: { label: 'Other', icon: 'solar:bill-list-bold' },
+  cash: { label: tKey('Cash'), icon: 'solar:wad-of-money-bold' },
+  card: { label: tKey('Card'), icon: 'solar:card-bold' },
+  transfer: { label: tKey('Transfer'), icon: 'solar:transfer-horizontal-bold-duotone' },
+  other: { label: tKey('Other'), icon: 'solar:bill-list-bold' },
 };
 
 const token = () => getTillDevice()?.token ?? null;

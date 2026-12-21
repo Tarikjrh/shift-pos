@@ -19,6 +19,7 @@ import { fFromNow } from 'src/utils/format-time';
 
 import { hardware } from 'src/hardware';
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 import {
   posKeys,
   fetchHeldSales,
@@ -34,6 +35,7 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 
 import { buildReceiptHtml } from './receipt-html';
+import { translatorForReceipt } from './receipt-i18n';
 
 // ----------------------------------------------------------------------
 
@@ -46,12 +48,15 @@ export async function printSaleReceipt(saleId) {
   const html = buildReceiptHtml(receipt, {
     logoUrl: brandingFileUrl(receipt.business?.logo_path),
     width: paperWidth,
+    // the client's language, else the business's receipt language
+    ...(await translatorForReceipt(receipt)),
   });
   return hardware.printReceipt(html);
 }
 
 /** After a sale: the change to hand back, print, next sale. */
 export function SaleDoneDialog({ summary, onClose }) {
+  const { t } = useTranslate('till');
   const { format, base } = useCurrencies();
   const [printing, setPrinting] = useState(false);
 
@@ -73,20 +78,20 @@ export function SaleDoneDialog({ summary, onClose }) {
       <DialogContent sx={{ pt: 4, textAlign: 'center' }}>
         <Iconify icon="solar:check-circle-bold" width={56} sx={{ color: 'success.main' }} />
         <Typography variant="h5" sx={{ mt: 1 }}>
-          Sale {summary.number}
+          {t('Sale {{number}}', { number: summary.number })}
         </Typography>
         <Typography sx={{ color: 'text.secondary' }}>
           {format(summary.total, base?.code)}
         </Typography>
         {summary.repeated && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            (already completed: nothing was charged twice)
+            {t('(already completed: nothing was charged twice)')}
           </Typography>
         )}
         {change.length > 0 && (
           <Box sx={{ mt: 3, p: 2, borderRadius: 1.5, bgcolor: 'success.lighter' }}>
             <Typography variant="overline" sx={{ color: 'success.darker' }}>
-              Give back
+              {t('Give back')}
             </Typography>
             {change.map((c) => (
               <Typography key={c.currency} variant="h3" sx={{ color: 'success.darker' }}>
@@ -103,10 +108,10 @@ export function SaleDoneDialog({ summary, onClose }) {
           onClick={print}
           startIcon={<Iconify icon="solar:printer-minimalistic-bold" />}
         >
-          Print receipt
+          {t('Print receipt')}
         </Button>
         <Button variant="contained" autoFocus onClick={onClose}>
-          New sale
+          {t('New sale')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -117,6 +122,7 @@ export function SaleDoneDialog({ summary, onClose }) {
 
 /** Held sales at this store: resume one into the cart, or discard it. */
 export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
+  const { t } = useTranslate('till');
   const queryClient = useQueryClient();
   const { format, base } = useCurrencies();
 
@@ -132,7 +138,9 @@ export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
       const gone = variants.filter((v) => !v.is_active);
       onResume(sale, Object.fromEntries(variants.map((v) => [v.variant_id, v])));
       if (gone.length)
-        toast.warning(`${gone.length} item(s) can't be sold anymore: check the cart`);
+        toast.warning(
+          t('{{count}} items can’t be sold anymore: check the cart', { count: gone.length })
+        );
       onClose();
     },
   });
@@ -141,17 +149,17 @@ export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
     mutationFn: (sale) => discardHeldSale(sale.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: posKeys.held });
-      toast.success('Held sale discarded');
+      toast.success(t('Held sale discarded'));
     },
   });
 
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={onClose}>
-      <DialogTitle>Held sales</DialogTitle>
+      <DialogTitle>{t('Held sales')}</DialogTitle>
       <DialogContent>
         {!cartIsEmpty && (
           <Typography variant="body2" sx={{ color: 'warning.main', mb: 1 }}>
-            Resuming replaces the current cart: hold it first if you need it.
+            {t('Resuming replaces the current cart: hold it first if you need it.')}
           </Typography>
         )}
         {held.data && !held.data.length && <EmptyContent title="Nothing on hold" sx={{ py: 5 }} />}
@@ -162,10 +170,10 @@ export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
               divider
               secondaryAction={
                 <Stack direction="row" spacing={1}>
-                  <Tooltip title="Discard">
+                  <Tooltip title={t('Discard')}>
                     <IconButton
                       color="error"
-                      aria-label="Discard held sale"
+                      aria-label={t('Discard held sale')}
                       disabled={discard.isPending}
                       onClick={() => discard.mutate(s)}
                     >
@@ -177,15 +185,15 @@ export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
                     loading={resume.isPending && resume.variables?.id === s.id}
                     onClick={() => resume.mutate(s)}
                   >
-                    Resume
+                    {t('Resume')}
                   </Button>
                 </Stack>
               }
             >
               <ListItemText
-                primary={`${s.client_name ?? 'Walk-in'} · ${format(s.total, base?.code)}`}
+                primary={`${s.client_name ?? t('Walk-in')} · ${format(s.total, base?.code)}`}
                 secondary={[
-                  `${Number(s.item_count)} item(s)`,
+                  t('{{count}} items', { count: Number(s.item_count) }),
                   s.staff_name,
                   fFromNow(s.held_at),
                   s.note,
@@ -199,7 +207,7 @@ export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
         </List>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t('Close')}</Button>
       </DialogActions>
     </Dialog>
   );

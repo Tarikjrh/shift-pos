@@ -15,6 +15,7 @@ import DialogContent from '@mui/material/DialogContent';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { getTillDevice } from 'src/tenant';
+import { useTranslate } from 'src/locales';
 import { registerKeys, approveWithPin, getErrorMessage, fetchApprovalStaff } from 'src/api';
 
 import { PinPad } from 'src/components/pin-pad';
@@ -87,6 +88,7 @@ export function useManagerApproval() {
  * picked first; wrong PINs count against that person and the till.)
  */
 export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel }) {
+  const { t } = useTranslate('till');
   const device = getTillDevice();
   const [approver, setApprover] = useState(null);
   const [pin, setPin] = useState('');
@@ -109,7 +111,7 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
       if (result?.ok) {
         onApproved({ approvalId: result.approvalId, approverName: result.approverName });
       } else {
-        setMessage(result?.message ?? 'That PIN can’t approve this.');
+        setMessage(result?.message ?? t('That PIN can’t approve this.'));
         setPin('');
       }
     },
@@ -129,7 +131,7 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
   if (!device) {
     body = (
       <Alert severity="warning" sx={{ width: 1 }}>
-        Approvals only work on a registered till (Settings → Tills).
+        {t('Approvals only work on a registered till (Settings → Tills).')}
       </Alert>
     );
   } else if (approvers.isPending) {
@@ -143,13 +145,13 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
   } else if (!people.length) {
     body = (
       <Alert severity="warning" sx={{ width: 1 }}>
-        Nobody who works at this store can approve this (or they haven’t set a PIN).
+        {t('Nobody who works at this store can approve this (or they haven’t set a PIN).')}
       </Alert>
     );
   } else if (!chosen) {
     body = (
       <>
-        <Typography variant="subtitle2">Who is approving?</Typography>
+        <Typography variant="subtitle2">{t('Who is approving?')}</Typography>
         <Stack spacing={1} sx={{ width: 1 }}>
           {people.map((person) => (
             <Card key={person.id} variant="outlined">
@@ -180,7 +182,7 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
           <Typography variant="subtitle1">{chosen.name}</Typography>
           {people.length > 1 && (
             <Button size="small" color="inherit" onClick={() => pick(null)}>
-              Change
+              {t('Change')}
             </Button>
           )}
         </Stack>
@@ -198,7 +200,7 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
           onSubmit={() => approve.mutate()}
           onCancel={onCancel}
           loading={approve.isPending}
-          submitLabel="Approve"
+          submitLabel={t('Approve')}
         />
       </>
     );
@@ -206,18 +208,18 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
 
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onCancel}>
-      <DialogTitle sx={{ textAlign: 'center' }}>Manager approval needed</DialogTitle>
+      <DialogTitle sx={{ textAlign: 'center' }}>{t('Manager approval needed')}</DialogTitle>
       <DialogContent
         sx={{ gap: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', pb: 3 }}
       >
         <Typography sx={{ textAlign: 'center', color: 'text.secondary' }}>
-          {reason ?? 'This needs a manager.'} Ask a manager to enter their PIN.
+          {reason ?? t('This needs a manager.')} {t('Ask a manager to enter their PIN.')}
         </Typography>
 
         {body}
 
         <Button color="inherit" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </DialogContent>
     </Dialog>

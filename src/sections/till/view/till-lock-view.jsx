@@ -16,6 +16,7 @@ import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
 import { getTillDevice } from 'src/tenant';
+import { useTranslate } from 'src/locales';
 import { pinLogin, registerKeys, fetchTillInfo, getErrorMessage } from 'src/api';
 
 import { Logo } from 'src/components/logo';
@@ -29,6 +30,7 @@ import { TillTimeClock } from '../till-time-clock';
 // ----------------------------------------------------------------------
 
 export function TillLockView() {
+  const { t } = useTranslate('till');
   const device = getTillDevice();
 
   const info = useQuery({
@@ -49,12 +51,14 @@ export function TillLockView() {
   if (!device) {
     return (
       <Shell>
-        <Typography variant="h4">This device isn’t a till</Typography>
+        <Typography variant="h4">{t('This device isn’t a till')}</Typography>
         <Typography sx={{ color: 'text.secondary', maxWidth: 420, textAlign: 'center' }}>
-          A manager can register it in Settings → Tills. Then staff sign in here with their PIN.
+          {t(
+            'A manager can register it in Settings → Tills. Then staff sign in here with their PIN.'
+          )}
         </Typography>
         <Button component={RouterLink} href={paths.auth.signIn} variant="outlined">
-          Sign in with email
+          {t('Sign in with email')}
         </Button>
       </Shell>
     );
@@ -75,7 +79,7 @@ export function TillLockView() {
           {getErrorMessage(info.error)}
         </Alert>
         <Button component={RouterLink} href={paths.auth.signIn} variant="outlined">
-          Sign in with email
+          {t('Sign in with email')}
         </Button>
       </Shell>
     );
@@ -102,12 +106,13 @@ export function TillLockView() {
       {!selected && (
         <>
           <Typography variant="h6">
-            {mode === 'clock' ? 'Time clock: who are you?' : 'Who’s working?'}
+            {mode === 'clock' ? t('Time clock: who are you?') : t('Who’s working?')}
           </Typography>
           {staff.length === 0 ? (
             <Typography sx={{ color: 'text.secondary', maxWidth: 420, textAlign: 'center' }}>
-              Nobody can sign in here yet. Staff need a login and a PIN, and must work at this
-              location (Staff page).
+              {t(
+                'Nobody can sign in here yet. Staff need a login and a PIN, and must work at this location (Staff page).'
+              )}
             </Typography>
           ) : (
             <Box
@@ -150,7 +155,7 @@ export function TillLockView() {
           {staff.length > 0 &&
             (mode === 'clock' ? (
               <Button color="inherit" onClick={backToStart}>
-                Cancel
+                {t('Cancel')}
               </Button>
             ) : (
               <Button
@@ -159,12 +164,12 @@ export function TillLockView() {
                 startIcon={<Iconify icon="solar:clock-circle-bold" />}
                 onClick={() => setMode('clock')}
               >
-                Clock in / out
+                {t('Clock in / out')}
               </Button>
             ))}
           {mode === 'signin' && (
             <Button component={RouterLink} href={paths.auth.signIn} size="small" color="inherit">
-              Sign in with email instead
+              {t('Sign in with email instead')}
             </Button>
           )}
         </>
@@ -176,6 +181,7 @@ export function TillLockView() {
 // ----------------------------------------------------------------------
 
 function PinLogin({ person, deviceToken, onBack }) {
+  const { t } = useTranslate('till');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { checkUserSession } = useAuthContext();
@@ -215,7 +221,9 @@ function PinLogin({ person, deviceToken, onBack }) {
       >
         {person.name?.[0]?.toUpperCase()}
       </Avatar>
-      <Typography variant="h6">Hi {person.name.split(' ')[0]}, enter your PIN</Typography>
+      <Typography variant="h6">
+        {t('Hi {{name}}, enter your PIN', { name: person.name.split(' ')[0] })}
+      </Typography>
 
       {login.error && (
         <Alert severity="error" sx={{ width: 1 }}>
@@ -236,7 +244,7 @@ function PinLogin({ person, deviceToken, onBack }) {
         onClick={onBack}
         startIcon={<Iconify icon="eva:arrow-ios-back-fill" />}
       >
-        Not {person.name.split(' ')[0]}?
+        {t('Not {{name}}?', { name: person.name.split(' ')[0] })}
       </Button>
     </Box>
   );
@@ -245,6 +253,7 @@ function PinLogin({ person, deviceToken, onBack }) {
 // ----------------------------------------------------------------------
 
 function Clock() {
+  const { currentLang } = useTranslate('till');
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15 * 1000);
@@ -252,7 +261,10 @@ function Clock() {
   }, []);
   return (
     <Typography variant="h2" sx={{ mt: 1 }}>
-      {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      {now.toLocaleTimeString(currentLang.numberFormat.code, {
+        hour: '2-digit',
+        minute: '2-digit',
+      })}
     </Typography>
   );
 }

@@ -18,6 +18,7 @@ import DialogContent from '@mui/material/DialogContent';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 import { salePayload, requiredApprovals } from 'src/pos/cart';
 import { dueIn, settle, changeIn, tenderFor } from 'src/pos/payment';
 import { completeSale, getErrorMessage, PAYMENT_METHODS } from 'src/api';
@@ -32,9 +33,9 @@ import { ApprovalCancelled, useManagerApproval } from '../till/manager-approval'
 // ----------------------------------------------------------------------
 
 const APPROVAL_REASONS = {
-  'pos.discount.apply': 'Give a discount',
-  'pos.discount.override_limit': 'Discount above the limit',
-  'pos.price.override': 'Change a price',
+  'pos.discount.apply': tKey('Give a discount'),
+  'pos.discount.override_limit': tKey('Discount above the limit'),
+  'pos.price.override': tKey('Change a price'),
 };
 
 /**
@@ -43,6 +44,7 @@ const APPROVAL_REASONS = {
  * onDone(summary) after the sale is completed.
  */
 export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
+  const { t } = useTranslate('till');
   const { currencies, byCode, base, format } = useCurrencies();
   const { can } = usePermissions();
   const approval = useManagerApproval();
@@ -87,7 +89,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
       for (const permission of needed) {
         const result = await approval.ensure(
           permission,
-          APPROVAL_REASONS[permission] ?? permission
+          APPROVAL_REASONS[permission] ? t(APPROVAL_REASONS[permission]) : permission
         );
         if (result.approvalId) approvals[permission] = result.approvalId;
       }
@@ -102,7 +104,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
   return (
     <Dialog open fullWidth maxWidth="md" onClose={complete.isPending ? undefined : onClose}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
-        Pay
+        {t('Pay')}
         <Typography variant="h4" component="span" sx={{ ml: 'auto' }}>
           {format(total, base?.code)}
         </Typography>
@@ -124,7 +126,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
                   sx={{ gap: 0.75, flexDirection: 'column', py: 1 }}
                 >
                   <Iconify icon={m.icon} width={22} />
-                  <Typography variant="caption">{m.label}</Typography>
+                  <Typography variant="caption">{t(m.label)}</Typography>
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>
@@ -153,7 +155,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
               <MoneyField
                 fullWidth
                 autoFocus
-                label={`Amount in ${currency}`}
+                label={t('Amount in {{currency}}', { currency })}
                 currency={current}
                 value={amount}
                 placeholder={dueHere ? String(dueHere) : ''}
@@ -165,14 +167,14 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
                 variant="contained"
                 disabled={!(Number(amount) > 0) && !dueHere}
               >
-                Add
+                {t('Add')}
               </Button>
             </Box>
             {method !== 'cash' && (
               <TextField
                 size="small"
-                label="Reference (optional)"
-                placeholder="Last 4 digits, transfer no…"
+                label={t('Reference (optional)')}
+                placeholder={t('Last 4 digits, transfer no…')}
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
               />
@@ -198,7 +200,9 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
                       setReference('');
                     }}
                   >
-                    Exact {format(tenderFor(method, state.dueBase, c), c.code)}
+                    {t('Exact {{amount}}', {
+                      amount: format(tenderFor(method, state.dueBase, c), c.code),
+                    })}
                   </Button>
                 ))}
               </Box>
@@ -209,7 +213,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
           <Stack spacing={1.5}>
             <Card variant="outlined" sx={{ p: 2 }}>
               <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-                Total
+                {t('Total')}
               </Typography>
               {currencies.map((c) => (
                 <Box key={c.code} sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -232,13 +236,13 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
                   sx={{ color: 'text.secondary' }}
                 />
                 <Typography variant="body2" sx={{ flex: 1 }}>
-                  {PAYMENT_METHODS[p.method].label}
+                  {t(PAYMENT_METHODS[p.method].label)}
                   {p.reference ? ` · ${p.reference}` : ''}
                 </Typography>
                 <Typography variant="subtitle2">{format(p.amount, p.currency)}</Typography>
                 <IconButton
                   size="small"
-                  aria-label="Remove payment"
+                  aria-label={t('Remove payment')}
                   onClick={() => {
                     setPayments((list) => list.filter((_x, j) => j !== i));
                     setChange([]);
@@ -254,7 +258,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
             {state.dueBase > 0 && (
               <Box>
                 <Typography variant="subtitle2" sx={{ color: 'warning.main' }}>
-                  Still due
+                  {t('Still due')}
                 </Typography>
                 {currencies.map((c) => (
                   <Typography key={c.code} variant="h6">
@@ -267,7 +271,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
             {(changeLeftBase > 0 || change.length > 0) && (
               <Box>
                 <Typography variant="subtitle2" sx={{ color: 'success.main' }}>
-                  Change
+                  {t('Change')}
                 </Typography>
                 {change.map((c, i) => (
                   <Box
@@ -279,7 +283,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
                     </Typography>
                     <IconButton
                       size="small"
-                      aria-label="Remove change"
+                      aria-label={t('Remove change')}
                       onClick={() => setChange((list) => list.filter((_x, j) => j !== i))}
                     >
                       <Iconify icon="mingcute:close-line" width={16} />
@@ -301,7 +305,9 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
                             ])
                           }
                         >
-                          Give {format(changeIn(changeLeftBase, c), c.code)}
+                          {t('Give {{amount}}', {
+                            amount: format(changeIn(changeLeftBase, c), c.code),
+                          })}
                         </Button>
                       ) : null
                     )}
@@ -311,19 +317,20 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
             )}
 
             {!state.changeFromCash && (
-              <Alert severity="warning">Change can only come out of cash.</Alert>
+              <Alert severity="warning">{t('Change can only come out of cash.')}</Alert>
             )}
             {Math.abs(state.rounding) > 0 && state.isSettled && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                Cash rounding {format(state.rounding, base?.code)}
+                {t('Cash rounding {{amount}}', { amount: format(state.rounding, base?.code) })}
               </Typography>
             )}
             {error && (
               <Alert severity="error">
                 {getErrorMessage(error)}
                 <Typography variant="caption" component="div">
-                  If the connection dropped, “Complete sale” again is safe: the sale can’t be made
-                  twice.
+                  {t(
+                    'If the connection dropped, “Complete sale” again is safe: the sale can’t be made twice.'
+                  )}
                 </Typography>
               </Alert>
             )}
@@ -332,7 +339,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={complete.isPending}>
-          Back to the cart
+          {t('Back to the cart')}
         </Button>
         <Button
           size="large"
@@ -343,7 +350,7 @@ export function PaymentDialog({ cart, priced, context, onClose, onDone }) {
           onClick={() => complete.mutate()}
           startIcon={<Iconify icon="solar:check-circle-bold" />}
         >
-          Complete sale
+          {t('Complete sale')}
         </Button>
       </DialogActions>
       {approval.dialog}

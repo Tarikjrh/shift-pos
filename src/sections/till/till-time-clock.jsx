@@ -9,6 +9,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
 import { formatMinutes } from 'src/payroll';
+import { tKey, useTranslate } from 'src/locales';
 import { tillTimeClock, getErrorMessage } from 'src/api';
 
 import { PinPad } from 'src/components/pin-pad';
@@ -16,20 +17,24 @@ import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
+// translated where shown: t(DONE[action], { name })
 const DONE = {
-  in: 'Clocked in',
-  out: 'Clocked out',
-  break_start: 'Enjoy your break',
-  break_end: 'Welcome back',
+  in: tKey('Clocked in, {{name}}'),
+  out: tKey('Clocked out, {{name}}'),
+  break_start: tKey('Enjoy your break, {{name}}'),
+  break_end: tKey('Welcome back, {{name}}'),
 };
 
-const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const time = (iso, locale) =>
+  new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
 /**
  * The time clock on the till's lock screen: PIN -> where you stand -> clock in / out, breaks.
  * Nobody signs in: the PIN only says who it is (checked and rate-limited on the server).
  */
 export function TillTimeClock({ person, deviceToken, onDone }) {
+  const { t, currentLang } = useTranslate('till');
+  const locale = currentLang.numberFormat.code;
   const [pin, setPin] = useState('');
   const [status, setStatus] = useState(null); // the server's answer once the PIN is right
 
@@ -78,7 +83,9 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
         }}
       >
         {avatar}
-        <Typography variant="h6">Time clock · {first}, enter your PIN</Typography>
+        <Typography variant="h6">
+          {t('Time clock · {{name}}, enter your PIN', { name: first })}
+        </Typography>
         {(refused || call.error) && (
           <Alert severity="error" sx={{ width: 1 }}>
             {refused ?? getErrorMessage(call.error)}
@@ -88,7 +95,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
           value={pin}
           onChange={setPin}
           onSubmit={() => call.mutate(null)}
-          submitLabel="Continue"
+          submitLabel={t('Continue')}
           onCancel={onDone}
           loading={call.isPending}
         />
@@ -97,7 +104,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
           onClick={onDone}
           startIcon={<Iconify icon="eva:arrow-ios-back-fill" />}
         >
-          Back
+          {t('Back')}
         </Button>
       </Box>
     );
@@ -121,21 +128,26 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
     >
       {avatar}
       <Typography variant="h5">
-        {done ? `${DONE[status.action]}, ${first}` : status.staff?.name}
+        {done ? t(DONE[status.action], { name: first }) : status.staff?.name}
       </Typography>
-      {done && <Typography variant="h3">{time(status.at)}</Typography>}
+      {done && <Typography variant="h3">{time(status.at, locale)}</Typography>}
 
       {!done && (
         <Typography sx={{ color: 'text.secondary' }}>
-          {status.status === 'out' && 'You’re clocked out.'}
+          {status.status === 'out' && t('You’re clocked out.')}
           {status.status === 'in' &&
-            `Clocked in since ${time(entry.clock_in)}${entry.location_name ? ` at ${entry.location_name}` : ''}.`}
-          {status.status === 'break' && 'You’re on a break.'}
+            (entry.location_name
+              ? t('Clocked in since {{time}} at {{place}}.', {
+                  time: time(entry.clock_in, locale),
+                  place: entry.location_name,
+                })
+              : t('Clocked in since {{time}}.', { time: time(entry.clock_in, locale) }))}
+          {status.status === 'break' && t('You’re on a break.')}
         </Typography>
       )}
       {Number(status.today_minutes) > 0 && (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          Worked today: {formatMinutes(status.today_minutes)}
+          {t('Worked today: {{time}}', { time: formatMinutes(status.today_minutes) })}
         </Typography>
       )}
       {status.message && (
@@ -160,7 +172,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
               startIcon={<Iconify icon="solar:play-circle-bold" />}
               onClick={() => call.mutate('in')}
             >
-              Clock in
+              {t('Clock in')}
             </Button>
           )}
           {status.status === 'in' && (
@@ -173,7 +185,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
                 startIcon={<Iconify icon="solar:stop-circle-bold" />}
                 onClick={() => call.mutate('out')}
               >
-                Clock out
+                {t('Clock out')}
               </Button>
               <Button
                 size="large"
@@ -183,7 +195,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
                 startIcon={<Iconify icon="solar:tea-cup-bold" />}
                 onClick={() => call.mutate('break_start')}
               >
-                Start a break
+                {t('Start a break')}
               </Button>
             </>
           )}
@@ -196,7 +208,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
                 startIcon={<Iconify icon="solar:play-circle-bold" />}
                 onClick={() => call.mutate('break_end')}
               >
-                End the break
+                {t('End the break')}
               </Button>
               <Button
                 size="large"
@@ -206,12 +218,12 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
                 startIcon={<Iconify icon="solar:stop-circle-bold" />}
                 onClick={() => call.mutate('out')}
               >
-                Clock out
+                {t('Clock out')}
               </Button>
             </>
           )}
           <Button color="inherit" onClick={onDone}>
-            Done
+            {t('Done')}
           </Button>
         </Box>
       )}

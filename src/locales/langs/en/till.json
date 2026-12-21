@@ -1,0 +1,12 @@
+{
+  "{{count}} visits_one": "{{count}} visit",
+  "{{count}} visits_other": "{{count}} visits",
+  "{{count}} left_one": "{{count}} left",
+  "{{count}} left_other": "{{count}} left",
+  "{{count}} items can’t be sold anymore: check the cart_one": "{{count}} item can’t be sold anymore: check the cart",
+  "{{count}} items can’t be sold anymore: check the cart_other": "{{count}} items can’t be sold anymore: check the cart",
+  "{{count}} items_one": "{{count}} item",
+  "{{count}} items_other": "{{count}} items",
+  "{{count}} options_one": "{{count}} option",
+  "{{count}} options_other": "{{count}} options"
+}

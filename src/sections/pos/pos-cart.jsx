@@ -11,6 +11,7 @@ import { formatPhone } from 'src/utils/phone';
 
 import { dueIn } from 'src/pos/payment';
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -45,6 +46,7 @@ export function PosCart({
   onPay,
   holding,
 }) {
+  const { t } = useTranslate('till');
   const { currencies, base, format } = useCurrencies();
   const money = (v) => format(v, base?.code);
   const empty = !cart.items.length;
@@ -77,12 +79,12 @@ export function PosCart({
             startIcon={<Iconify icon="solar:user-plus-bold" />}
             onClick={onPickClient}
           >
-            Walk-in · add client
+            {t('Walk-in · add client')}
           </Button>
         )}
         {cart.heldAt && (
           <Label variant="soft" color="warning" sx={{ ml: 'auto' }}>
-            Resumed
+            {t('Resumed')}
           </Label>
         )}
       </Box>
@@ -94,7 +96,7 @@ export function PosCart({
           <Box sx={{ p: 4, textAlign: 'center', color: 'text.disabled' }}>
             <Iconify icon="solar:cart-3-bold" width={48} />
             <Typography variant="body2" sx={{ mt: 1 }}>
-              Tap a product or scan a barcode
+              {t('Tap a product or scan a barcode')}
             </Typography>
           </Box>
         )}
@@ -110,7 +112,7 @@ export function PosCart({
                 gap: 1,
                 display: 'flex',
                 alignItems: 'center',
-                borderBottom: (t) => `dashed 1px ${t.vars.palette.divider}`,
+                borderBottom: (theme) => `dashed 1px ${theme.vars.palette.divider}`,
               }}
             >
               <ButtonBase
@@ -130,7 +132,7 @@ export function PosCart({
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                     {money(line?.unitPrice ?? item.listPrice)}
-                    {line?.priceOverridden && ' (price changed)'}
+                    {line?.priceOverridden && ` (${t('price changed')})`}
                     {discount > 0 && ` · −${money(discount)}`}
                     {item.note ? ` · ${item.note}` : ''}
                   </Typography>
@@ -147,7 +149,7 @@ export function PosCart({
               <Stack direction="row" alignItems="center">
                 <IconButton
                   size="small"
-                  aria-label="One less"
+                  aria-label={t('One less')}
                   onClick={() => onQuantity(item, Number(item.quantity) - 1)}
                 >
                   <Iconify icon="mingcute:minimize-line" width={18} />
@@ -157,7 +159,7 @@ export function PosCart({
                 </Typography>
                 <IconButton
                   size="small"
-                  aria-label="One more"
+                  aria-label={t('One more')}
                   onClick={() => onQuantity(item, Number(item.quantity) + 1)}
                 >
                   <Iconify icon="mingcute:add-line" width={18} />
@@ -174,15 +176,22 @@ export function PosCart({
       {/* totals */}
       <Divider />
       <Stack spacing={0.5} sx={{ p: 2 }}>
-        {priced.discountTotal > 0 && <Row label="Subtotal" value={money(priced.subtotal)} />}
+        {priced.discountTotal > 0 && <Row label={t('Subtotal')} value={money(priced.subtotal)} />}
         {priced.discountTotal > 0 && (
-          <Row label="Discounts" value={`−${money(priced.discountTotal)}`} color="error.main" />
+          <Row
+            label={t('Discounts')}
+            value={`−${money(priced.discountTotal)}`}
+            color="error.main"
+          />
         )}
         {priced.taxTotal > 0 && (
-          <Row label={pricesIncludeTax ? 'Tax included' : 'Tax'} value={money(priced.taxTotal)} />
+          <Row
+            label={pricesIncludeTax ? t('Tax included') : t('Tax')}
+            value={money(priced.taxTotal)}
+          />
         )}
         <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Typography variant="h6">Total</Typography>
+          <Typography variant="h6">{t('Total')}</Typography>
           <Typography variant="h4">{money(priced.total)}</Typography>
         </Box>
         {currencies
@@ -199,7 +208,7 @@ export function PosCart({
 
       <Box sx={{ px: 2, pb: 2, gap: 1, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr' }}>
         <Button variant="outlined" color="inherit" disabled={empty} onClick={onDiscount}>
-          Discount
+          {t('Discount')}
         </Button>
         <Button
           variant="outlined"
@@ -209,10 +218,10 @@ export function PosCart({
           onClick={onHold}
           startIcon={<Iconify icon="solar:pause-circle-bold" />}
         >
-          Hold
+          {t('Hold')}
         </Button>
         <Button variant="outlined" color="error" disabled={empty} onClick={onClear}>
-          Clear
+          {t('Clear')}
         </Button>
         <Button
           size="large"
@@ -221,7 +230,7 @@ export function PosCart({
           onClick={onPay}
           sx={{ gridColumn: '1 / -1', py: 1.5, fontSize: 18 }}
         >
-          {blocked ? 'Not enough stock' : `Pay ${money(priced.total)}`}
+          {blocked ? t('Not enough stock') : t('Pay {{amount}}', { amount: money(priced.total) })}
         </Button>
       </Box>
     </Box>
