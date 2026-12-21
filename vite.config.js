@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import checker from 'vite-plugin-checker';
 import { loadEnv, defineConfig } from 'vite';
@@ -42,6 +43,13 @@ function tenantManifest(env) {
   };
 }
 
+/** The headers vercel.json sends on every path (security headers, CSP). */
+function vercelHeaders() {
+  const config = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8'));
+  const all = config.headers?.find((h) => h.source === '/(.*)')?.headers ?? [];
+  return Object.fromEntries(all.map((h) => [h.key, h.value]));
+}
+
 /**
  * `--mode electron` builds the desktop app (yarn electron:build / electron:dev): no tenant is
  * baked in (each till is connected on first launch, see src/tenant) and no tenant.json.
@@ -83,6 +91,7 @@ export default defineConfig(({ mode }) => {
       ],
     },
     server: { port: PORT, host: true },
-    preview: { port: PORT, host: true },
+    // `yarn start` (vite preview) serves the build with the same headers as Vercel, CSP included
+    preview: { port: PORT, host: true, headers: vercelHeaders() },
   };
 });

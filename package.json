@@ -69,6 +69,7 @@
     "@vitejs/plugin-react-swc": "^4.2.2",
     "apexcharts": "^5.3.6",
     "autosuggest-highlight": "^3.3.4",
+    "country-flag-icons": "^1.5.17",
     "dayjs": "^1.11.19",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",

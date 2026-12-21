@@ -6,19 +6,27 @@ import { flagIconClasses } from './classes';
 
 // ----------------------------------------------------------------------
 
+// Flags ship with the app (one small file each, fetched only when shown): no third-party
+// requests, allowed by the Content-Security-Policy, and they work on tills offline.
+const FLAGS = Object.fromEntries(
+  Object.entries(
+    import.meta.glob('/node_modules/country-flag-icons/3x2/*.svg', {
+      query: '?no-inline',
+      import: 'default',
+      eager: true,
+    })
+  ).map(([file, url]) => [file.slice(file.lastIndexOf('/') + 1, -4), url])
+);
+
 export function FlagIcon({ code, className, sx, ...other }) {
-  if (!code) {
+  const src = code ? FLAGS[code.toUpperCase()] : null;
+  if (!src) {
     return null;
   }
 
   return (
     <FlagRoot className={mergeClasses([flagIconClasses.root, className])} sx={sx} {...other}>
-      <FlagImg
-        loading="lazy"
-        alt={code}
-        src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${code?.toUpperCase()}.svg`}
-        className={flagIconClasses.img}
-      />
+      <FlagImg loading="lazy" alt={code} src={src} className={flagIconClasses.img} />
     </FlagRoot>
   );
 }
