@@ -39,8 +39,14 @@ import { buildReceiptHtml } from './receipt-html';
 
 /** Fetches a sale's receipt and prints it. */
 export async function printSaleReceipt(saleId) {
-  const receipt = await fetchSaleReceipt(saleId);
-  const html = buildReceiptHtml(receipt, { logoUrl: brandingFileUrl(receipt.business?.logo_path) });
+  const [receipt, { paperWidth }] = await Promise.all([
+    fetchSaleReceipt(saleId),
+    hardware.getSettings(),
+  ]);
+  const html = buildReceiptHtml(receipt, {
+    logoUrl: brandingFileUrl(receipt.business?.logo_path),
+    width: paperWidth,
+  });
   return hardware.printReceipt(html);
 }
 

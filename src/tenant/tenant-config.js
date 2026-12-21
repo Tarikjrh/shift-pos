@@ -1,3 +1,5 @@
+import { parseTenantAddress, validateTenantConfig } from './tenant-address';
+
 // ----------------------------------------------------------------------
 
 /**
@@ -5,9 +7,9 @@
  *
  * - Web: each tenant has its own Vercel project with its own env vars
  *   (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TENANT_NAME).
- * - Electron (phase 6): the till is set up once from the tenant's web address.
- *   We fetch `<address>/tenant.json` (emitted at build time, see vite.config.js)
- *   and store it on the device, which overrides the env values.
+ * - Desktop app: built without a tenant (vite --mode electron). The till is set up once from
+ *   the tenant's web address (<DeviceSetupView />): we read `<address>/tenant.json` (emitted at
+ *   build time, see vite.config.js) and store it on the device, which overrides the env values.
  *
  * Only public values live here: the anon key is meant to be shipped to clients.
  */
@@ -47,33 +49,39 @@ export function isTenantConfigured() {
 }
 
 /**
- * Electron setup: read a tenant's public config from its web address.
- * @param {string} webAddress e.g. "acme.shiftpos.app" or "https://acme.shiftpos.app"
+ * Desktop setup: read a tenant's public config from its web address
+ * ("acme.shiftpos.app"). In the desktop app the main process fetches it (the bundled app's
+ * origin is app://shiftpos, so a browser fetch would hit CORS); elsewhere we fetch directly.
+ * Resolves to { name, supabaseUrl, supabaseAnonKey, address }; throws a readable Error.
  */
 export async function fetchTenantConfig(webAddress) {
-  const base = /^https?:\/\//i.test(webAddress) ? webAddress : `https://${webAddress}`;
-  const response = await fetch(new URL('/tenant.json', base), { cache: 'no-store' });
+  const origin = parseTenantAddress(webAddress);
 
-  if (!response.ok) {
-    throw new Error(`No Shift POS tenant found at ${base}`);
+  if (typeof window !== 'undefined' && window.shiftpos?.fetchTenantConfig) {
+    const result = await window.shiftpos.fetchTenantConfig(origin);
+    if (!result?.ok)
+      throw new Error(result?.error || `No Shift POS business was found at ${origin}.`);
+    return { ...validateTenantConfig(result.config), address: origin };
   }
 
-  const config = await response.json();
-
-  if (!isValid(config)) {
-    throw new Error(`The tenant at ${base} is not configured correctly`);
+  let response;
+  try {
+    response = await fetch(`${origin}/tenant.json`, { cache: 'no-store' });
+  } catch {
+    throw new Error(`Could not reach ${origin}. Check the address and the internet.`);
   }
+  if (!response.ok) throw new Error(`No Shift POS business was found at ${origin}.`);
 
-  return config;
+  return { ...validateTenantConfig(await response.json().catch(() => null)), address: origin };
 }
 
 export function saveDeviceTenantConfig(config) {
   if (!isValid(config)) throw new Error('Invalid tenant config');
 
-  const { name = '', supabaseUrl, supabaseAnonKey } = config;
+  const { name = '', supabaseUrl, supabaseAnonKey, address = '' } = config;
   window.localStorage.setItem(
     DEVICE_STORAGE_KEY,
-    JSON.stringify({ name, supabaseUrl, supabaseAnonKey })
+    JSON.stringify({ name, supabaseUrl, supabaseAnonKey, address })
   );
 }
 

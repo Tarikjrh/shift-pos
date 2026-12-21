@@ -1,6 +1,11 @@
 import { it, expect, describe } from 'vitest';
 
-import { escapeHtml, buildReceiptHtml, buildSessionReportHtml } from './receipt-html';
+import {
+  escapeHtml,
+  buildReceiptHtml,
+  buildTestReceiptHtml,
+  buildSessionReportHtml,
+} from './receipt-html';
 
 const CURRENCIES = [
   { code: 'USD', symbol: '$', decimals: 2, cash_rounding: 0.01, is_base: true },
@@ -131,5 +136,30 @@ describe('buildSessionReportHtml', () => {
 describe('escapeHtml', () => {
   it('escapes quotes too', () => {
     expect(escapeHtml(`"a" 'b'`)).toBe('&quot;a&quot; &#39;b&#39;');
+  });
+});
+
+describe('buildTestReceiptHtml', () => {
+  it('describes the setup, escaped, at the paper width', () => {
+    const html = buildTestReceiptHtml({
+      businessName: 'Salon <Rita>',
+      deviceName: 'Counter',
+      printer: 'POS-80',
+      mode: 'ESC/POS',
+      width: 58,
+      printedAt: '2026-12-21T10:30:00Z',
+    });
+    expect(html).toContain('Salon &lt;Rita&gt;');
+    expect(html).toContain('POS-80');
+    expect(html).toContain('size: 58mm auto');
+    expect(html).toContain('|&lt; 48 mm &gt;|');
+    expect(html).toContain('dir="rtl"');
+  });
+
+  it('falls back to the system default printer and 80 mm', () => {
+    const html = buildTestReceiptHtml();
+    expect(html).toContain('System default');
+    expect(html).toContain('size: 80mm auto');
+    expect(html).not.toContain('<img');
   });
 });

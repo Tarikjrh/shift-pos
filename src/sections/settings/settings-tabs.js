@@ -35,6 +35,13 @@ export const SETTINGS_TABS = [
     permission: ['registers.manage'],
   },
   {
+    // this computer's printer, drawer and scanner (kept on the device)
+    label: 'Hardware',
+    icon: 'solar:printer-minimalistic-bold',
+    href: paths.dashboard.settings.hardware,
+    permission: ['registers.manage'],
+  },
+  {
     label: 'Locations',
     icon: 'solar:map-point-bold-duotone',
     href: paths.dashboard.settings.locations,

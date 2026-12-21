@@ -1,4 +1,5 @@
 import { createWedgeDetector } from './scanner';
+import { validateHardwareSettings, normalizeHardwareSettings } from './settings';
 
 // ----------------------------------------------------------------------
 
@@ -46,10 +47,36 @@ function printHtml(html) {
   });
 }
 
+const SETTINGS_KEY = 'shiftpos.hardware';
+
+function readSettings() {
+  try {
+    return normalizeHardwareSettings(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)));
+  } catch {
+    return normalizeHardwareSettings({});
+  }
+}
+
 /** The browser: print dialog, no cash drawer, keyboard-wedge scanners. */
 export const webAdapter = {
   name: 'web',
-  capabilities: { silentPrint: false, cashDrawer: false, serialScanner: false },
+  capabilities: { desktop: false, silentPrint: false, cashDrawer: false, serialScanner: false },
+
+  // only the paper width matters in a browser; kept in this browser's storage
+  getSettings: async () => readSettings(),
+
+  async saveSettings(input) {
+    const { value, errors } = validateHardwareSettings({ ...readSettings(), ...input });
+    if (Object.keys(errors).length) return { ok: false, errors };
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(value));
+    return { ok: true, settings: value };
+  },
+
+  listSerialPorts: async () => [],
+
+  scannerStatus: async () => ({ state: 'off', path: '', message: '' }),
+
+  appInfo: async () => null,
 
   printReceipt: (html) => printHtml(html),
 

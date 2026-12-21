@@ -249,3 +249,47 @@ export function buildSessionReportHtml(report, { currencies = [], width = 80 } =
 
   return page(body, { width, title: `${title} ${session.number}` });
 }
+
+/**
+ * A test page for the hardware settings: checks the paper width (the framed box must print
+ * with both side borders), Arabic text, a logo when there is one, and the cut.
+ * info: { businessName, deviceName, printer, mode, width, logoUrl, printedAt }
+ */
+export function buildTestReceiptHtml({
+  businessName = '',
+  deviceName = '',
+  printer = '',
+  mode = '',
+  width = 80,
+  logoUrl = null,
+  printedAt = new Date(),
+} = {}) {
+  const body = [
+    logoUrl ? `<img class="logo" src="${escapeHtml(logoUrl)}" alt="">` : '',
+    `<div class="c big">Printer test</div>`,
+    businessName ? `<div class="c">${escapeHtml(businessName)}</div>` : '',
+    `<div class="c s">${dateTime(printedAt)}</div>`,
+    '<hr>',
+    '<table>',
+    deviceName ? row('Till', escapeHtml(deviceName)) : '',
+    row('Printer', escapeHtml(printer || 'System default')),
+    mode ? row('Mode', escapeHtml(mode)) : '',
+    row('Paper', `${width} mm`),
+    '</table>',
+    '<hr>',
+    // both side borders must print: then nothing is cut off at the edges
+    `<div class="c b" style="border: 2px solid #000; padding: 1mm 0">|&lt; ${width === 58 ? 48 : 72} mm &gt;|</div>`,
+    '<table>',
+    row('Shampoo 250ml', '$10.00'),
+    row('Hair cut', 'LBP 1,790,000'),
+    row('<span class="b">Total</span>', '<span class="b">$30.00</span>', 'b'),
+    '</table>',
+    '<hr>',
+    '<div class="c" dir="rtl" lang="ar">شكراً لزيارتكم — اختبار الطابعة</div>',
+    '<div class="c s">Merci de votre visite</div>',
+    '<hr>',
+    '<div class="c s">If this is readable and nothing is cut off, printing works.</div>',
+  ].join('');
+
+  return page(body, { width, title: 'Printer test' });
+}

@@ -55,7 +55,9 @@ export function MoneyField({ currency, value, onChange, ...other }) {
 
 /** Prints an X/Z report. */
 export async function printSessionReport(report, currencies) {
+  const { paperWidth } = await hardware.getSettings();
   const html = buildSessionReportHtml(report, {
+    width: paperWidth,
     currencies: currencies.map((c) => ({
       code: c.code,
       symbol: c.symbol,

@@ -6,6 +6,8 @@ export * from './settings-taxes-view';
 
 export * from './settings-business-view';
 
+export * from './settings-hardware-view';
+
 export * from './settings-locations-view';
 
 export * from './settings-currencies-view';

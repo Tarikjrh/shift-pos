@@ -53,6 +53,7 @@ const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/c
 const SettingsLocationsPage = lazy(() => import('src/pages/dashboard/settings/locations'));
 const SettingsRolesPage = lazy(() => import('src/pages/dashboard/settings/roles'));
 const SettingsTillsPage = lazy(() => import('src/pages/dashboard/settings/tills'));
+const SettingsHardwarePage = lazy(() => import('src/pages/dashboard/settings/hardware'));
 const SettingsTaxesPage = lazy(() => import('src/pages/dashboard/settings/taxes'));
 
 // ----------------------------------------------------------------------
@@ -129,6 +130,7 @@ export const dashboardRoutes = [
           { path: 'locations', element: <SettingsLocationsPage /> },
           { path: 'roles', element: <SettingsRolesPage /> },
           { path: 'tills', element: <SettingsTillsPage /> },
+          { path: 'hardware', element: <SettingsHardwarePage /> },
           { path: 'taxes', element: <SettingsTaxesPage /> },
         ],
       },
