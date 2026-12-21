@@ -38,7 +38,8 @@
     "electron:pack": "yarn electron:build:app && electron-builder --config electron-builder.config.cjs --dir",
     "electron:build:mac": "yarn electron:build:app && electron-builder --config electron-builder.config.cjs --mac",
     "electron:build:win": "yarn electron:build:app && electron-builder --config electron-builder.config.cjs --win",
-    "i18n:review": "node scripts/i18n/review.mjs"
+    "i18n:review": "node scripts/i18n/review.mjs",
+    "i18n:check": "node scripts/i18n/check.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
