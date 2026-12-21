@@ -574,7 +574,7 @@ None right now. New questions go here as they come up.
 - Services are never restocked by a refund (their components were used); a void puts the components back.
 - Staff without `sales.refund` / `sales.void` / `sales.edit` need a manager PIN, which only works on a registered till.
 - In Inventory → Movements, refund movements show their RF number but don't link to the sale (the view has no sale id); sale and void movements do.
-- Tested by 94 database tests and unit tests (refund math, receipts, Z report, edit diffs); the screens (sales list, sale detail, refund / void / edit dialogs, reprints) were built but **not yet checked in a browser**.
+- Checked in the browser (back office, not a registered till): sales list with filters (method, period, search, till session), sale detail, an edit (client + note, and the refused cash → card switch on a sale that gave change), a void (cash to hand back, stock and the service's component back), a partial card refund in LBP at the sale's rate (stock back at its cost), History. **Not checked in the browser:** cash refunds from a till, manager PIN approvals (admin has every permission; database tests cover them), the print dialog / paper layout of reprints and refund slips (HTML unit-tested), the Z report after refunds (database-tested).
 - `sale_list` works out sellers and payment methods per row with subqueries; fine for now, add stored / indexed columns if sales grow large. The period filter uses the device's time zone. No CSV export of sales yet (reports, phase 9).
 
 **Known limits to revisit (phase 6, the desktop app):**
