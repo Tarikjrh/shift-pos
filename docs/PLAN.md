@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–8 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll); Phase 9 (reports & dashboard) next.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) next.**
 
 ## Status: what's built so far
 
@@ -23,8 +23,9 @@
 | **Till** | Full-screen sale screen on registered tills (`/pos`, where PIN sign-in lands): product tiles by category, search, barcode scan, variant picker, cart with line/cart discounts (% or amount), price changes, seller per line, client or walk-in (quick create), hold/resume. Payment by method and currency with the amount due and change in any currency (or a mix), cash rounding recorded on the sale, manager approvals for discounts above the limit and price changes, safe retry. Receipts and X/Z reports (browser print, 80/58 mm). Register sessions: float per currency, cash in/out, blind close with counts, over/short per currency. Idle lock |
 | **Sales** | Sales list (server-side; filters in the URL: store, period, status, paid by, paid in, seller, client, till session) and sale detail (lines with sellers and what was refunded, payments and change per currency, rates snapshot, rounding, refunds, revisions, History). Refunds by line (restock per line, money back by method and currency at the sale's rates, cash from an open till's drawer, refund slip), voids (while the till session is open, refused once refunded), edits kept as revisions (client, note, seller per line, payment method while the session is open; after close only with the setting + `sales.edit_after_close`), manager PIN approvals for all three. Receipt reprints (marked COPY, with refunds or VOIDED); Z report with refunds, cash refunds and voids |
 | **Staff, time & payroll** | Pay setup per person (monthly salary or hourly, overtime rate, net split across currencies) and a default commission. Time clock on the till's lock screen with a PIN (clock in/out, breaks), timesheets with overtime per day or week, shifts added / corrected / deleted by managers with a reason (audited). Commission rules (product > category > staff default > business default; % before tax or fixed per item) and a commission ledger fed by sales, refunds, voids and seller edits; statements per person (PDF). Payroll runs per period (draft → approved → paid, locked once paid): base pay, hours, overtime, commissions, bonuses, deductions, advances, net per pay currency; payslip PDFs, CSV export |
+| **Reports & dashboard** | 35 reports (sales, currency, profit, inventory, purchasing, clients, staff, cash, tax) run in Postgres: filters in the URL (period, day/week/month, location, staff, category, currency, days), chart, server-side sorted and paged grid with totals, CSV of the whole filtered result built by the server, PDF. Base currency except tenders and cash drawers (per currency). Profit and tax need `reports.financial`; costs only for people who see them. Dashboard: today's sales vs yesterday, last 14 days, today by hour, top sellers, live tills, exchange rates, low stock |
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
-| **Tests** | 696 database tests (pgTAP, on the dev project), 244 unit tests (Vitest) |
+| **Tests** | 779 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -136,6 +137,8 @@ src/
                   #   scanner), the desktop adapter (window.shiftpos), device hardware settings
   pos/            # cart pricing, payment settlement, refund amounts, mirroring the database (unit-tested)
   payroll/        # overtime split, commission amounts, pay lines, currency split, mirroring the database (unit-tested)
+  sections/report/  # report catalogue (titles, filters, columns, charts), report list + report screen, CSV / PDF
+  sections/overview/ # the dashboard (/dashboard) widgets
   sections/pos/   # the till sale screen, payment, receipts / refund slips / Z report HTML, register dialogs
   sections/sale/  # sales list, sale detail, refund / void / edit dialogs, reprints
   sections/payroll/ # Staff tabs Time, Commissions (+ rules), Payroll (runs, adjustments), pay dialog, payslip /
@@ -414,6 +417,8 @@ All built as Postgres functions/views with date range, location, staff, category
 - **Tax:** tax collected by rate/period
 - **Dashboard:** today's sales, live register status, current rate, low-stock alerts, top sellers
 
+**As built (phase 9):** each report is `private.report_<key>(filters jsonb)`; the app calls `run_report(key, {filters, sort, desc, offset, limit, totals})` (sorting, paging and totals on the server), `report_csv(key, {filters, sort, desc, columns})` (the whole filtered result as CSV, BOM + CRLF, formulas defused), `available_reports()` and `dashboard(location)`. Who may run what is `private.report_permissions()` (mirrored by `src/sections/report/report-defs.js`, checked by a unit test). Filters: `from`/`to` (days in the business time zone, default the last 30 days, at most three years), `location_id` (must be one you work at; none = all yours), `staff_id`, `category_id` (with subcategories), `currency`, `group` (day/week/month), `days`. Sales reports read completed sales by completion day (voids out; net = total − refunded, refunds against the sale's day); the refunds, voids, tax-refunded and tender reports use the day the refund / void happened. Not built as reports (the screens already cover them): movement history (Inventory → Movements), supplier price history, Z-reports (sale screens and the till).
+
 ---
 
 ## 13. Messaging (WhatsApp + SMS via Twilio)
@@ -522,8 +527,8 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Payroll runs (draft → approve → paid), payslip PDFs, CSV export (Staff › Payroll; bonuses, deductions & advances)
 
 ### Phase 9: Reports & dashboard
-- [ ] Report functions + report pages (§12), CSV/PDF export
-- [ ] Real dashboard widgets (reuse template chart/widget patterns from git history)
+- [x] Report functions + report pages (§12), CSV/PDF export (Reports in the nav; 35 reports)
+- [x] Real dashboard widgets (today vs yesterday, 14 days, by hour, top sellers, tills, rates, low stock)
 
 ### Phase 10: Hardening & launch
 - [ ] Translation pass: every screen in Arabic and French (UI text is mostly English so far; RTL already works)
@@ -571,6 +576,18 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 None right now. New questions go here as they come up.
 
+**Known limits to revisit (phase 9, reports & dashboard):**
+- Reports are computed on the fly from the ledgers (no summary tables). Fine for a shop's volumes; a busy tenant may need indexed summaries or materialized views (phase 10 performance pass). `run_report` builds every row before paging, so very long lists (thousands of variants) cost more than one page.
+- Report period presets are worked out on the device and read as days in the business time zone (both Beirut for now).
+- Product, category and location names in reports are today's names, not the names when sold (sale lines keep a snapshot of the item name, used for the variant report). The category filter uses each product's current category.
+- Net sales count refunds against the day of the sale (as the sales list does); the refunds report, tax refunded and the tender reports use the refund's day. Commissions use `earned_at`; hours the local day the shift started.
+- Stock value uses today's average cost and counts only stock above zero (items below zero are counted apart). Dead stock = in stock longer than N days with no sale or service use at that location.
+- Lapsed clients use the clients' cached stats across all locations (no location filter). New vs returning: "new" = first purchase ever (any location) in that period.
+- Tender and drawer reports never add currencies together; their base values use the rates on each payment. Cash over/short is per currency only.
+- PDFs are generated in the browser (English, Roboto, first 5,000 rows); CSV is built by the server with every row. Charts show the top 10 (8 for donuts) or every period.
+- Manager role has `reports.view` but not `reports.financial`: no profit, tax or payroll summary for managers unless a role adds it.
+- Checked in the browser (admin, localhost, not a till): dashboard (working location: $64.10 net, 3 sales, $17.10 refunded, 14-day and hourly charts, top sellers, 6 tills / 4 open, LBP rate, 1 low-stock item), the report list, sales by day (chart, totals, sorting by net into the URL, grouping by week and month), sales by product, payment method (donut), tenders per currency (LBP 85,000 change, LBP 1,530,450 refunded = $17.10), rate history (line), profit by product, stock value (all locations), register sessions, refunds and voids (links to the sale), hours, commissions ($1.95 − $1.00), top clients, CSV (read back) and PDF (rendered). **Not checked in the browser:** the remaining reports one by one (all are covered by `90_reports.test.sql`), a manager or cashier login (permissions are database-tested), very large data, the PDF of a multi-page report, Electron.
+
 **Known limits to revisit (phase 8, staff, time & payroll):**
 - Commissions start at the phase 8 migration; sales before it never earn any. Rule changes don't touch past entries. A seller change gives the new seller the line's commission under today's rules (not the rules at the sale).
 - Commission and pay are in the base currency; a salary can't be set in LBP. The net per currency is rounded to the currency's decimals, not its cash step (LBP 545,950, not 545,000 / 550,000).
@@ -591,7 +608,7 @@ None right now. New questions go here as they come up.
 - Staff without `sales.refund` / `sales.void` / `sales.edit` need a manager PIN, which only works on a registered till.
 - In Inventory → Movements, refund movements show their RF number but don't link to the sale (the view has no sale id); sale and void movements do.
 - Checked in the browser (back office, not a registered till): sales list with filters (method, period, search, till session), sale detail, an edit (client + note, and the refused cash → card switch on a sale that gave change), a void (cash to hand back, stock and the service's component back), a partial card refund in LBP at the sale's rate (stock back at its cost), History. **Not checked in the browser:** cash refunds from a till, manager PIN approvals (admin has every permission; database tests cover them), the print dialog / paper layout of reprints and refund slips (HTML unit-tested), the Z report after refunds (database-tested).
-- `sale_list` works out sellers and payment methods per row with subqueries; fine for now, add stored / indexed columns if sales grow large. The period filter uses the device's time zone. No CSV export of sales yet (reports, phase 9).
+- `sale_list` works out sellers and payment methods per row with subqueries; fine for now, add stored / indexed columns if sales grow large. The period filter uses the device's time zone. Sales CSV comes from the reports (refunds, voids, discounts, sales by …) rather than the sales list.
 
 **Known limits to revisit (phase 6, the desktop app):**
 - Tested on macOS only, without till hardware: the shell, bridge, device setup, settings and test page in the dev and packaged app; driver printing as PDF (same page as the silent print); ESC/POS bytes decoded back to an image; raw jobs and drawer pulses received by a stand-in network printer on port 9100. **Not tested:** a real silent print, a thermal printer by USB (`lp -o raw`), a cash drawer opening, a serial scanner reading codes, anything on Windows (raw spooler path, silent print), and the Windows installer (the cross-build timed out downloading Electron for Windows here). Try them on a till with Settings > Hardware.
@@ -625,7 +642,7 @@ None right now. New questions go here as they come up.
 - Receiving more than ordered is allowed (the order then shows as received); there's no over-receipt warning yet.
 - Supplier invoices, payments and balances (accounts payable) aren't tracked; only goods and their cost.
 - The variant cost is one average across all locations (no per-location costing).
-- Purchase orders aren't printable / emailable yet (reports & PDFs come in phase 9).
+- Purchase orders aren't printable / emailable yet (reports list open orders and received vs ordered, with CSV/PDF).
 
 **Known limits to revisit (phase 3, inventory):**
 - A transfer shortage is written off in transit (recorded on the line, not booked anywhere else). If the sender simply sent less, fix the source with an adjustment.
