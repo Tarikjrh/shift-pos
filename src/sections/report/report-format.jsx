@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import dayjs from 'dayjs';
+import { useMemo, useCallback } from 'react';
 
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
@@ -8,13 +9,15 @@ import { RouterLink } from 'src/routes/components';
 
 import { fDate, fDateTime } from 'src/utils/format-time';
 
+import { formatMoney } from 'src/money';
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 
 import { Label } from 'src/components/label';
 
 import { formatQty } from 'src/sections/inventory/stock-utils';
 
-import { formatPeriodLabel } from './report-utils';
+import { english, formatPeriodLabel } from './report-utils';
 
 // ----------------------------------------------------------------------
 
@@ -28,6 +31,24 @@ const STATUS_COLORS = {
   partially_received: 'warning',
   received: 'success',
   closed_po: 'default',
+};
+
+const STATUS_LABELS = {
+  low: tKey('Low'),
+  out: tKey('Out of stock'),
+  negative: tKey('Below zero'),
+  open: tKey('Open'),
+  closed: tKey('Closed'),
+  ordered: tKey('Ordered'),
+  partially_received: tKey('Partly received'),
+  received: tKey('Received'),
+};
+
+const METHOD_LABELS = {
+  cash: tKey('Cash'),
+  card: tKey('Card'),
+  transfer: tKey('Transfer'),
+  other: tKey('Other'),
 };
 
 const humanize = (v) =>
@@ -47,11 +68,23 @@ const LINKS = {
 };
 
 /**
- * Formats report values: formatValue(column, row) -> text (also used by the PDF),
- * renderValue(column, row) -> a grid cell (links, labels, negative amounts in red).
+ * Formats report values: formatValue(column, row) -> text, renderValue(column, row) -> a grid
+ * cell (links, labels, negative amounts in red). english: words in English (the PDF export).
  */
-export function useReportFormat({ group = 'day' } = {}) {
-  const { format, base } = useCurrencies();
+export function useReportFormat({ group = 'day', english: inEnglish = false } = {}) {
+  const { format: screenFormat, base, byCode } = useCurrencies();
+  const { t: translate } = useTranslate('reports');
+  const t = inEnglish ? english : translate;
+  // The PDF (English, Latin font): plain amounts and English dates whatever the app's language
+  // (the screen's format isolates amounts for Arabic, and dayjs follows the app's language).
+  const format = useMemo(
+    () =>
+      inEnglish
+        ? (amount, code) =>
+            formatMoney(Number(amount), byCode[code] ?? { code: code ?? base?.code, decimals: 2 })
+        : screenFormat,
+    [inEnglish, screenFormat, byCode, base?.code]
+  );
 
   const formatValue = useCallback(
     (column, row, value = row?.[column.key]) => {
@@ -67,25 +100,29 @@ export function useReportFormat({ group = 'day' } = {}) {
         case 'count':
           return formatQty(value);
         case 'hours':
-          return `${formatQty(value)} h`;
+          return t('{{hours}} h', { hours: formatQty(value) });
         case 'percent':
           return `${formatQty(Math.round(Number(value) * 100) / 100)}%`;
         case 'datetime':
-          return fDateTime(value);
+          return inEnglish
+            ? dayjs(value).locale('en').format('DD MMM YYYY h:mm a')
+            : fDateTime(value);
         case 'date':
-          return fDate(value);
+          return inEnglish ? dayjs(value).locale('en').format('DD MMM YYYY') : fDate(value);
         case 'period':
-          return formatPeriodLabel(value, group);
+          return formatPeriodLabel(value, group, inEnglish ? undefined : t);
         case 'bool':
-          return value ? 'Yes' : '';
+          return value ? t('Yes') : '';
         case 'method':
-        case 'status':
-          return humanize(value);
+        case 'status': {
+          const label = (column.type === 'method' ? METHOD_LABELS : STATUS_LABELS)[value];
+          return label ? t(label) : humanize(value);
+        }
         default:
           return String(value);
       }
     },
-    [format, base?.code, group]
+    [format, base?.code, group, t, inEnglish]
   );
 
   const renderValue = useCallback(

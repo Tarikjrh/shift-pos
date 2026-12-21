@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 
 // MUI Core Locales
@@ -19,6 +20,28 @@ export const supportedLngs = ['en', 'ar', 'fr'];
 // Fallback and default namespace
 export const fallbackLng = 'en';
 export const defaultNS = 'common';
+
+/**
+ * Every namespace (one JSON per language in langs/<lang>/), loaded when the app starts (only the
+ * current language and English): helpers outside React (fixedT) and shared filters can then
+ * translate on any screen. A test keeps this list equal to the files.
+ */
+export const namespaces = [
+  'common',
+  'messages',
+  'nav',
+  'auth',
+  'till',
+  'receipt',
+  'sales',
+  'clients',
+  'catalog',
+  'inventory',
+  'purchasing',
+  'staff',
+  'reports',
+  'settings',
+];
 
 // Storage config
 export const storageConfig = {
@@ -80,7 +103,7 @@ export const i18nResourceLoader = resourcesToBackend(
  * suffixes (`_one`, `_other`; Arabic also `_zero`, `_two`, `_few`, `_many`).
  * `src/locales/translations.test.js` checks every t('…') in the code has its ar / fr entries.
  */
-export function i18nOptions(lang = fallbackLng, namespace = defaultNS) {
+export function i18nOptions(lang = fallbackLng, namespace = namespaces) {
   return {
     // debug: true,
     supportedLngs,
@@ -106,4 +129,13 @@ export function getCurrentLang(lang) {
   }
 
   return allLangs.find((l) => l.value === lang) ?? fallbackLang;
+}
+
+/**
+ * The data grid's texts in the current language ("Rows per page", "1–25 of 80"…). A grid given its
+ * own `localeText` prop loses the theme's (the prop replaces it), so spread these first:
+ *   localeText={{ ...gridLocaleText(), noRowsLabel: t('No sales yet') }}
+ */
+export function gridLocaleText(lang = i18next.resolvedLanguage) {
+  return getCurrentLang(lang).systemValue?.components?.MuiDataGrid?.defaultProps?.localeText ?? {};
 }

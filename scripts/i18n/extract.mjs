@@ -23,6 +23,12 @@ const NAMESPACE = /useTranslate\(\s*'([\w-]+)'\s*\)|\/\/\s*i18n-namespace:\s*([\
 const CALL =
   /\b(t|tKey)\(\s*(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\$])*)`)\s*(,\s*\{(?:[^)]*?,)?\s*count\b)?/g;
 
+/** The code without comments (an example t('…') in a doc comment is not a key). */
+function stripComments(code) {
+  // line comments first: one may contain "/*" (a path like migrations/*.sql)
+  return code.replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
 function unescape(text) {
   return text.replace(/\\(['"`\\])/g, '$1').replace(/\\n/g, '\n');
 }
@@ -37,7 +43,7 @@ export function extractKeys(srcDir = path.join(ROOT, 'src')) {
     // a file uses one namespace (the first): keep files simple
     const ns = namespaces[0];
     const keys = (result[ns] ??= new Map());
-    for (const m of code.matchAll(CALL)) {
+    for (const m of stripComments(code).matchAll(CALL)) {
       const key = unescape(m[2] ?? m[3] ?? m[4]);
       const entry = keys.get(key) ?? { plural: false, files: new Set() };
       if (m[1] === 't' && m[5]) entry.plural = true;
