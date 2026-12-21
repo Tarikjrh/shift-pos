@@ -45,4 +45,11 @@ contextBridge.exposeInMainWorld('shiftpos', {
 
   // about this install
   appInfo: () => invoke('app:info'),
+
+  // errors of the main process, for the app's monitoring (src/monitoring)
+  onMainError(callback) {
+    const listener = (_event, error) => callback(error);
+    ipcRenderer.on('app:main-error', listener);
+    return () => ipcRenderer.removeListener('app:main-error', listener);
+  },
 });

@@ -10,6 +10,12 @@ import { getSettings, saveSettings } from './settings-store.js';
 import { contentSecurityPolicy } from './content-security-policy.js';
 import { openDrawer, listPrinters, printReceipt } from './printing.js';
 import { secureGet, secureSet, secureRemove, secureStoreAvailable } from './secure-store.js';
+import {
+  logMainError,
+  attachErrorReceiver,
+  detachErrorReceiver,
+  installMainErrorHandlers,
+} from './main-errors.js';
 
 // ----------------------------------------------------------------------
 
@@ -49,6 +55,9 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ]);
+
+// main-process errors: logged to <userData>/logs/main.log and handed to the page's monitoring
+installMainErrorHandlers();
 
 // one Shift POS per computer: the serial port and printer can't be shared
 if (!app.requestSingleInstanceLock()) {
@@ -127,7 +136,16 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  // the page reports main-process errors (src/monitoring) once it has loaded
+  mainWindow.webContents.on('did-finish-load', () => {
+    const contents = mainWindow?.webContents;
+    if (contents && isOwnPage(contents.getURL())) {
+      attachErrorReceiver((error) => contents.send('app:main-error', error));
+    }
+  });
+
   mainWindow.on('closed', () => {
+    detachErrorReceiver();
     mainWindow = null;
   });
 
@@ -137,9 +155,15 @@ function createWindow() {
 // ----------------------------------------------------------------------
 
 function handle(channel, fn) {
-  ipcMain.handle(channel, (event, ...args) => {
+  ipcMain.handle(channel, async (event, ...args) => {
     if (!isOwnPage(event.senderFrame?.url ?? '')) throw new Error('Not allowed');
-    return fn(...args);
+    try {
+      return await fn(...args);
+    } catch (error) {
+      // the page gets the error (a printer offline…); this keeps a trace for support
+      logMainError(error, channel);
+      throw error;
+    }
   });
 }
 
