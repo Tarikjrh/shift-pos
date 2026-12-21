@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops and app hardening done.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops, app hardening and error monitoring done.**
 
 ## Status: what's built so far
 
@@ -26,7 +26,8 @@
 | **Reports & dashboard** | 35 reports (sales, currency, profit, inventory, purchasing, clients, staff, cash, tax) run in Postgres: filters in the URL (period, day/week/month, location, staff, category, currency, days), chart, server-side sorted and paged grid with totals, CSV of the whole filtered result built by the server, PDF. Base currency except tenders and cash drawers (per currency). Profit and tax need `reports.financial`; costs only for people who see them. Dashboard: today's sales vs yesterday, last 14 days, today by hour, top sellers, live tills, exchange rates, low stock |
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Till token encrypted with the OS keychain; Content-Security-Policy on the app and on receipts. Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
 | **Security** | Schema-wide security tests (RLS everywhere, nothing for signed-out users but branding / setup status / the till's lock screen, definer internals closed, read-only views, hidden costs) and a role-by-role suite (Admin, Manager, Staff at two stores, Warehouse, Client, a signed-in stranger, custom roles). History (audit log) follows the rules of the table each row came from |
-| **Tests** | 971 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
+| **Monitoring** | Unexpected errors (browser, desktop app and its main process) go to Sentry when configured and to each tenant's own App errors list (Settings, `audit.view`), without personal data; mistakes people make aren't reported; `yarn tenants:status` counts the last day's |
+| **Tests** | 987 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -556,7 +557,8 @@ Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP
 - [x] Multi-tenant ops: migrate-all dry run, version report, rollback plan (`yarn tenants:migrate --dry-run`, `yarn tenants:status`, `scripts/tenants/RUNBOOK.md`)
 - [x] App hardening (from the phase 6 limits): Content-Security-Policy for the web (`vercel.json`, with security headers) and the desktop app (one source, `electron/content-security-policy.js`), the till token in the OS keychain on the desktop, receipts print without scripts
 - [ ] Performance: indexes, report query plans, large seed data
-- [ ] Backups/PITR per project, error monitoring, logging
+- [x] Error monitoring and logging: Sentry (when the build has `VITE_SENTRY_DSN`) + each tenant's `app_errors` (Settings > App errors), desktop main-process log; where to look in `scripts/tenants/RUNBOOK.md`
+- [ ] Backups/PITR per project: restore steps in the runbook and the report's backup line are done; turning on backups / PITR per tenant is the owner's decision in Supabase
 - [ ] Onboarding wizard for new tenants, docs, demo tenant
 
 ### Phase 11: Messaging (last)
@@ -597,8 +599,16 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 None right now. New questions go here as they come up.
 
+**Known limits to revisit (phase 10, error monitoring):**
+- Sentry needs an account and its DSN set where the app is built (Vercel per tenant, the desktop build): until then errors only reach each tenant's App errors list. Steps in `scripts/tenants/RUNBOOK.md`. Source maps aren't uploaded, so Sentry's stack traces from production builds are minified.
+- Errors before sign-in (sign-in page, till lock screen) go to Sentry only: the tenant log takes signed-in users' errors (anyone with the public key could otherwise write to it).
+- `app_errors` is a log: never deleted. The same error from the same person within an hour is one row; 30 new rows a minute per person at most.
+- Failed IPC calls on the desktop (a printer offline) are only in the till's `main.log`, not reported.
+- Sentry's session tracking (release health) is on: it sends a session start per page load (no personal data).
+- Checked: in a browser (dev server with a DSN pointing at a stand-in Sentry endpoint on this Mac, signed in as admin): an uncaught error, a timer error and an unhandled rejection reached both Sentry (tags, staff id only, no IP, URLs without queries, a phone number masked, one event per error, the repeat held back) and `app_errors` (person, device, page, version); Settings > App errors list and details; the test rows were deleted afterwards. Desktop shell: an uncaught error in the main process went to `main.log` and reached the page. `tenants:status` shows the line. **Not checked:** a real Sentry project, React render errors and failed queries end to end (unit-tested filters only), the packaged app, Windows.
+
 **Known limits to revisit (phase 10, app hardening):**
-- The policy still allows inline styles (`'unsafe-inline'` in style-src: MUI / emotion inject them) and WebAssembly (`'wasm-unsafe-eval'`: the PDF engine). Scripts: only the app's own. Network: `*.supabase.co` (a tenant on a custom Supabase domain must be added) and the Iconify API (icons outside the offline set). Error monitoring (next chunk) must add its host.
+- The policy still allows inline styles (`'unsafe-inline'` in style-src: MUI / emotion inject them) and WebAssembly (`'wasm-unsafe-eval'`: the PDF engine). Scripts: only the app's own. Network: `*.supabase.co` (a tenant on a custom Supabase domain must be added) and the Iconify API (icons outside the offline set). Sentry's ingest hosts (`*.sentry.io`) were added in the error monitoring chunk.
 - The signed-in session (Supabase's refresh token) is still in localStorage, on the web and the desktop app. Moving it to the keychain on the desktop is possible with the same secure store (Supabase accepts a custom storage).
 - macOS: with unsigned builds, the keychain may ask "Shift POS wants to use your confidential information" after an update changes the app's signature; signed builds (Developer ID) keep access. Not tried with a packaged, installed app.
 - Checked: in a browser on a production build served with the Vercel headers (`yarn start`), signed in as admin: dashboard (charts), products (Supabase pictures), clients (form validation), sales, inventory, purchasing, staff, payroll, settings, the language menu (flags), a report with its chart, PDF and CSV, with no policy violations after the fixes. In the desktop shell (unpackaged, built app from app://, scratch profile): the policy on the page, an injected inline script refused, the keychain store (encrypted file, survives a restart, other keys refused), a localStorage token moved on start, a receipt printed to PDF with its script not run and both a data: and a Supabase image shown. The packaged app contains the new files (`electron:pack`). **Not checked:** the packaged app running, Windows (DPAPI), receipt printing from a browser till under the policy, the headers on a real Vercel deployment, Electron with a signed-in tenant.

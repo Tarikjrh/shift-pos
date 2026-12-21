@@ -89,3 +89,36 @@ common schema.
 
 Note: tenants on different Postgres major versions can show different fingerprints for the same
 schema (the catalog prints definitions slightly differently). Keep tenants on the same version.
+
+## Monitoring and logs: where to look
+
+| What | Where |
+|---|---|
+| Unexpected app errors of a tenant (browser and desktop, signed-in users) | The tenant's **Settings > App errors** (people with `audit.view`); `yarn tenants:status` counts the last 24 h |
+| The same, across every tenant, with alerts | **Sentry** (if the build has `VITE_SENTRY_DSN`): tagged `tenant`, `shell` (web / desktop), `source`, `role`; the "Reference" in Settings > App errors is the Sentry fingerprint |
+| The desktop app's own process (printing, scanner, updates) | On the till: `~/Library/Application Support/Shift POS/logs/main.log` (macOS), `%APPDATA%\Shift POS\logs\main.log` (Windows); crashes also reach the two above |
+| Database, API, auth and Edge Function logs | Supabase dashboard of the tenant's project > Logs (kept a few days, depending on the plan) |
+| Who changed what | The History tab of a record (`audit_log`), Staff > Sign-ins |
+| Releases and builds | Vercel > the tenant's project > Deployments |
+
+Mistakes people make (a wrong PIN, a missing permission, a form not filled in) are not errors and
+aren't reported. Error reports carry no names, emails or IP addresses: the staff id and role only,
+pages without their query strings, and emails / phone-like numbers masked in what goes to Sentry
+(the tenant's own log keeps the full message).
+
+### Setting up Sentry (once, for every tenant)
+
+1. Create a Sentry organization and one project of type **React** (e.g. `shift-pos`); EU data region
+   if you prefer.
+2. Project settings > Security & Privacy: keep **Data Scrubber** on, turn on **Prevent Storing of IP
+   Addresses**.
+3. Copy the project's **DSN** and set `VITE_SENTRY_DSN` (and `VITE_SENTRY_ENVIRONMENT=production`) on
+   every tenant's Vercel project and wherever the desktop app is built, then redeploy / rebuild.
+4. Alerts: e.g. "a new issue" and "an issue seen more than 20 times in an hour", to your email.
+5. Check: open a tenant's site, then in Sentry the project's Issues stay empty until something breaks
+   (to test, run `setTimeout(() => { throw new Error('test') })` in the browser console while signed in:
+   it appears in Sentry and in Settings > App errors).
+
+Stack traces from production builds are minified until source maps are uploaded at build time
+(Sentry's Vite plugin with an auth token in the build environment): not set up yet.
+
