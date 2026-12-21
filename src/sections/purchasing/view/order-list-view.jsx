@@ -14,6 +14,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDate } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useCurrencies, useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   purchasingKeys,
@@ -43,6 +44,7 @@ import { PurchasingTabs } from '../purchasing-tabs';
 const DEFAULT_SORT = { field: 'created_at', direction: 'desc' };
 
 export function OrderListView() {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const { can } = usePermissions();
   const { format, base } = useCurrencies();
@@ -74,22 +76,25 @@ export function OrderListView() {
     locationFilterDef({
       locations: working.locations,
       working: working.location,
-      label: 'Deliver to',
+      label: t('Deliver to'),
     }),
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any status',
+      label: t('Status'),
+      allLabel: t('Any status'),
       minWidth: 170,
       options: [
-        { value: 'open', label: 'Open (not finished)' },
-        ...Object.entries(PURCHASE_ORDER_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+        { value: 'open', label: t('Open (not finished)') },
+        ...Object.entries(PURCHASE_ORDER_STATUSES).map(([value, s]) => ({
+          value,
+          label: t(s.label),
+        })),
       ],
     },
     {
       key: 'supplier',
-      label: 'Supplier',
-      allLabel: 'All suppliers',
+      label: t('Supplier'),
+      allLabel: t('All suppliers'),
       minWidth: 180,
       options: (suppliers.data ?? []).map((s) => ({ value: s.id, label: s.name })),
     },
@@ -98,7 +103,7 @@ export function OrderListView() {
   const columns = [
     {
       field: 'number',
-      headerName: 'Number',
+      headerName: t('Number'),
       width: 150,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
@@ -111,7 +116,7 @@ export function OrderListView() {
     },
     {
       field: 'supplier_name',
-      headerName: 'Supplier',
+      headerName: t('Supplier'),
       flex: 1.2,
       minWidth: 180,
       renderCell: ({ row }) => (
@@ -121,7 +126,7 @@ export function OrderListView() {
           </Typography>
           {row.supplier_reference && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Ref {row.supplier_reference}
+              {t('Ref {{reference}}', { reference: row.supplier_reference })}
             </Typography>
           )}
         </Box>
@@ -132,7 +137,7 @@ export function OrderListView() {
       : [
           {
             field: 'location_name',
-            headerName: 'Deliver to',
+            headerName: t('Deliver to'),
             flex: 0.7,
             minWidth: 130,
             sortable: false,
@@ -140,18 +145,20 @@ export function OrderListView() {
         ]),
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 140,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={PURCHASE_ORDER_STATUSES[row.status]?.color}>
-          {PURCHASE_ORDER_STATUSES[row.status]?.label ?? row.status}
+          {PURCHASE_ORDER_STATUSES[row.status]
+            ? t(PURCHASE_ORDER_STATUSES[row.status].label)
+            : row.status}
         </Label>
       ),
     },
     {
       field: 'received',
-      headerName: 'Received',
+      headerName: t('Received'),
       width: 140,
       sortable: false,
       renderCell: ({ row }) => {
@@ -170,13 +177,13 @@ export function OrderListView() {
     },
     {
       field: 'expected_at',
-      headerName: 'Expected',
+      headerName: t('Expected'),
       width: 120,
       valueGetter: (value) => (value ? fDate(value) : '—'),
     },
     {
       field: 'total_base',
-      headerName: 'Total',
+      headerName: t('Total'),
       width: 150,
       align: 'right',
       headerAlign: 'right',
@@ -201,8 +208,11 @@ export function OrderListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Purchasing"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Purchase orders' }]}
+        heading={t('Purchasing')}
+        links={[
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Purchase orders') },
+        ]}
         action={
           can('purchasing.manage') && (
             <Button
@@ -210,7 +220,7 @@ export function OrderListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => router.push(paths.dashboard.purchasing.newOrder)}
             >
-              New order
+              {t('New order')}
             </Button>
           )
         }
@@ -222,7 +232,7 @@ export function OrderListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search number, supplier or reference…"
+          searchPlaceholder={t('Search number, supplier or reference…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -243,10 +253,11 @@ export function OrderListView() {
           disableColumnMenu
           onRowClick={({ row }) => router.push(paths.dashboard.purchasing.order(row.id))}
           localeText={{
+            ...gridLocaleText(),
             noRowsLabel:
               table.params.q || Object.keys(table.filters).length
-                ? 'Nothing matches these filters'
-                : 'No purchase orders yet',
+                ? t('Nothing matches these filters')
+                : t('No purchase orders yet'),
           }}
           sx={{
             border: 0,

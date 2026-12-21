@@ -24,6 +24,7 @@ import { fDate } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useServerTable } from 'src/hooks';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import {
   fetchSupplier,
   purchasingKeys,
@@ -53,6 +54,7 @@ import { PurchasingTabs } from '../purchasing-tabs';
 const DEFAULT_SORT = { field: 'label', direction: 'asc' };
 
 export function SupplierDetailView({ id }) {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -79,7 +81,7 @@ export function SupplierDetailView({ id }) {
     mutationFn: (option) => addSupplierVariant({ supplierId: id, variantId: option.variant_id }),
     onSuccess: (_d, option) => {
       refresh();
-      toast.success(`${option.label} added`);
+      toast.success(t('{{name}} added', { name: option.label }));
     },
   });
   const setPreferred = useMutation({
@@ -90,7 +92,7 @@ export function SupplierDetailView({ id }) {
     mutationFn: (row) => removeSupplierVariant(row.id),
     onSuccess: (_d, row) => {
       refresh();
-      toast.success(`${row.label} removed from this supplier`);
+      toast.success(t('{{name}} removed from this supplier', { name: row.label }));
     },
   });
 
@@ -105,7 +107,7 @@ export function SupplierDetailView({ id }) {
     return (
       <DashboardContent>
         <Alert severity={supplier.error ? 'error' : 'warning'}>
-          {supplier.error ? getErrorMessage(supplier.error) : 'This supplier doesn’t exist.'}
+          {supplier.error ? getErrorMessage(supplier.error) : t('This supplier doesn’t exist.')}
         </Alert>
       </DashboardContent>
     );
@@ -116,7 +118,7 @@ export function SupplierDetailView({ id }) {
   const columns = [
     {
       field: 'label',
-      headerName: 'Item',
+      headerName: t('Item'),
       flex: 1.4,
       minWidth: 220,
       renderCell: ({ row }) => (
@@ -125,21 +127,21 @@ export function SupplierDetailView({ id }) {
             {row.label}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {row.sku ?? 'No SKU'}
+            {row.sku ?? t('No SKU')}
           </Typography>
         </Box>
       ),
     },
     {
       field: 'supplier_sku',
-      headerName: 'Their SKU',
+      headerName: t('Their SKU'),
       width: 140,
       sortable: false,
       valueGetter: (value) => value ?? '—',
     },
     {
       field: 'pack_size',
-      headerName: 'Pack of',
+      headerName: t('Pack of'),
       width: 90,
       align: 'right',
       headerAlign: 'right',
@@ -148,7 +150,7 @@ export function SupplierDetailView({ id }) {
     },
     {
       field: 'last_cost',
-      headerName: 'Last cost',
+      headerName: t('Last cost'),
       width: 140,
       align: 'right',
       headerAlign: 'right',
@@ -157,24 +159,26 @@ export function SupplierDetailView({ id }) {
     },
     {
       field: 'last_received_at',
-      headerName: 'Last received',
+      headerName: t('Last received'),
       width: 130,
       valueGetter: (value) => (value ? fDate(value) : '—'),
     },
     {
       field: 'is_preferred',
-      headerName: 'Preferred',
+      headerName: t('Preferred'),
       width: 110,
       sortable: false,
       renderCell: ({ row }) => (
-        <Tooltip title="Reorder suggestions buy this item from its preferred supplier">
+        <Tooltip title={t('Reorder suggestions buy this item from its preferred supplier')}>
           <span>
             <Switch
               size="small"
               checked={row.is_preferred}
               disabled={!canManage || setPreferred.isPending}
               onChange={(e) => setPreferred.mutate({ row, value: e.target.checked })}
-              inputProps={{ 'aria-label': `Preferred supplier for ${row.label}` }}
+              inputProps={{
+                'aria-label': t('Preferred supplier for {{name}}', { name: row.label }),
+              }}
             />
           </span>
         </Tooltip>
@@ -191,7 +195,7 @@ export function SupplierDetailView({ id }) {
               key="edit"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label="Their SKU / pack size"
+              label={t('Their SKU / pack size')}
               onClick={() => setEditingItem(row)}
             />
           ),
@@ -200,7 +204,7 @@ export function SupplierDetailView({ id }) {
               key="remove"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Remove from supplier"
+              label={t('Remove from supplier')}
               sx={{ color: 'error.main' }}
               onClick={() => remove.mutate(row)}
             />
@@ -214,8 +218,8 @@ export function SupplierDetailView({ id }) {
       <CustomBreadcrumbs
         heading={s.name}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Suppliers', href: paths.dashboard.purchasing.suppliers },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Suppliers'), href: paths.dashboard.purchasing.suppliers },
           { name: s.name },
         ]}
         action={
@@ -226,7 +230,7 @@ export function SupplierDetailView({ id }) {
                 router.push(`${paths.dashboard.purchasing.root}?supplier=${id}&location=all`)
               }
             >
-              Orders
+              {t('Orders')}
             </Button>
             {canManage && (
               <Button
@@ -234,7 +238,7 @@ export function SupplierDetailView({ id }) {
                 startIcon={<Iconify icon="solar:pen-bold" />}
                 onClick={() => setEditingSupplier(true)}
               >
-                Edit
+                {t('Edit')}
               </Button>
             )}
             {canManage && s.is_active && (
@@ -243,7 +247,7 @@ export function SupplierDetailView({ id }) {
                 startIcon={<Iconify icon="solar:cart-plus-bold" />}
                 onClick={() => router.push(`${paths.dashboard.purchasing.newOrder}?supplier=${id}`)}
               >
-                New order
+                {t('New order')}
               </Button>
             )}
           </Box>
@@ -257,43 +261,45 @@ export function SupplierDetailView({ id }) {
         <Box
           sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}
         >
-          <Info label="Contact" value={s.contact_name} />
-          <Info label="Phone" value={s.phone} />
-          <Info label="Email" value={s.email} />
-          <Info label="Currency" value={s.currency} />
-          <Info label="Payment terms" value={s.payment_terms} />
+          <Info label={t('Contact')} value={s.contact_name} />
+          <Info label={t('Phone')} value={s.phone} />
+          <Info label={t('Email')} value={s.email} />
+          <Info label={t('Currency')} value={s.currency} />
+          <Info label={t('Payment terms')} value={s.payment_terms} />
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Status
+              {t('Status')}
             </Typography>
             <Box>
               <Label variant="soft" color={s.is_active ? 'success' : 'default'}>
-                {s.is_active ? 'Active' : 'Inactive'}
+                {s.is_active ? t('Active') : t('Inactive')}
               </Label>
             </Box>
           </Box>
-          {s.address && <Info label="Address" value={s.address} />}
-          {s.notes && <Info label="Notes" value={s.notes} sx={{ gridColumn: { md: 'span 2' } }} />}
+          {s.address && <Info label={t('Address')} value={s.address} />}
+          {s.notes && (
+            <Info label={t('Notes')} value={s.notes} sx={{ gridColumn: { md: 'span 2' } }} />
+          )}
         </Box>
       </Card>
 
       <Card>
         <Box sx={{ px: 2.5, pt: 2.5 }}>
-          <Typography variant="h6">Items from this supplier</Typography>
+          <Typography variant="h6">{t('Items from this supplier')}</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Added when you order from them, or add them here. Costs update when you receive.
+            {t('Added when you order from them, or add them here. Costs update when you receive.')}
           </Typography>
         </Box>
         {canManage && (
           <Box sx={{ px: 2.5, pt: 2 }}>
             <VariantPicker
-              placeholder="Add an item this supplier sells…"
+              placeholder={t('Add an item this supplier sells…')}
               excludeIds={table.rows.map((r) => r.variant_id)}
               onPick={(option) => add.mutate(option)}
             />
           </Box>
         )}
-        <ListFilters table={table} searchPlaceholder="Search item, SKU or their SKU…" />
+        <ListFilters table={table} searchPlaceholder={t('Search item, SKU or their SKU…')} />
         {table.error && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>
             {getErrorMessage(table.error)}
@@ -306,7 +312,7 @@ export function SupplierDetailView({ id }) {
           getRowHeight={() => 'auto'}
           disableRowSelectionOnClick
           disableColumnMenu
-          localeText={{ noRowsLabel: 'No items yet' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No items yet') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', minHeight: 56 },
@@ -340,6 +346,7 @@ function Info({ label, value, sx }) {
 }
 
 function SupplierItemDialog({ row, onClose, onSaved }) {
+  const { t } = useTranslate('purchasing');
   const [sku, setSku] = useState('');
   const [pack, setPack] = useState('1');
 
@@ -358,7 +365,7 @@ function SupplierItemDialog({ row, onClose, onSaved }) {
       updateSupplierVariant({ id: row.id, supplier_sku: sku.trim() || null, pack_size: packValue }),
     onSuccess: () => {
       onSaved();
-      toast.success('Saved');
+      toast.success(t('Saved'));
       onClose();
     },
   });
@@ -369,18 +376,20 @@ function SupplierItemDialog({ row, onClose, onSaved }) {
       <DialogContent>
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <TextField
-            label="Their SKU"
+            label={t('Their SKU')}
             value={sku}
             onChange={(e) => setSku(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 64 } }}
           />
           <TextField
-            label="Pack size"
+            label={t('Pack size')}
             value={pack}
             onChange={(e) => setPack(e.target.value)}
             error={packError}
             helperText={
-              packError ? 'Enter more than 0' : 'Suggested quantities are rounded up to whole packs'
+              packError
+                ? t('Enter more than 0')
+                : t('Suggested quantities are rounded up to whole packs')
             }
             slotProps={{ htmlInput: { inputMode: 'decimal' } }}
           />
@@ -388,7 +397,7 @@ function SupplierItemDialog({ row, onClose, onSaved }) {
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="contained"
@@ -396,7 +405,7 @@ function SupplierItemDialog({ row, onClose, onSaved }) {
           loading={save.isPending}
           onClick={() => save.mutate()}
         >
-          Save
+          {t('Save')}
         </Button>
       </DialogActions>
     </Dialog>

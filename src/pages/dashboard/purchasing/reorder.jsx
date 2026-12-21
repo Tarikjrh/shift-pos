@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { ReorderView } from 'src/sections/purchasing/view';
 
@@ -6,12 +7,11 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Reorder - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('purchasing');
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Reorder')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission="purchasing.manage" hasContent>
         <ReorderView />

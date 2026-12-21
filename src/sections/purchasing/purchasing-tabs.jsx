@@ -5,6 +5,8 @@ import { paths } from 'src/routes/paths';
 import { usePathname } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { tKey, useTranslate } from 'src/locales';
+
 import { usePermissions } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
@@ -13,21 +15,24 @@ const P = paths.dashboard.purchasing;
 
 const TABS = [
   {
-    label: 'Purchase orders',
+    label: tKey('Purchase orders'),
     href: P.root,
     match: (path) => path === P.root || path.startsWith(`${P.root}/orders`),
   },
-  { label: 'Suppliers', href: P.suppliers },
-  { label: 'Reorder', href: P.reorder, permission: 'purchasing.manage' },
-  { label: 'Returns', href: P.returns },
+  { label: tKey('Suppliers'), href: P.suppliers },
+  { label: tKey('Reorder'), href: P.reorder, permission: 'purchasing.manage' },
+  { label: tKey('Returns'), href: P.returns },
 ];
 
 export function PurchasingTabs({ sx }) {
+  const { t } = useTranslate('purchasing');
   const pathname = usePathname();
   const { can } = usePermissions();
 
-  const tabs = TABS.filter((t) => !t.permission || can(t.permission));
-  const current = tabs.find((t) => (t.match ? t.match(pathname) : pathname.startsWith(t.href)));
+  const tabs = TABS.filter((tab) => !tab.permission || can(tab.permission));
+  const current = tabs.find((tab) =>
+    tab.match ? tab.match(pathname) : pathname.startsWith(tab.href)
+  );
 
   return (
     <Tabs value={current?.href ?? false} variant="scrollable" sx={sx}>
@@ -37,7 +42,7 @@ export function PurchasingTabs({ sx }) {
           component={RouterLink}
           href={tab.href}
           value={tab.href}
-          label={tab.label}
+          label={t(tab.label)}
         />
       ))}
     </Tabs>

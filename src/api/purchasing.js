@@ -1,3 +1,6 @@
+// i18n-namespace: purchasing
+import { tKey } from 'src/locales/t-key';
+
 import { applyListParams } from './list';
 import { rpc, unwrap, supabase, unwrapList } from './client';
 import { activeOnly, softDelete, restoreRecord } from './records';
@@ -32,20 +35,20 @@ export const purchasingKeys = {
 };
 
 export const PURCHASE_ORDER_STATUSES = {
-  draft: { label: 'Draft', color: 'default' },
-  ordered: { label: 'Ordered', color: 'info' },
-  partially_received: { label: 'Partly received', color: 'warning' },
-  received: { label: 'Received', color: 'success' },
-  closed: { label: 'Closed', color: 'secondary' },
-  cancelled: { label: 'Cancelled', color: 'error' },
+  draft: { label: tKey('Draft'), color: 'default' },
+  ordered: { label: tKey('Ordered'), color: 'info' },
+  partially_received: { label: tKey('Partly received'), color: 'warning' },
+  received: { label: tKey('Received'), color: 'success' },
+  closed: { label: tKey('Closed'), color: 'secondary' },
+  cancelled: { label: tKey('Cancelled'), color: 'error' },
 };
 
 export const RETURN_REASONS = {
-  damaged: 'Damaged',
-  wrong_item: 'Wrong item',
-  expired: 'Expired',
-  overstock: 'Overstock',
-  other: 'Other (say why)',
+  damaged: tKey('Damaged'),
+  wrong_item: tKey('Wrong item'),
+  expired: tKey('Expired'),
+  overstock: tKey('Overstock'),
+  other: tKey('Other (say why)'),
 };
 
 // ----------------------------------------------------------------------

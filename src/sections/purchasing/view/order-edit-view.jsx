@@ -21,6 +21,7 @@ import TableContainer from '@mui/material/TableContainer';
 import { paths } from 'src/routes/paths';
 import { useRouter, useSearchParams } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useWorkingLocation } from 'src/hooks';
 import {
@@ -50,6 +51,7 @@ import { orderTotals, defaultUnitCost } from '../purchasing-utils';
 
 /** New purchase order, or edit a draft (id). Save as a draft, or save and place it. */
 export function OrderEditView({ id }) {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -161,21 +163,21 @@ export function OrderEditView({ id }) {
   const lineErrors = lines.map((line) => {
     const qty = parseQty(line.quantity);
     const cost = parseQty(line.unit_cost);
-    if (qty === null || qty <= 0) return 'Enter a quantity';
-    if (cost === null || cost < 0) return 'Enter the unit cost';
+    if (qty === null || qty <= 0) return t('Enter a quantity');
+    if (cost === null || cost < 0) return t('Enter the unit cost');
     return null;
   });
 
   const formError = !supplierId
-    ? 'Pick a supplier.'
+    ? t('Pick a supplier.')
     : !locationId
-      ? 'Pick where it is delivered.'
+      ? t('Pick where it is delivered.')
       : !currency || !rate
-        ? 'Pick a currency that has an exchange rate.'
+        ? t('Pick a currency that has an exchange rate.')
         : !lines.length
-          ? 'Add at least one item.'
+          ? t('Add at least one item.')
           : lineErrors.some(Boolean)
-            ? 'Fix the highlighted lines.'
+            ? t('Fix the highlighted lines.')
             : null;
 
   const save = useMutation({
@@ -208,11 +210,16 @@ export function OrderEditView({ id }) {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
       if (placeError)
         toast.error(
-          `Saved ${saved.number} as a draft, but it wasn't placed: ${getErrorMessage(placeError)}`
+          t('Saved {{number}} as a draft, but it wasn’t placed: {{error}}', {
+            number: saved.number,
+            error: getErrorMessage(placeError),
+          })
         );
       else
         toast.success(
-          placed ? `${saved.number} placed with the supplier` : `Draft ${saved.number} saved`
+          placed
+            ? t('{{number}} placed with the supplier', { number: saved.number })
+            : t('Draft {{number}} saved', { number: saved.number })
         );
       router.push(paths.dashboard.purchasing.order(saved.id));
     },
@@ -243,11 +250,11 @@ export function OrderEditView({ id }) {
               color="inherit"
               onClick={() => router.push(paths.dashboard.purchasing.order(id))}
             >
-              Open
+              {t('Open')}
             </Button>
           }
         >
-          Only a draft can be changed.
+          {t('Only a draft can be changed.')}
         </Alert>
       </DashboardContent>
     );
@@ -265,11 +272,13 @@ export function OrderEditView({ id }) {
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading={id ? `Edit ${existing.data?.number ?? ''}` : 'New purchase order'}
+        heading={
+          id ? t('Edit {{name}}', { name: existing.data?.number ?? '' }) : t('New purchase order')
+        }
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Purchase orders', href: paths.dashboard.purchasing.root },
-          { name: id ? existing.data?.number : 'New' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Purchase orders'), href: paths.dashboard.purchasing.root },
+          { name: id ? existing.data?.number : t('New') },
         ]}
         sx={{ mb: 3 }}
       />
@@ -284,13 +293,13 @@ export function OrderEditView({ id }) {
         >
           <TextField
             select
-            label="Supplier"
+            label={t('Supplier')}
             value={suppliers.data ? supplierId : ''}
             onChange={(e) => pickSupplier(e.target.value)}
             error={tried && !supplierId}
             helperText={
               !suppliers.isPending && !supplierChoices.length
-                ? 'Add a supplier first (Suppliers tab)'
+                ? t('Add a supplier first (Suppliers tab)')
                 : ' '
             }
           >
@@ -302,7 +311,7 @@ export function OrderEditView({ id }) {
           </TextField>
           <TextField
             select
-            label="Deliver to"
+            label={t('Deliver to')}
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
             error={tried && !locationId}
@@ -316,13 +325,17 @@ export function OrderEditView({ id }) {
           </TextField>
           <TextField
             select
-            label="Currency"
+            label={t('Currency')}
             value={currencies.length ? currency : ''}
             onChange={(e) => setCurrency(e.target.value)}
             error={tried && (!currency || !rate)}
             helperText={
               currency && base && currency !== base.code && rate
-                ? `1 ${base.code} = ${formatQty(rate)} ${currency} today`
+                ? t('1 {{base}} = {{rate}} {{currency}} today', {
+                    base: base.code,
+                    rate: formatQty(rate),
+                    currency,
+                  })
                 : ' '
             }
           >
@@ -334,20 +347,20 @@ export function OrderEditView({ id }) {
           </TextField>
           <TextField
             type="date"
-            label="Expected"
+            label={t('Expected')}
             value={expectedAt}
             onChange={(e) => setExpectedAt(e.target.value)}
             slotProps={{ inputLabel: { shrink: true } }}
           />
           <TextField
-            label="Supplier reference"
+            label={t('Supplier reference')}
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder="Their quote or order no."
+            placeholder={t('Their quote or order no.')}
             slotProps={{ htmlInput: { maxLength: 80 } }}
           />
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 1000 } }}
@@ -361,7 +374,9 @@ export function OrderEditView({ id }) {
             locationId={locationId}
             excludeIds={lines.map((l) => l.variant_id)}
             disabled={!supplierId || !currency}
-            placeholder={supplierId ? 'Search or scan an item to order…' : 'Pick a supplier first'}
+            placeholder={
+              supplierId ? t('Search or scan an item to order…') : t('Pick a supplier first')
+            }
             onPick={addLine}
           />
         </Box>
@@ -371,11 +386,13 @@ export function OrderEditView({ id }) {
             <Table size="small" sx={{ minWidth: 760 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Item</TableCell>
-                  <TableCell>Their SKU</TableCell>
-                  <TableCell>Quantity</TableCell>
-                  <TableCell>Unit cost ({currency || '—'})</TableCell>
-                  <TableCell align="right">Line total</TableCell>
+                  <TableCell>{t('Item')}</TableCell>
+                  <TableCell>{t('Their SKU')}</TableCell>
+                  <TableCell>{t('Quantity')}</TableCell>
+                  <TableCell>
+                    {t('Unit cost ({{currency}})', { currency: currency || '—' })}
+                  </TableCell>
+                  <TableCell align="right">{t('Line total')}</TableCell>
                   <TableCell width={48} />
                 </TableRow>
               </TableHead>
@@ -402,7 +419,7 @@ export function OrderEditView({ id }) {
                           slotProps={{
                             htmlInput: {
                               maxLength: 64,
-                              'aria-label': `Supplier SKU of ${line.label}`,
+                              'aria-label': t('Supplier SKU of {{name}}', { name: line.label }),
                             },
                           }}
                           sx={{ width: 130 }}
@@ -414,11 +431,11 @@ export function OrderEditView({ id }) {
                           value={line.quantity}
                           onChange={(e) => setLine(index, { quantity: e.target.value })}
                           error={!!error && (qty === null || qty <= 0)}
-                          placeholder="Qty"
+                          placeholder={t('Qty')}
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Quantity of ${line.label}`,
+                              'aria-label': t('Quantity of {{name}}', { name: line.label }),
                             },
                           }}
                           sx={{ width: 100 }}
@@ -430,11 +447,11 @@ export function OrderEditView({ id }) {
                           value={line.unit_cost}
                           onChange={(e) => setLine(index, { unit_cost: e.target.value })}
                           error={!!error && (cost === null || cost < 0)}
-                          placeholder="Cost"
+                          placeholder={t('Cost')}
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Unit cost of ${line.label}`,
+                              'aria-label': t('Unit cost of {{name}}', { name: line.label }),
                             },
                           }}
                           sx={{ width: 140 }}
@@ -445,7 +462,7 @@ export function OrderEditView({ id }) {
                       </TableCell>
                       <TableCell>
                         <IconButton
-                          aria-label={`Remove ${line.label}`}
+                          aria-label={t('Remove {{name}}', { name: line.label })}
                           onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
                         >
                           <Iconify icon="solar:trash-bin-trash-bold" />
@@ -459,17 +476,20 @@ export function OrderEditView({ id }) {
           </TableContainer>
         ) : (
           <Typography variant="body2" sx={{ px: 2.5, pb: 3, color: 'text.secondary' }}>
-            Search or scan the items to order.
+            {t('Search or scan the items to order.')}
           </Typography>
         )}
 
         {lines.length > 0 && (
           <Box sx={{ p: 2.5, textAlign: 'right' }}>
-            <Typography variant="subtitle1">Total {format(totals.total, currency)}</Typography>
+            <Typography variant="subtitle1">
+              {t('Total {{amount}}', { amount: format(totals.total, currency) })}
+            </Typography>
             {currency !== base?.code && totals.totalBase !== null && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                ≈ {format(totals.totalBase, base?.code)} at today’s rate (fixed when the order is
-                placed)
+                {t('≈ {{amount}} at today’s rate (fixed when the order is placed)', {
+                  amount: format(totals.totalBase, base?.code),
+                })}
               </Typography>
             )}
           </Box>
@@ -493,7 +513,7 @@ export function OrderEditView({ id }) {
         sx={{ mt: 3, justifyContent: 'flex-end', flexWrap: 'wrap' }}
       >
         <Button variant="outlined" color="inherit" onClick={() => router.back()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="outlined"
@@ -501,7 +521,7 @@ export function OrderEditView({ id }) {
           disabled={save.isPending}
           onClick={() => submit(false)}
         >
-          Save draft
+          {t('Save draft')}
         </Button>
         <Button
           variant="contained"
@@ -510,7 +530,7 @@ export function OrderEditView({ id }) {
           disabled={save.isPending}
           onClick={() => submit(true)}
         >
-          Place order
+          {t('Place order')}
         </Button>
       </Stack>
     </DashboardContent>

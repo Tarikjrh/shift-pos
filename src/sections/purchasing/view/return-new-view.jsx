@@ -20,6 +20,7 @@ import TableContainer from '@mui/material/TableContainer';
 import { paths } from 'src/routes/paths';
 import { useRouter, useSearchParams } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useWorkingLocation } from 'src/hooks';
 import {
@@ -53,6 +54,7 @@ import {
 
 /** Send goods back to a supplier (optionally against one of its orders: ?order=<id>). */
 export function ReturnNewView() {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -139,12 +141,12 @@ export function ReturnNewView() {
   const lineErrors = lines.map((line) => {
     if (orderId && line.quantity === '') return null;
     const qty = parseQty(line.quantity);
-    if (qty === null || qty <= 0) return 'Enter a quantity';
+    if (qty === null || qty <= 0) return t('Enter a quantity');
     if (
       line.unit_cost !== '' &&
       (parseQty(line.unit_cost) === null || parseQty(line.unit_cost) < 0)
     )
-      return 'Enter a valid cost';
+      return t('Enter a valid cost');
     const notice = onHand.data
       ? negativeStockNotice((onHand.data[line.variant_id] ?? 0) - qty, allowsNegative)
       : null;
@@ -152,17 +154,17 @@ export function ReturnNewView() {
   });
 
   const formError = !supplierId
-    ? 'Pick a supplier.'
+    ? t('Pick a supplier.')
     : !locationId
-      ? 'Pick where the goods go back from.'
+      ? t('Pick where the goods go back from.')
       : !reason
-        ? 'Pick a reason.'
+        ? t('Pick a reason.')
         : reason === 'other' && !note.trim()
-          ? 'Add a note saying why the goods go back.'
+          ? t('Add a note saying why the goods go back.')
           : !activeLines.length
-            ? 'Enter at least one quantity to return.'
+            ? t('Enter at least one quantity to return.')
             : lineErrors.some(Boolean)
-              ? 'Fix the highlighted lines.'
+              ? t('Fix the highlighted lines.')
               : null;
 
   const save = useMutation({
@@ -183,8 +185,9 @@ export function ReturnNewView() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toast.success(`Return ${result.number} saved`);
-      if (result.negative?.length) toast.warning(`Now below zero: ${result.negative.join(', ')}`);
+      toast.success(t('Return {{number}} saved', { number: result.number }));
+      if (result.negative?.length)
+        toast.warning(t('Now below zero: {{items}}', { items: result.negative.join(', ') }));
       router.push(`${paths.dashboard.purchasing.returns}?location=all&open=${result.id}`);
     },
   });
@@ -200,11 +203,11 @@ export function ReturnNewView() {
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading="Return to supplier"
+        heading={t('Return to supplier')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Returns', href: paths.dashboard.purchasing.returns },
-          { name: order.data ? `From ${order.data.number}` : 'New' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Returns'), href: paths.dashboard.purchasing.returns },
+          { name: order.data ? t('From {{number}}', { number: order.data.number }) : t('New') },
         ]}
         sx={{ mb: 3 }}
       />
@@ -213,12 +216,12 @@ export function ReturnNewView() {
         <Box sx={{ gap: 2.5, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           <TextField
             select
-            label="Supplier"
+            label={t('Supplier')}
             value={suppliers.data || order.data ? supplierId : ''}
             onChange={(e) => setSupplierId(e.target.value)}
             disabled={!!orderId}
             error={tried && !supplierId}
-            helperText={currency ? `Valued in ${currency}` : ' '}
+            helperText={currency ? t('Valued in {{currency}}', { currency }) : ' '}
           >
             {[
               ...(suppliers.data ?? []),
@@ -233,7 +236,7 @@ export function ReturnNewView() {
           </TextField>
           <TextField
             select
-            label="Send back from"
+            label={t('Send back from')}
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
             disabled={!!orderId}
@@ -248,26 +251,26 @@ export function ReturnNewView() {
           </TextField>
           <TextField
             select
-            label="Reason"
+            label={t('Reason')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             error={tried && !reason}
           >
             {Object.entries(RETURN_REASONS).map(([value, label]) => (
               <MenuItem key={value} value={value}>
-                {label}
+                {t(label)}
               </MenuItem>
             ))}
           </TextField>
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             error={tried && reason === 'other' && !note.trim()}
             placeholder={
               reason === 'other'
-                ? 'Required: why do they go back?'
-                : 'Optional, e.g. credit note no.'
+                ? t('Required: why do they go back?')
+                : t('Optional, e.g. credit note no.')
             }
             slotProps={{ htmlInput: { maxLength: 1000 } }}
           />
@@ -282,7 +285,7 @@ export function ReturnNewView() {
               excludeIds={variantIds}
               disabled={!supplierId}
               placeholder={
-                supplierId ? 'Search or scan an item to send back…' : 'Pick a supplier first'
+                supplierId ? t('Search or scan an item to send back…') : t('Pick a supplier first')
               }
               onPick={(option) =>
                 setLines((prev) => [
@@ -301,8 +304,14 @@ export function ReturnNewView() {
         )}
         {orderId && (
           <Typography variant="body2" sx={{ p: 2.5, color: 'text.secondary' }}>
-            Items received on {order.data?.number ?? 'this order'}. Enter how many of each go back;
-            leave the others blank.
+            {order.data?.number
+              ? t(
+                  'Items received on {{number}}. Enter how many of each go back; leave the others blank.',
+                  { number: order.data.number }
+                )
+              : t(
+                  'Items received on this order. Enter how many of each go back; leave the others blank.'
+                )}
           </Typography>
         )}
 
@@ -311,10 +320,12 @@ export function ReturnNewView() {
             <Table size="small" sx={{ minWidth: 640 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Item</TableCell>
-                  <TableCell align="right">On hand</TableCell>
-                  <TableCell>Quantity</TableCell>
-                  <TableCell>Unit cost ({currency || '—'})</TableCell>
+                  <TableCell>{t('Item')}</TableCell>
+                  <TableCell align="right">{t('On hand')}</TableCell>
+                  <TableCell>{t('Quantity')}</TableCell>
+                  <TableCell>
+                    {t('Unit cost ({{currency}})', { currency: currency || '—' })}
+                  </TableCell>
                   {!orderId && <TableCell width={48} />}
                 </TableRow>
               </TableHead>
@@ -346,11 +357,13 @@ export function ReturnNewView() {
                           onChange={(e) => setLine(index, { quantity: e.target.value })}
                           error={!!error}
                           helperText={error ?? ' '}
-                          placeholder="Qty"
+                          placeholder={t('Qty')}
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Quantity of ${line.label} to return`,
+                              'aria-label': t('Quantity of {{name}} to return', {
+                                name: line.label,
+                              }),
                             },
                             formHelperText: { sx: { mx: 0 } },
                           }}
@@ -362,16 +375,18 @@ export function ReturnNewView() {
                           size="small"
                           value={line.unit_cost}
                           onChange={(e) => setLine(index, { unit_cost: e.target.value })}
-                          placeholder={lastHint ? `Last: ${lastHint}` : 'Item cost'}
+                          placeholder={
+                            lastHint ? t('Last: {{amount}}', { amount: lastHint }) : t('Item cost')
+                          }
                           helperText={
                             line.unit_cost === ''
-                              ? 'Blank: their last price, else the item cost'
+                              ? t('Blank: their last price, else the item cost')
                               : ' '
                           }
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Unit cost of ${line.label}`,
+                              'aria-label': t('Unit cost of {{name}}', { name: line.label }),
                             },
                             formHelperText: { sx: { mx: 0 } },
                           }}
@@ -381,7 +396,7 @@ export function ReturnNewView() {
                       {!orderId && (
                         <TableCell>
                           <IconButton
-                            aria-label={`Remove ${line.label}`}
+                            aria-label={t('Remove {{name}}', { name: line.label })}
                             onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
                           >
                             <Iconify icon="solar:trash-bin-trash-bold" />
@@ -397,7 +412,7 @@ export function ReturnNewView() {
         ) : (
           !orderId && (
             <Typography variant="body2" sx={{ px: 2.5, pb: 3, color: 'text.secondary' }}>
-              Search or scan the items that go back.
+              {t('Search or scan the items that go back.')}
             </Typography>
           )
         )}
@@ -416,10 +431,10 @@ export function ReturnNewView() {
 
       <Stack direction="row" spacing={1.5} sx={{ mt: 3, justifyContent: 'flex-end' }}>
         <Button variant="outlined" color="inherit" onClick={() => router.back()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button variant="contained" loading={save.isPending} onClick={submit}>
-          Send back
+          {t('Send back')}
         </Button>
       </Stack>
     </DashboardContent>

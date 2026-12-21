@@ -27,6 +27,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   stockKeys,
@@ -58,6 +59,7 @@ import { receivingLines } from '../purchasing-utils';
 // ----------------------------------------------------------------------
 
 export function OrderDetailView({ id }) {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -100,7 +102,9 @@ export function OrderDetailView({ id }) {
     onSuccess: () => {
       refresh();
       setConfirm(null);
-      toast.success(`${o.number} placed with ${o.supplier_name}`);
+      toast.success(
+        t('{{number}} placed with {{supplier}}', { number: o.number, supplier: o.supplier_name })
+      );
     },
   });
   const close = useMutation({
@@ -108,7 +112,7 @@ export function OrderDetailView({ id }) {
     onSuccess: () => {
       refresh();
       setConfirm(null);
-      toast.success(`${o.number} closed`);
+      toast.success(t('{{number}} closed', { number: o.number }));
     },
   });
   const cancel = useMutation({
@@ -116,7 +120,7 @@ export function OrderDetailView({ id }) {
     onSuccess: () => {
       refresh();
       setCancelling(false);
-      toast.success(`${o.number} cancelled`);
+      toast.success(t('{{number}} cancelled', { number: o.number }));
     },
   });
   const receive = useMutation({
@@ -131,7 +135,15 @@ export function OrderDetailView({ id }) {
       refresh();
       setReceiving(false);
       toast.success(
-        `${result.number}: received ${result.lines} line(s)${result.status === 'received' ? ', order complete' : ''}`
+        result.status === 'received'
+          ? t('{{number}}: received {{count}} lines, order complete', {
+              count: Number(result.lines),
+              number: result.number,
+            })
+          : t('{{number}}: received {{count}} lines', {
+              count: Number(result.lines),
+              number: result.number,
+            })
       );
     },
   });
@@ -149,7 +161,7 @@ export function OrderDetailView({ id }) {
         <Alert severity={order.error ? 'error' : 'warning'}>
           {order.error
             ? getErrorMessage(order.error)
-            : 'This purchase order doesn’t exist or isn’t at your locations.'}
+            : t('This purchase order doesn’t exist or isn’t at your locations.')}
         </Alert>
       </DashboardContent>
     );
@@ -171,19 +183,19 @@ export function OrderDetailView({ id }) {
     setTyped((prev) => ({ ...prev, [itemId]: { ...prev[itemId], ...patch } }));
 
   const timeline = [
-    { label: 'Created', at: o.created_at, by: o.created_by_name },
-    o.ordered_at && { label: 'Placed', at: o.ordered_at, by: o.ordered_by_name },
-    o.closed_at && { label: 'Closed', at: o.closed_at },
-    o.cancelled_at && { label: 'Cancelled', at: o.cancelled_at, note: o.cancel_reason },
+    { label: t('Created'), at: o.created_at, by: o.created_by_name },
+    o.ordered_at && { label: t('Placed'), at: o.ordered_at, by: o.ordered_by_name },
+    o.closed_at && { label: t('Closed'), at: o.closed_at },
+    o.cancelled_at && { label: t('Cancelled'), at: o.cancelled_at, note: o.cancel_reason },
   ].filter(Boolean);
 
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading={`Purchase order ${o.number}`}
+        heading={t('Purchase order {{number}}', { number: o.number })}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Purchase orders', href: paths.dashboard.purchasing.root },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Purchase orders'), href: paths.dashboard.purchasing.root },
           { name: o.number },
         ]}
         action={
@@ -191,12 +203,12 @@ export function OrderDetailView({ id }) {
             <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               {canManage && ['draft', 'ordered'].includes(o.status) && (
                 <Button variant="outlined" color="error" onClick={() => setCancelling(true)}>
-                  Cancel order
+                  {t('Cancel order')}
                 </Button>
               )}
               {canManage && isOpen && (
                 <Button variant="outlined" onClick={() => setConfirm('close')}>
-                  Close
+                  {t('Close')}
                 </Button>
               )}
               {canManage && o.receipt_count > 0 && (
@@ -205,7 +217,7 @@ export function OrderDetailView({ id }) {
                   startIcon={<Iconify icon="solar:reply-bold" />}
                   onClick={() => router.push(`${paths.dashboard.purchasing.newReturn}?order=${id}`)}
                 >
-                  Return items
+                  {t('Return items')}
                 </Button>
               )}
               {canManage && o.status === 'draft' && (
@@ -215,14 +227,14 @@ export function OrderDetailView({ id }) {
                     startIcon={<Iconify icon="solar:pen-bold" />}
                     onClick={() => router.push(paths.dashboard.purchasing.editOrder(id))}
                   >
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button
                     variant="contained"
                     startIcon={<Iconify icon="solar:cart-3-bold" />}
                     onClick={() => setConfirm('place')}
                   >
-                    Place order
+                    {t('Place order')}
                   </Button>
                 </>
               )}
@@ -232,7 +244,7 @@ export function OrderDetailView({ id }) {
                   startIcon={<Iconify icon="solar:inbox-in-bold" />}
                   onClick={startReceiving}
                 >
-                  Receive
+                  {t('Receive')}
                 </Button>
               )}
             </Box>
@@ -249,7 +261,7 @@ export function OrderDetailView({ id }) {
         >
           <Box sx={{ flex: 1 }}>
             <Label variant="soft" color={status?.color} sx={{ mb: 1.5 }}>
-              {status?.label ?? o.status}
+              {status ? t(status.label) : o.status}
             </Label>
             <Typography
               variant="subtitle1"
@@ -259,14 +271,30 @@ export function OrderDetailView({ id }) {
               {o.supplier_name}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Deliver to {o.location_name}
-              {o.expected_at ? ` · expected ${fDate(o.expected_at)}` : ''}
-              {o.supplier_reference ? ` · ref ${o.supplier_reference}` : ''}
+              {[
+                t('Deliver to {{location}}', { location: o.location_name }),
+                o.expected_at && t('expected {{date}}', { date: fDate(o.expected_at) }),
+                o.supplier_reference && t('ref {{reference}}', { reference: o.supplier_reference }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {o.currency}
               {foreign &&
-                ` · 1 ${base?.code} = ${formatQty(o.exchange_rate)} ${o.currency}${o.status === 'draft' ? ' (today; fixed when placed)' : ''}`}
+                ` · ${
+                  o.status === 'draft'
+                    ? t('1 {{base}} = {{rate}} {{currency}} (today; fixed when placed)', {
+                        base: base?.code,
+                        rate: formatQty(o.exchange_rate),
+                        currency: o.currency,
+                      })
+                    : t('1 {{base}} = {{rate}} {{currency}}', {
+                        base: base?.code,
+                        rate: formatQty(o.exchange_rate),
+                        currency: o.currency,
+                      })
+                }`}
             </Typography>
             {o.note && (
               <Typography variant="body2" sx={{ mt: 1 }}>
@@ -278,8 +306,10 @@ export function OrderDetailView({ id }) {
             {timeline.map((step) => (
               <Box key={step.label}>
                 <Typography variant="body2">
-                  <strong>{step.label}</strong> {fDateTime(step.at)}
-                  {step.by ? ` by ${step.by}` : ''}
+                  <strong>{step.label}</strong>{' '}
+                  {step.by
+                    ? t('{{date}} by {{name}}', { date: fDateTime(step.at), name: step.by })
+                    : fDateTime(step.at)}
                 </Typography>
                 {step.note && (
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -304,8 +334,10 @@ export function OrderDetailView({ id }) {
 
       {receiving && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          Enter what arrived. Blank = everything still expected on that line; 0 = nothing yet.
-          {canManage ? ' Change a unit cost if the invoice price differs.' : ''}
+          {t(
+            'Enter what arrived. Blank = everything still expected on that line; 0 = nothing yet.'
+          )}
+          {canManage ? ` ${t('Change a unit cost if the invoice price differs.')}` : ''}
         </Alert>
       )}
 
@@ -319,13 +351,13 @@ export function OrderDetailView({ id }) {
           <Table size="small" sx={{ minWidth: 640 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Item</TableCell>
-                <TableCell align="right">On hand</TableCell>
-                <TableCell align="right">Ordered</TableCell>
-                <TableCell align="right">Received</TableCell>
-                {receiving && <TableCell align="right">Receiving now</TableCell>}
-                {showCosts && <TableCell align="right">Unit cost</TableCell>}
-                {showCosts && !receiving && <TableCell align="right">Total</TableCell>}
+                <TableCell>{t('Item')}</TableCell>
+                <TableCell align="right">{t('On hand')}</TableCell>
+                <TableCell align="right">{t('Ordered')}</TableCell>
+                <TableCell align="right">{t('Received')}</TableCell>
+                {receiving && <TableCell align="right">{t('Receiving now')}</TableCell>}
+                {showCosts && <TableCell align="right">{t('Unit cost')}</TableCell>}
+                {showCosts && !receiving && <TableCell align="right">{t('Total')}</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -334,7 +366,10 @@ export function OrderDetailView({ id }) {
                   <TableCell>
                     <Typography variant="subtitle2">{item.label}</Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      {[item.sku, item.supplier_sku && `theirs: ${item.supplier_sku}`]
+                      {[
+                        item.sku,
+                        item.supplier_sku && t('theirs: {{sku}}', { sku: item.supplier_sku }),
+                      ]
                         .filter(Boolean)
                         .join(' · ') || '—'}
                     </Typography>
@@ -359,7 +394,7 @@ export function OrderDetailView({ id }) {
                         slotProps={{
                           htmlInput: {
                             inputMode: 'decimal',
-                            'aria-label': `Receiving now: ${item.label}`,
+                            'aria-label': t('Receiving now: {{name}}', { name: item.label }),
                             style: { textAlign: 'right' },
                           },
                         }}
@@ -378,7 +413,7 @@ export function OrderDetailView({ id }) {
                           slotProps={{
                             htmlInput: {
                               inputMode: 'decimal',
-                              'aria-label': `Unit cost of ${item.label}`,
+                              'aria-label': t('Unit cost of {{name}}', { name: item.label }),
                               style: { textAlign: 'right' },
                             },
                           }}
@@ -404,13 +439,13 @@ export function OrderDetailView({ id }) {
               sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 2fr' } }}
             >
               <TextField
-                label="Supplier invoice no."
+                label={t('Supplier invoice no.')}
                 value={invoice}
                 onChange={(e) => setInvoice(e.target.value)}
                 slotProps={{ htmlInput: { maxLength: 80 } }}
               />
               <TextField
-                label="Note"
+                label={t('Note')}
                 value={receiveNote}
                 onChange={(e) => setReceiveNote(e.target.value)}
                 slotProps={{ htmlInput: { maxLength: 1000 } }}
@@ -418,7 +453,7 @@ export function OrderDetailView({ id }) {
             </Box>
             {!receipt.valid && (
               <Alert severity="warning" sx={{ mt: 2 }}>
-                Enter at least one quantity received (numbers only).
+                {t('Enter at least one quantity received (numbers only).')}
               </Alert>
             )}
             {receive.error && (
@@ -428,7 +463,7 @@ export function OrderDetailView({ id }) {
             )}
             <Stack direction="row" spacing={1.5} sx={{ mt: 2, justifyContent: 'flex-end' }}>
               <Button variant="outlined" color="inherit" onClick={() => setReceiving(false)}>
-                Back
+                {t('Back')}
               </Button>
               <Button
                 variant="contained"
@@ -436,7 +471,10 @@ export function OrderDetailView({ id }) {
                 disabled={!receipt.valid}
                 onClick={() => receive.mutate()}
               >
-                Receive {formatQty(receipt.units)} unit(s)
+                {t('Receive {{qty}} units', {
+                  count: Number(receipt.units),
+                  qty: formatQty(receipt.units),
+                })}
               </Button>
             </Stack>
           </Box>
@@ -446,17 +484,17 @@ export function OrderDetailView({ id }) {
       {!!receipts.data?.length && (
         <Card>
           <Typography variant="h6" sx={{ p: 2.5, pb: 1 }}>
-            Receipts
+            {t('Receipts')}
           </Typography>
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Number</TableCell>
-                <TableCell>When</TableCell>
-                <TableCell>Invoice</TableCell>
-                <TableCell align="right">Units</TableCell>
-                {showCosts && <TableCell align="right">Total</TableCell>}
-                <TableCell>By</TableCell>
+                <TableCell>{t('Number')}</TableCell>
+                <TableCell>{t('When')}</TableCell>
+                <TableCell>{t('Invoice')}</TableCell>
+                <TableCell align="right">{t('Units')}</TableCell>
+                {showCosts && <TableCell align="right">{t('Total')}</TableCell>}
+                <TableCell>{t('By')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -490,33 +528,42 @@ export function OrderDetailView({ id }) {
       <ConfirmDialog
         open={confirm === 'place'}
         onClose={() => setConfirm(null)}
-        title={`Place ${o.number}?`}
-        content={`It's now ordered from ${o.supplier_name}${foreign ? ` and today's ${o.currency} rate is fixed on it` : ''}. Lines can't be changed after this.`}
+        title={t('Place {{number}}?', { number: o.number })}
+        content={
+          foreign
+            ? t(
+                'It’s now ordered from {{supplier}} and today’s {{currency}} rate is fixed on it. Lines can’t be changed after this.',
+                { supplier: o.supplier_name, currency: o.currency }
+              )
+            : t('It’s now ordered from {{supplier}}. Lines can’t be changed after this.', {
+                supplier: o.supplier_name,
+              })
+        }
         action={
           <Button variant="contained" loading={place.isPending} onClick={() => place.mutate()}>
-            Place order
+            {t('Place order')}
           </Button>
         }
       />
       <ConfirmDialog
         open={confirm === 'close'}
         onClose={() => setConfirm(null)}
-        title={`Close ${o.number}?`}
-        content="Nothing more is expected on this order. What was received stays in stock."
+        title={t('Close {{number}}?', { number: o.number })}
+        content={t('Nothing more is expected on this order. What was received stays in stock.')}
         action={
           <Button variant="contained" loading={close.isPending} onClick={() => close.mutate()}>
-            Close order
+            {t('Close order')}
           </Button>
         }
       />
       <Dialog open={cancelling} onClose={() => setCancelling(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Cancel {o.number}?</DialogTitle>
+        <DialogTitle>{t('Cancel {{number}}?', { number: o.number })}</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
             autoFocus
             sx={{ mt: 1 }}
-            label={o.status === 'ordered' ? 'Reason (required)' : 'Reason'}
+            label={o.status === 'ordered' ? t('Reason (required)') : t('Reason')}
             value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 500 } }}
@@ -524,7 +571,7 @@ export function OrderDetailView({ id }) {
         </DialogContent>
         <DialogActions>
           <Button variant="outlined" color="inherit" onClick={() => setCancelling(false)}>
-            Keep it
+            {t('Keep it')}
           </Button>
           <Button
             variant="contained"
@@ -533,7 +580,7 @@ export function OrderDetailView({ id }) {
             disabled={o.status === 'ordered' && !cancelReason.trim()}
             onClick={() => cancel.mutate()}
           >
-            Cancel order
+            {t('Cancel order')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -544,6 +591,7 @@ export function OrderDetailView({ id }) {
 // ----------------------------------------------------------------------
 
 function ReceiptDialog({ receipt, onClose, format, baseCode }) {
+  const { t } = useTranslate('purchasing');
   const lines = useQuery({
     queryKey: purchasingKeys.receiptItems(receipt?.id),
     queryFn: () => fetchPurchaseReceiptItems(receipt.id),
@@ -553,22 +601,24 @@ function ReceiptDialog({ receipt, onClose, format, baseCode }) {
 
   return (
     <Dialog open={!!receipt} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Receipt {receipt?.number}</DialogTitle>
+      <DialogTitle>{t('Receipt {{number}}', { number: receipt?.number })}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
           {receipt && fDateTime(receipt.created_at)}
           {receipt?.staff_name ? ` · ${receipt.staff_name}` : ''}
-          {receipt?.supplier_invoice ? ` · invoice ${receipt.supplier_invoice}` : ''}
+          {receipt?.supplier_invoice
+            ? ` · ${t('invoice {{number}}', { number: receipt.supplier_invoice })}`
+            : ''}
           {receipt?.note ? ` · ${receipt.note}` : ''}
         </Typography>
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Item</TableCell>
-              <TableCell align="right">Qty</TableCell>
-              {showCosts && <TableCell align="right">Unit cost</TableCell>}
+              <TableCell>{t('Item')}</TableCell>
+              <TableCell align="right">{t('Qty')}</TableCell>
+              {showCosts && <TableCell align="right">{t('Unit cost')}</TableCell>}
               {showCosts && receipt?.currency !== baseCode && (
-                <TableCell align="right">In {baseCode}</TableCell>
+                <TableCell align="right">{t('In {{currency}}', { currency: baseCode })}</TableCell>
               )}
             </TableRow>
           </TableHead>
@@ -590,7 +640,7 @@ function ReceiptDialog({ receipt, onClose, format, baseCode }) {
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </DialogActions>
     </Dialog>

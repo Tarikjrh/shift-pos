@@ -20,6 +20,7 @@ import TableContainer from '@mui/material/TableContainer';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useWorkingLocation } from 'src/hooks';
 import {
@@ -44,6 +45,7 @@ import { groupBySupplier } from '../purchasing-utils';
 
 /** Items at or under their reorder point at a location -> draft orders, one per supplier. */
 export function ReorderView() {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const queryClient = useQueryClient();
   const working = useWorkingLocation();
@@ -107,7 +109,10 @@ export function ReorderView() {
     onSuccess: (orders) => {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
       toast.success(
-        `${orders.length} draft order(s) created: ${orders.map((o) => o.number).join(', ')}`
+        t('{{count}} draft orders created: {{numbers}}', {
+          count: orders.length,
+          numbers: orders.map((o) => o.number).join(', '),
+        })
       );
       router.push(
         orders.length === 1
@@ -123,8 +128,8 @@ export function ReorderView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Purchasing"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Reorder' }]}
+        heading={t('Purchasing')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Reorder') }]}
         sx={{ mb: 3 }}
       />
 
@@ -133,7 +138,7 @@ export function ReorderView() {
       <Card sx={{ p: 2.5, mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField
           select
-          label="Location"
+          label={t('Location')}
           value={locationId}
           onChange={(e) => setLocationId(e.target.value)}
           sx={{ minWidth: 220 }}
@@ -145,9 +150,9 @@ export function ReorderView() {
           ))}
         </TextField>
         <Typography variant="body2" sx={{ color: 'text.secondary', flex: 1, minWidth: 240 }}>
-          Items at or under their reorder point, counting what’s already on order (drafts included).
-          Quantities are the reorder quantity, rounded up to the supplier’s packs. Set reorder
-          levels in Inventory → Stock.
+          {t(
+            'Items at or under their reorder point, counting what’s already on order (drafts included). Quantities are the reorder quantity, rounded up to the supplier’s packs. Set reorder levels in Inventory → Stock.'
+          )}
         </Typography>
         <Button
           variant="contained"
@@ -156,14 +161,16 @@ export function ReorderView() {
           loading={create.isPending}
           onClick={() => create.mutate()}
         >
-          {chosen.length ? `Create ${supplierCount} draft order(s)` : 'Create draft orders'}
+          {chosen.length
+            ? t('Create {{count}} draft orders', { count: supplierCount })
+            : t('Create draft orders')}
         </Button>
       </Card>
 
       {suggestions.error && <Alert severity="error">{getErrorMessage(suggestions.error)}</Alert>}
       {invalid && (
         <Alert severity="warning" sx={{ mb: 3 }}>
-          Every ticked item needs a supplier and a quantity.
+          {t('Every ticked item needs a supplier and a quantity.')}
         </Alert>
       )}
 
@@ -172,8 +179,8 @@ export function ReorderView() {
       ) : !suggestions.data?.length ? (
         <Card>
           <EmptyContent
-            title="Nothing to reorder"
-            description="No item at this location is at or under its reorder point."
+            title={t('Nothing to reorder')}
+            description={t('No item at this location is at or under its reorder point.')}
             sx={{ py: 8 }}
           />
         </Card>
@@ -181,11 +188,12 @@ export function ReorderView() {
         groups.map((group) => (
           <Card key={group.supplierId ?? 'none'} sx={{ mb: 3 }}>
             <Box sx={{ p: 2.5, pb: 1 }}>
-              <Typography variant="h6">{group.supplierName ?? 'No supplier yet'}</Typography>
+              <Typography variant="h6">{group.supplierName ?? t('No supplier yet')}</Typography>
               {!group.supplierId && (
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  Pick who to buy these from (it becomes known once you order or link it on the
-                  supplier page).
+                  {t(
+                    'Pick who to buy these from (it becomes known once you order or link it on the supplier page).'
+                  )}
                 </Typography>
               )}
             </Box>
@@ -194,13 +202,13 @@ export function ReorderView() {
                 <TableHead>
                   <TableRow>
                     <TableCell padding="checkbox" />
-                    <TableCell>Item</TableCell>
-                    <TableCell align="right">On hand</TableCell>
-                    <TableCell align="right">On order</TableCell>
-                    <TableCell align="right">Reorder at</TableCell>
-                    <TableCell>Supplier</TableCell>
-                    <TableCell>Order</TableCell>
-                    <TableCell align="right">Last cost</TableCell>
+                    <TableCell>{t('Item')}</TableCell>
+                    <TableCell align="right">{t('On hand')}</TableCell>
+                    <TableCell align="right">{t('On order')}</TableCell>
+                    <TableCell align="right">{t('Reorder at')}</TableCell>
+                    <TableCell>{t('Supplier')}</TableCell>
+                    <TableCell>{t('Order')}</TableCell>
+                    <TableCell align="right">{t('Last cost')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -214,13 +222,16 @@ export function ReorderView() {
                             onChange={(e) =>
                               setPick(row.variant_id, { selected: e.target.checked })
                             }
-                            inputProps={{ 'aria-label': `Order ${row.label}` }}
+                            inputProps={{ 'aria-label': t('Order {{name}}', { name: row.label }) }}
                           />
                         </TableCell>
                         <TableCell>
                           <Typography variant="subtitle2">{row.label}</Typography>
                           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            {[row.sku, row.supplier_sku && `theirs: ${row.supplier_sku}`]
+                            {[
+                              row.sku,
+                              row.supplier_sku && t('theirs: {{sku}}', { sku: row.supplier_sku }),
+                            ]
                               .filter(Boolean)
                               .join(' · ') || '—'}
                           </Typography>
@@ -247,11 +258,13 @@ export function ReorderView() {
                             sx={{ minWidth: 170 }}
                             slotProps={{
                               select: { displayEmpty: true },
-                              htmlInput: { 'aria-label': `Supplier for ${row.label}` },
+                              htmlInput: {
+                                'aria-label': t('Supplier for {{name}}', { name: row.label }),
+                              },
                             }}
                           >
                             <MenuItem value="" disabled>
-                              Pick a supplier
+                              {t('Pick a supplier')}
                             </MenuItem>
                             {(suppliers.data ?? []).map((s) => (
                               <MenuItem key={s.id} value={s.id}>
@@ -268,7 +281,7 @@ export function ReorderView() {
                             slotProps={{
                               htmlInput: {
                                 inputMode: 'decimal',
-                                'aria-label': `Quantity of ${row.label}`,
+                                'aria-label': t('Quantity of {{name}}', { name: row.label }),
                               },
                             }}
                             sx={{ width: 90 }}

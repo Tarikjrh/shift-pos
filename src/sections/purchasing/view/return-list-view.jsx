@@ -23,6 +23,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDateTime } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useCurrencies, useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   RETURN_REASONS,
@@ -52,6 +53,7 @@ import { PurchasingTabs } from '../purchasing-tabs';
 const DEFAULT_SORT = { field: 'created_at', direction: 'desc' };
 
 export function ReturnListView() {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const { can } = usePermissions();
   const { format } = useCurrencies();
@@ -98,37 +100,45 @@ export function ReturnListView() {
     locationFilterDef({ locations: working.locations, working: working.location }),
     {
       key: 'supplier',
-      label: 'Supplier',
-      allLabel: 'All suppliers',
+      label: t('Supplier'),
+      allLabel: t('All suppliers'),
       minWidth: 180,
       options: (suppliers.data ?? []).map((s) => ({ value: s.id, label: s.name })),
     },
     {
       key: 'reason',
-      label: 'Reason',
-      allLabel: 'Any reason',
-      options: Object.entries(RETURN_REASONS).map(([value, label]) => ({ value, label })),
+      label: t('Reason'),
+      allLabel: t('Any reason'),
+      options: Object.entries(RETURN_REASONS).map(([value, label]) => ({ value, label: t(label) })),
     },
   ];
 
   const columns = [
-    { field: 'number', headerName: 'Number', width: 150 },
-    { field: 'created_at', headerName: 'When', width: 170, valueGetter: (v) => fDateTime(v) },
-    { field: 'supplier_name', headerName: 'Supplier', flex: 1, minWidth: 160 },
+    { field: 'number', headerName: t('Number'), width: 150 },
+    { field: 'created_at', headerName: t('When'), width: 170, valueGetter: (v) => fDateTime(v) },
+    { field: 'supplier_name', headerName: t('Supplier'), flex: 1, minWidth: 160 },
     ...(locationId
       ? []
       : [
-          { field: 'location_name', headerName: 'From', flex: 0.7, minWidth: 120, sortable: false },
+          {
+            field: 'location_name',
+            headerName: t('From'),
+            flex: 0.7,
+            minWidth: 120,
+            sortable: false,
+          },
         ]),
     {
       field: 'reason',
-      headerName: 'Reason',
+      headerName: t('Reason'),
       flex: 1,
       minWidth: 160,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1, minWidth: 0 }}>
-          <Typography variant="body2">{RETURN_REASONS[row.reason] ?? row.reason}</Typography>
+          <Typography variant="body2">
+            {RETURN_REASONS[row.reason] ? t(RETURN_REASONS[row.reason]) : row.reason}
+          </Typography>
           {(row.note || row.purchase_order_number) && (
             <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
               {[row.purchase_order_number, row.note].filter(Boolean).join(' · ')}
@@ -139,7 +149,7 @@ export function ReturnListView() {
     },
     {
       field: 'quantity',
-      headerName: 'Units',
+      headerName: t('Units'),
       width: 90,
       align: 'right',
       headerAlign: 'right',
@@ -148,7 +158,7 @@ export function ReturnListView() {
     },
     {
       field: 'total',
-      headerName: 'Value',
+      headerName: t('Value'),
       width: 140,
       align: 'right',
       headerAlign: 'right',
@@ -157,7 +167,7 @@ export function ReturnListView() {
     },
     {
       field: 'staff_name',
-      headerName: 'By',
+      headerName: t('By'),
       width: 140,
       sortable: false,
       valueGetter: (v) => v ?? '—',
@@ -167,10 +177,10 @@ export function ReturnListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Purchasing"
+        heading={t('Purchasing')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Returns to suppliers' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Returns to suppliers') },
         ]}
         action={
           can('purchasing.manage') && (
@@ -179,7 +189,7 @@ export function ReturnListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => router.push(paths.dashboard.purchasing.newReturn)}
             >
-              New return
+              {t('New return')}
             </Button>
           )
         }
@@ -191,7 +201,7 @@ export function ReturnListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search number, supplier or note…"
+          searchPlaceholder={t('Search number, supplier or note…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -209,7 +219,7 @@ export function ReturnListView() {
           disableRowSelectionOnClick
           disableColumnMenu
           onRowClick={({ row }) => setOpenId(row.id)}
-          localeText={{ noRowsLabel: 'No returns to suppliers' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No returns to suppliers') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-row': { cursor: 'pointer' },
@@ -226,6 +236,7 @@ export function ReturnListView() {
 // ----------------------------------------------------------------------
 
 function ReturnDialog({ ret, onClose, format }) {
+  const { t } = useTranslate('purchasing');
   const lines = useQuery({
     queryKey: purchasingKeys.returnItems(ret?.id),
     queryFn: () => fetchPurchaseReturnItems(ret.id),
@@ -235,22 +246,29 @@ function ReturnDialog({ ret, onClose, format }) {
 
   return (
     <Dialog open={!!ret} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Return {ret?.number}</DialogTitle>
+      <DialogTitle>{t('Return {{number}}', { number: ret?.number })}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          {ret && `${ret.supplier_name} · from ${ret.location_name} · ${fDateTime(ret.created_at)}`}
+          {ret &&
+            [
+              ret.supplier_name,
+              t('from {{location}}', { location: ret.location_name }),
+              fDateTime(ret.created_at),
+            ].join(' · ')}
           {ret?.purchase_order_number ? ` · ${ret.purchase_order_number}` : ''}
         </Typography>
         <Typography variant="body2" sx={{ mb: 2 }}>
-          <strong>{RETURN_REASONS[ret?.reason] ?? ret?.reason}</strong>
+          <strong>
+            {RETURN_REASONS[ret?.reason] ? t(RETURN_REASONS[ret.reason]) : ret?.reason}
+          </strong>
           {ret?.note ? `: ${ret.note}` : ''}
         </Typography>
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Item</TableCell>
-              <TableCell align="right">Qty</TableCell>
-              {showCosts && <TableCell align="right">Unit cost</TableCell>}
+              <TableCell>{t('Item')}</TableCell>
+              <TableCell align="right">{t('Qty')}</TableCell>
+              {showCosts && <TableCell align="right">{t('Unit cost')}</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -268,7 +286,7 @@ function ReturnDialog({ ret, onClose, format }) {
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </DialogActions>
     </Dialog>

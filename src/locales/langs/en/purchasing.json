@@ -1,0 +1,12 @@
+{
+  "{{number}}: received {{count}} lines, order complete_one": "{{number}}: received {{count}} line, order complete",
+  "{{number}}: received {{count}} lines, order complete_other": "{{number}}: received {{count}} lines, order complete",
+  "{{number}}: received {{count}} lines_one": "{{number}}: received {{count}} line",
+  "{{number}}: received {{count}} lines_other": "{{number}}: received {{count}} lines",
+  "Receive {{qty}} units_one": "Receive {{qty}} unit",
+  "Receive {{qty}} units_other": "Receive {{qty}} units",
+  "{{count}} draft orders created: {{numbers}}_one": "{{count}} draft order created: {{numbers}}",
+  "{{count}} draft orders created: {{numbers}}_other": "{{count}} draft orders created: {{numbers}}",
+  "Create {{count}} draft orders_one": "Create {{count}} draft order",
+  "Create {{count}} draft orders_other": "Create {{count}} draft orders"
+}

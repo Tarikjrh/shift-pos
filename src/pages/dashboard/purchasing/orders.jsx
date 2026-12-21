@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { OrderListView } from 'src/sections/purchasing/view';
 
@@ -6,12 +7,11 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Purchase orders - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('purchasing');
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Purchase orders')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission="purchasing.view" hasContent>
         <OrderListView />

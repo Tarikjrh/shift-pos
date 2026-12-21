@@ -13,6 +13,7 @@ import { useRouter } from 'src/routes/hooks';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useServerTable } from 'src/hooks';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import {
   purchasingKeys,
   deleteSupplier,
@@ -38,6 +39,7 @@ import { PurchasingTabs } from '../purchasing-tabs';
 const DEFAULT_SORT = { field: 'name', direction: 'asc' };
 
 export function SupplierListView() {
+  const { t } = useTranslate('purchasing');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -61,30 +63,30 @@ export function SupplierListView() {
   const remove = useMutation({
     mutationFn: (s) => deleteSupplier(s.id),
     onSuccess: (_d, s) => {
-      changed(`${s.name} deleted`);
+      changed(t('{{name}} deleted', { name: s.name }));
       setDeleting(null);
     },
   });
   const restore = useMutation({
     mutationFn: (s) => restoreSupplier(s.id),
-    onSuccess: (_d, s) => changed(`${s.name} restored`),
+    onSuccess: (_d, s) => changed(t('{{name}} restored', { name: s.name })),
   });
 
   const filterDefs = [
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Not deleted',
+      label: t('Status'),
+      allLabel: t('Not deleted'),
       options: [
-        { value: 'active', label: 'Active' },
-        { value: 'inactive', label: 'Inactive' },
-        ...(can('purchasing.delete') ? [{ value: 'deleted', label: 'Deleted' }] : []),
+        { value: 'active', label: t('Active') },
+        { value: 'inactive', label: t('Inactive') },
+        ...(can('purchasing.delete') ? [{ value: 'deleted', label: t('Deleted') }] : []),
       ],
     },
     {
       key: 'currency',
-      label: 'Currency',
-      allLabel: 'Any currency',
+      label: t('Currency'),
+      allLabel: t('Any currency'),
       minWidth: 140,
       options: currencies.map((c) => ({ value: c.code, label: c.code })),
     },
@@ -93,7 +95,7 @@ export function SupplierListView() {
   const columns = [
     {
       field: 'name',
-      headerName: 'Supplier',
+      headerName: t('Supplier'),
       flex: 1.4,
       minWidth: 220,
       renderCell: ({ row }) => (
@@ -107,10 +109,10 @@ export function SupplierListView() {
         </Box>
       ),
     },
-    { field: 'currency', headerName: 'Currency', width: 100 },
+    { field: 'currency', headerName: t('Currency'), width: 100 },
     {
       field: 'payment_terms',
-      headerName: 'Terms',
+      headerName: t('Terms'),
       flex: 0.8,
       minWidth: 120,
       sortable: false,
@@ -118,31 +120,31 @@ export function SupplierListView() {
     },
     {
       field: 'product_count',
-      headerName: 'Items',
+      headerName: t('Items'),
       width: 90,
       align: 'right',
       headerAlign: 'right',
     },
     {
       field: 'open_orders',
-      headerName: 'Open orders',
+      headerName: t('Open orders'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
     },
     {
       field: 'is_active',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 110,
       sortable: false,
       renderCell: ({ row }) =>
         row.deleted_at ? (
           <Label variant="soft" color="error">
-            Deleted
+            {t('Deleted')}
           </Label>
         ) : (
           <Label variant="soft" color={row.is_active ? 'success' : 'default'}>
-            {row.is_active ? 'Active' : 'Inactive'}
+            {row.is_active ? t('Active') : t('Inactive')}
           </Label>
         ),
     },
@@ -157,7 +159,7 @@ export function SupplierListView() {
               key="edit"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label="Edit"
+              label={t('Edit')}
               onClick={() => setEditing(row)}
             />
           ),
@@ -166,7 +168,7 @@ export function SupplierListView() {
               key="order"
               showInMenu
               icon={<Iconify icon="solar:cart-plus-bold" />}
-              label="New purchase order"
+              label={t('New purchase order')}
               onClick={() =>
                 router.push(`${paths.dashboard.purchasing.newOrder}?supplier=${row.id}`)
               }
@@ -177,7 +179,7 @@ export function SupplierListView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -187,7 +189,7 @@ export function SupplierListView() {
               key="restore"
               showInMenu
               icon={<Iconify icon="solar:restart-bold" />}
-              label="Restore"
+              label={t('Restore')}
               onClick={() => restore.mutate(row)}
             />
           ),
@@ -198,8 +200,8 @@ export function SupplierListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Purchasing"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Suppliers' }]}
+        heading={t('Purchasing')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Suppliers') }]}
         action={
           can('purchasing.manage') && (
             <Button
@@ -207,7 +209,7 @@ export function SupplierListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setEditing('new')}
             >
-              Add supplier
+              {t('Add supplier')}
             </Button>
           )
         }
@@ -219,7 +221,7 @@ export function SupplierListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, contact, phone or email…"
+          searchPlaceholder={t('Search name, contact, phone or email…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -241,10 +243,11 @@ export function SupplierListView() {
             !row.deleted_at && router.push(paths.dashboard.purchasing.supplier(row.id))
           }
           localeText={{
+            ...gridLocaleText(),
             noRowsLabel:
               table.params.q || Object.keys(table.filters).length
-                ? 'Nothing matches these filters'
-                : 'No suppliers yet',
+                ? t('Nothing matches these filters')
+                : t('No suppliers yet'),
           }}
           sx={{
             border: 0,
@@ -267,8 +270,10 @@ export function SupplierListView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        content="Its past orders, receipts and returns stay. It can be restored from the Deleted filter."
+        title={t('Delete {{name}}?', { name: deleting?.name })}
+        content={t(
+          'Its past orders, receipts and returns stay. It can be restored from the Deleted filter.'
+        )}
         action={
           <Button
             variant="contained"
@@ -276,7 +281,7 @@ export function SupplierListView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />
