@@ -72,6 +72,55 @@ function Line({ label, value, strong, color }) {
   );
 }
 
+const HISTORY_LABELS = {
+  client_id: 'Client',
+  staff_id: 'Cashier',
+  location_id: 'Store',
+  register_id: 'Till',
+  session_id: 'Till session',
+  refunded_total: 'Refunded',
+  revision_count: 'Revisions',
+  void_reason: 'Void reason',
+  voided_by: 'Voided by',
+  void_approved_by: 'Void approved by',
+  discount_approved_by: 'Discount approved by',
+  approved_by: 'Approved by',
+};
+
+/** Names for the ids the sale's history shows (what this screen already knows). */
+function historyLookups(d) {
+  const { sale } = d;
+  const clients = {};
+  if (d.client) clients[d.client.id] = d.client.name;
+  d.revisions.forEach((r) =>
+    r.changes
+      .filter((c) => c.field === 'client')
+      .forEach((c) => {
+        if (c.from) clients[c.from.id] = c.from.name;
+        if (c.to) clients[c.to.id] = c.to.name;
+      })
+  );
+  const staff = {};
+  const addStaff = (id, name) => {
+    if (id && name) staff[id] = name;
+  };
+  addStaff(sale.staff_id, sale.staff_name);
+  addStaff(sale.voided_by, sale.voided_by_name);
+  addStaff(sale.void_approved_by, sale.void_approved_by_name);
+  addStaff(sale.discount_approved_by, sale.discount_approved_by_name);
+  d.items.forEach((i) => addStaff(i.staff_id, i.staff_name));
+  return {
+    client_id: clients,
+    staff_id: staff,
+    voided_by: staff,
+    void_approved_by: staff,
+    discount_approved_by: staff,
+    location_id: { [sale.location_id]: sale.location_name },
+    register_id: { [sale.register_id]: sale.register_name },
+    session_id: { [sale.session_id]: sale.session_number },
+  };
+}
+
 const itemLabel = (i) => (i.variant_title ? `${i.name} · ${i.variant_title}` : i.name);
 
 export function SaleDetailView({ id }) {
@@ -561,6 +610,8 @@ export function SaleDetailView({ id }) {
           related={[{ table: 'refunds', column: 'sale_id', values: [sale.id] }]}
           recordLabels={{ refunds: (data) => `Refund ${data.number ?? ''}` }}
           hiddenFields={['rates', 'held_cart']}
+          fieldLabels={HISTORY_LABELS}
+          lookups={historyLookups(d)}
         />
       </HistoryDialog>
     </DashboardContent>

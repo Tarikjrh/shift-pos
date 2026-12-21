@@ -83,7 +83,11 @@ export function SaleListView() {
   const firstRow = table.gridProps.rows?.[0];
 
   const filterDefs = [
-    locationFilterDef({ locations: working.locations, working: working.location }),
+    {
+      ...locationFilterDef({ locations: working.locations, working: working.location }),
+      // a client's or a session's sales are looked up in every store unless one is picked
+      ...((table.filters.session || table.filters.client) && { allLabel: 'All locations' }),
+    },
     {
       key: 'period',
       label: 'When',
