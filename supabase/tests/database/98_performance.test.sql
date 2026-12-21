@@ -4,7 +4,14 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(25);
+
+create or replace function pg_temp.act_as_admin_at(p_location uuid) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object(
+    'sub', 'c0000000-0000-0000-0000-000000000098', 'role', 'authenticated',
+    'app_permissions', (select permissions from public.roles where key = 'admin'),
+    'location_ids', array[p_location])::text, true);
+$$;
 
 -- 1. the per-row helpers stay inlinable (SQL, invoker, no settings), and the checks against
 --    private.caller() stay cheap plpgsql
@@ -171,6 +178,44 @@ update public.stock_levels set first_movement_at = null, last_sold_at = null whe
 select public.rebuild_stock_levels('f9800000-0000-0000-0000-000000000011');
 select ok((pg_temp.level()).first_movement_at is not null and (pg_temp.level()).last_sold_at is not null,
           'rebuild_stock_levels restores both dates from the ledger');
+
+-- 5. the sales list search text follows the sale, its client and its seller
+insert into public.registers (id, location_id, name) values
+  ('b9800000-0000-0000-0000-000000000011', 'f9800000-0000-0000-0000-000000000011', 'zz Perf Till');
+insert into public.clients (id, first_name, last_name, phone) values
+  ('d9800000-0000-0000-0000-000000000011', 'Zelda', 'Perftest', '+96170998877');
+insert into public.staff (id, first_name, last_name, role_id) values
+  ('c9800000-0000-0000-0000-000000000011', 'Quincy', 'Perfseller', (select id from public.roles where key = 'staff'));
+insert into public.sales (id, number, location_id, register_id, staff_id, client_id, status, currency, completed_at)
+values ('59800000-0000-0000-0000-000000000011', 'ZZPT-000001', 'f9800000-0000-0000-0000-000000000011',
+        'b9800000-0000-0000-0000-000000000011', 'c9800000-0000-0000-0000-000000000011',
+        'd9800000-0000-0000-0000-000000000011', 'completed', 'USD', now());
+
+create or replace function pg_temp.sale_search() returns text language sql as $$
+  select search from private.sale_search where sale_id = '59800000-0000-0000-0000-000000000011';
+$$;
+
+select ok(pg_temp.sale_search() like '%zzpt-000001%' and pg_temp.sale_search() like '%zelda perftest%'
+          and pg_temp.sale_search() like '%70998877%' and pg_temp.sale_search() like '%quincy%',
+          'a new sale is searchable by number, client name and phone, and seller');
+
+update public.clients set first_name = 'Zora' where id = 'd9800000-0000-0000-0000-000000000011';
+select ok(pg_temp.sale_search() like '%zora perftest%' and pg_temp.sale_search() not like '%zelda%',
+          'renaming the client updates their sales'' search');
+
+update public.staff set first_name = 'Quentin' where id = 'c9800000-0000-0000-0000-000000000011';
+select ok(pg_temp.sale_search() like '%quentin%', 'renaming the seller updates their sales'' search');
+
+update public.sales set note = 'gift wrapped' where id = '59800000-0000-0000-0000-000000000011';
+select ok(pg_temp.sale_search() like '%gift wrapped%', 'a sale''s note is searchable');
+
+select pg_temp.act_as_admin_at('f9800000-0000-0000-0000-000000000011');
+set local role authenticated;
+select is((select count(*)::int from public.sale_list where search ilike '%zora perf%'), 1,
+          'the sales list finds it by client name');
+select is((select count(*)::int from public.sale_list where search ilike '%ZZPT-000001%'), 1,
+          'the sales list finds it by number, any case');
+reset role;
 
 select * from finish();
 rollback;
