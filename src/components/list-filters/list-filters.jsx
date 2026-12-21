@@ -4,6 +4,8 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { useTranslate } from 'src/locales';
+
 import { Iconify } from '../iconify';
 import { activeFilterChips } from './utils';
 import { chipProps, FiltersBlock, FiltersResult } from '../filters-result';
@@ -23,6 +25,8 @@ import { chipProps, FiltersBlock, FiltersResult } from '../filters-result';
  * </ListFilters>
  */
 export function ListFilters({ table, searchPlaceholder, filters = [], children, sx }) {
+  const { t } = useTranslate('common');
+
   return (
     <Box
       sx={[
@@ -65,7 +69,7 @@ export function ListFilters({ table, searchPlaceholder, filters = [], children, 
             ...(def.showAllLabel && { inputLabel: { shrink: true } }),
           }}
         >
-          <MenuItem value="">{def.allLabel ?? 'All'}</MenuItem>
+          <MenuItem value="">{def.allLabel ?? t('All')}</MenuItem>
           {(def.options ?? []).map((option) => (
             <MenuItem
               key={option.value}
@@ -89,12 +93,14 @@ export function ListFilters({ table, searchPlaceholder, filters = [], children, 
  * "N results found" + one chip per active search/filter, each removable, and Clear.
  * Renders nothing when no search or filter is active.
  */
-export function ListFiltersResult({ table, filters = [], searchLabel = 'Search', sx }) {
+export function ListFiltersResult({ table, filters = [], searchLabel, sx }) {
+  const { t } = useTranslate('common');
+
   const chips = activeFilterChips({
     filters: table.filters,
     q: table.params.q,
     defs: filters,
-    searchLabel,
+    searchLabel: searchLabel ?? t('Search'),
   });
 
   if (!chips.length) return null;
@@ -106,7 +112,7 @@ export function ListFiltersResult({ table, filters = [], searchLabel = 'Search',
       sx={[{ px: 2.5, pb: 2.5 }, ...(Array.isArray(sx) ? sx : [sx])]}
     >
       {chips.map((chip) => (
-        <FiltersBlock key={chip.key} label={`${chip.label}:`} isShow>
+        <FiltersBlock key={chip.key} label={t('{{label}}:', { label: chip.label })} isShow>
           <Chip
             {...chipProps}
             label={chip.valueLabel}

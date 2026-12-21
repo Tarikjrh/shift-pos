@@ -1,4 +1,7 @@
+// i18n-namespace: common
+// (react-i18next directly: the logo is imported by light modules, keep it free of src/locales)
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { mergeClasses } from 'minimal-shared/utils';
 
 import Link from '@mui/material/Link';
@@ -14,6 +17,7 @@ import { logoClasses } from './classes';
 // ----------------------------------------------------------------------
 
 export function Logo({ sx, disabled, className, href = '/', isSingle = true, ...other }) {
+  const { t } = useTranslation('common');
   const theme = useTheme();
 
   const uniqueId = useId();
@@ -184,7 +188,7 @@ export function Logo({ sx, disabled, className, href = '/', isSingle = true, ...
     <LogoRoot
       component={RouterLink}
       href={href}
-      aria-label={branding.name ?? 'Logo'}
+      aria-label={branding.name ?? t('Logo')}
       underline="none"
       className={mergeClasses([logoClasses.root, className])}
       sx={[
@@ -201,7 +205,7 @@ export function Logo({ sx, disabled, className, href = '/', isSingle = true, ...
       {logoUrl ? (
         <img
           src={logoUrl}
-          alt={branding.name ?? 'Logo'}
+          alt={branding.name ?? t('Logo')}
           width="100%"
           height="100%"
           style={{ objectFit: 'contain' }}

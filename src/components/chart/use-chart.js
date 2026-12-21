@@ -3,22 +3,25 @@ import { varAlpha } from 'minimal-shared/utils';
 
 import { useTheme } from '@mui/material/styles';
 
+import { useTranslate } from 'src/locales';
+
 // ----------------------------------------------------------------------
 
 export function useChart(updatedOptions) {
   const theme = useTheme();
+  const { t } = useTranslate('common');
 
-  const baseOptions = baseChartOptions(theme) ?? {};
+  const baseOptions = baseChartOptions(theme, t) ?? {};
 
   return merge(baseOptions, updatedOptions ?? {});
 }
 
 // ----------------------------------------------------------------------
 
-const baseChartOptions = (theme) => {
+const baseChartOptions = (theme, t) => {
   const LABEL_TOTAL = {
     show: true,
-    label: 'Total',
+    label: t('Total'),
     color: theme.vars.palette.text.secondary,
     fontSize: theme.typography.subtitle2.fontSize,
     fontWeight: theme.typography.subtitle2.fontWeight,

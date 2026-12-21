@@ -1,3 +1,8 @@
+// i18n-namespace: common
+import { tKey, fixedT } from 'src/locales/t-key';
+
+const t = fixedT('common');
+
 // ----------------------------------------------------------------------
 
 /** Columns never shown in a history entry (stamps, internals). */
@@ -13,11 +18,11 @@ const ALWAYS_HIDDEN = new Set([
 ]);
 
 export const ACTION_LABELS = {
-  insert: 'Created',
-  update: 'Changed',
-  soft_delete: 'Deleted',
-  restore: 'Restored',
-  delete: 'Removed',
+  insert: tKey('Created'),
+  update: tKey('Changed'),
+  soft_delete: tKey('Deleted'),
+  restore: tKey('Restored'),
+  delete: tKey('Removed'),
 };
 
 /** "price_min" -> "Price min" */
@@ -30,7 +35,7 @@ export function humanizeField(field) {
 export function formatHistoryValue(value, lookup) {
   if (value === null || value === undefined || value === '') return '—';
   if (lookup && typeof value === 'string' && lookup[value] !== undefined) return lookup[value];
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? t('Yes') : t('No');
   if (Array.isArray(value)) {
     return value.length ? value.map((v) => formatHistoryValue(v, lookup)).join(', ') : '—';
   }
@@ -73,7 +78,7 @@ export function describeAuditEntry(
 
   return {
     action: entry.action,
-    label: ACTION_LABELS[entry.action] ?? entry.action,
+    label: ACTION_LABELS[entry.action] ? t(ACTION_LABELS[entry.action]) : entry.action,
     changes,
   };
 }

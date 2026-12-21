@@ -1,1 +1,4 @@
-{}
+{
+  "{{count}} results found_one": "{{count}} result found",
+  "{{count}} results found_other": "{{count}} results found"
+}

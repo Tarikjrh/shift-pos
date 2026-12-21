@@ -4,12 +4,24 @@ import { styled } from '@mui/material/styles';
 
 import { fData } from 'src/utils/format-number';
 
+import { tKey, useTranslate } from 'src/locales';
+
 import { uploadClasses } from '../classes';
 import { getFileMeta } from '../../file-thumbnail';
 
 // ----------------------------------------------------------------------
 
+// react-dropzone's error codes (its own messages are English only)
+const ERROR_MESSAGES = {
+  'file-invalid-type': tKey('This type of file isn’t accepted.'),
+  'file-too-large': tKey('This file is too large.'),
+  'file-too-small': tKey('This file is too small.'),
+  'too-many-files': tKey('Too many files.'),
+};
+
 export function RejectedFiles({ files = [], sx, className, ...other }) {
+  const { t } = useTranslate('common');
+
   return (
     <RejectedList className={mergeClasses([uploadClasses.rejected, className])} sx={sx} {...other}>
       {files.map(({ file, errors }) => {
@@ -21,7 +33,9 @@ export function RejectedFiles({ files = [], sx, className, ...other }) {
               {fileMeta.name} - {fileMeta.size ? fData(fileMeta.size) : ''}
             </RejectedTitle>
             {errors.map((error) => (
-              <RejectedMsg key={error.code}>- {error.message}</RejectedMsg>
+              <RejectedMsg key={error.code}>
+                - {ERROR_MESSAGES[error.code] ? t(ERROR_MESSAGES[error.code]) : error.message}
+              </RejectedMsg>
             ))}
           </RejectedItem>
         );

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -8,6 +9,7 @@ import Button from '@mui/material/Button';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { PasswordIcon } from 'src/assets/icons';
 
 import { Form, Field, schemaUtils } from 'src/components/hook-form';
@@ -18,21 +20,27 @@ import { FormReturnLink } from '../../components/form-return-link';
 
 // ----------------------------------------------------------------------
 
-export const ResetPasswordSchema = z.object({
-  email: schemaUtils.email(),
-});
+/** Built inside the view so its messages are in the current language. */
+export const resetPasswordSchema = () =>
+  z.object({
+    email: schemaUtils.email(),
+  });
 
 // ----------------------------------------------------------------------
 
 export function SupabaseResetPasswordView() {
+  const { t, i18n } = useTranslate('auth');
   const router = useRouter();
 
   const defaultValues = {
     email: '',
   };
 
+  // rebuilt when the language changes (the email messages come from schemaUtils)
+  const schema = useMemo(() => resetPasswordSchema(i18n.language), [i18n.language]);
+
   const methods = useForm({
-    resolver: zodResolver(ResetPasswordSchema),
+    resolver: zodResolver(schema),
     defaultValues,
   });
 
@@ -56,7 +64,7 @@ export function SupabaseResetPasswordView() {
       <Field.Text
         autoFocus
         name="email"
-        label="Email address"
+        label={t('Email address')}
         placeholder="example@gmail.com"
         slotProps={{ inputLabel: { shrink: true } }}
       />
@@ -67,9 +75,9 @@ export function SupabaseResetPasswordView() {
         type="submit"
         variant="contained"
         loading={isSubmitting}
-        loadingIndicator="Send request..."
+        loadingIndicator={t('Sending…')}
       >
-        Send request
+        {t('Send the link')}
       </Button>
     </Box>
   );
@@ -78,8 +86,10 @@ export function SupabaseResetPasswordView() {
     <>
       <FormHead
         icon={<PasswordIcon />}
-        title="Forgot your password?"
-        description={`Please enter the email address associated with your account and we'll email you a link to reset your password.`}
+        title={t('Forgot your password?')}
+        description={t(
+          'Enter the email address of your account and we’ll email you a link to reset your password.'
+        )}
       />
 
       <Form methods={methods} onSubmit={onSubmit}>

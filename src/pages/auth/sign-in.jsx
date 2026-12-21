@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { SupabaseSignInView } from 'src/auth/view/supabase';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Sign in - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('auth');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Sign in')} - ${CONFIG.appName}`}</title>
 
       <SupabaseSignInView />
     </>

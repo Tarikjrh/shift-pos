@@ -1,5 +1,7 @@
+// i18n-namespace: nav
 import { paths } from 'src/routes/paths';
 
+import { tKey } from 'src/locales/t-key';
 import { CONFIG } from 'src/global-config';
 
 import { SvgColor } from 'src/components/svg-color';
@@ -31,34 +33,35 @@ const ICONS = {
  * Navigation sections. Each item supports:
  * title, path, icon, info, caption, children, disabled, deepMatch,
  * permission: a permission key (or array: any of them). Hidden without it.
+ * Titles and subheaders are English keys marked with tKey (nav namespace): the dashboard layout translates them.
  *
  * The full POS navigation is laid out in docs/PLAN.md and is added phase by phase.
  */
 export const navData = [
   {
-    subheader: 'Overview',
+    subheader: tKey('Overview'),
     items: [
       {
-        title: 'Dashboard',
+        title: tKey('Dashboard'),
         path: paths.dashboard.root,
         icon: ICONS.dashboard,
         permission: 'dashboard.view',
       },
       {
-        title: 'Reports',
+        title: tKey('Reports'),
         path: paths.dashboard.reports.root,
         icon: ICONS.reports,
         permission: ['reports.view', 'reports.financial'],
         deepMatch: true,
       },
-      { title: 'Blank', path: paths.dashboard.blank, icon: ICONS.blank },
+      { title: tKey('Blank'), path: paths.dashboard.blank, icon: ICONS.blank },
     ],
   },
   {
-    subheader: 'Catalog',
+    subheader: tKey('Catalog'),
     items: [
       {
-        title: 'Products',
+        title: tKey('Products'),
         path: paths.dashboard.products.root,
         icon: ICONS.product,
         permission: 'products.view',
@@ -67,23 +70,23 @@ export const navData = [
     ],
   },
   {
-    subheader: 'Sales',
+    subheader: tKey('Sales'),
     items: [
       {
-        title: 'Till',
+        title: tKey('Till'),
         path: paths.pos,
         icon: ICONS.till,
         permission: ['pos.sell', 'pos.register.open_close'],
       },
       {
-        title: 'Sales',
+        title: tKey('Sales'),
         path: paths.dashboard.sales.root,
         icon: ICONS.sales,
         permission: ['sales.view_all', 'sales.view_own'],
         deepMatch: true,
       },
       {
-        title: 'Clients',
+        title: tKey('Clients'),
         path: paths.dashboard.clients.root,
         icon: ICONS.clients,
         permission: 'clients.view',
@@ -92,17 +95,17 @@ export const navData = [
     ],
   },
   {
-    subheader: 'Inventory',
+    subheader: tKey('Inventory'),
     items: [
       {
-        title: 'Stock',
+        title: tKey('Stock'),
         path: paths.dashboard.inventory.root,
         icon: ICONS.inventory,
         permission: ['stock.view', 'stock.count'],
         deepMatch: true,
       },
       {
-        title: 'Purchasing',
+        title: tKey('Purchasing'),
         path: paths.dashboard.purchasing.root,
         icon: ICONS.purchasing,
         permission: 'purchasing.view',
@@ -111,17 +114,17 @@ export const navData = [
     ],
   },
   {
-    subheader: 'Administration',
+    subheader: tKey('Administration'),
     items: [
       {
-        title: 'Staff',
+        title: tKey('Staff'),
         path: paths.dashboard.staff,
         icon: ICONS.staff,
         permission: STAFF_PERMISSIONS,
         deepMatch: true,
       },
       {
-        title: 'Settings',
+        title: tKey('Settings'),
         path: paths.dashboard.settings.root,
         icon: ICONS.settings,
         permission: SETTINGS_PERMISSIONS,

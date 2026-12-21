@@ -1,5 +1,11 @@
+// i18n-namespace: common
 import * as z from 'zod';
 import dayjs from 'dayjs';
+
+import { fixedT } from 'src/locales/t-key';
+
+// messages in the current language when the schema is built (build schemas inside components)
+const t = fixedT('common');
 
 // ----------------------------------------------------------------------
 
@@ -11,9 +17,9 @@ export const schemaUtils = {
   phoneNumber: (props) =>
     z
       .string()
-      .min(1, { error: props?.error?.required ?? 'Phone number is required!' })
+      .min(1, { error: props?.error?.required ?? t('Enter a phone number') })
       .refine((val) => props?.isValid?.(val), {
-        error: props?.error?.invalid ?? 'Invalid phone number!',
+        error: props?.error?.invalid ?? t('Enter a valid phone number'),
       }),
 
   /**
@@ -24,8 +30,8 @@ export const schemaUtils = {
     z.email({
       error: ({ input, code }) =>
         input && code.startsWith('invalid')
-          ? (props?.error?.invalid ?? 'Email must be a valid email address!')
-          : (props?.error?.required ?? 'Email is required!'),
+          ? (props?.error?.invalid ?? t('Enter a valid email address'))
+          : (props?.error?.required ?? t('Enter an email address')),
     }),
 
   /**
@@ -41,7 +47,7 @@ export const schemaUtils = {
         if (value === null || value === '') {
           ctx.issues.push({
             code: 'custom',
-            message: props?.error?.required ?? 'Date is required!',
+            message: props?.error?.required ?? t('Choose a date'),
             input: value,
           });
           return;
@@ -50,7 +56,7 @@ export const schemaUtils = {
         if (!dayjs(value).isValid()) {
           ctx.issues.push({
             code: 'custom',
-            message: props?.error?.invalid ?? 'Invalid date!',
+            message: props?.error?.invalid ?? t('Enter a valid date'),
             input: value,
           });
         }
@@ -67,7 +73,7 @@ export const schemaUtils = {
         const cleanedValue = val.trim();
         return cleanedValue !== '' && cleanedValue !== '<p></p>';
       },
-      { error: props?.error ?? 'Content is required!' }
+      { error: props?.error ?? t('This field is required') }
     ),
 
   /**
@@ -76,7 +82,7 @@ export const schemaUtils = {
    */
   nullableInput: (schema, options) =>
     schema.nullable().refine((val) => val !== null && val !== undefined, {
-      error: options?.error ?? 'Field is required!',
+      error: options?.error ?? t('This field is required'),
     }),
 
   /**
@@ -85,7 +91,7 @@ export const schemaUtils = {
    */
   boolean: (props) =>
     z.boolean().refine((val) => val === true, {
-      error: props?.error ?? 'Field is required!',
+      error: props?.error ?? t('This field is required'),
     }),
 
   /**
@@ -97,7 +103,9 @@ export const schemaUtils = {
       .number()
       .array()
       .refine((val) => val[0] >= props.min && val[1] <= props.max, {
-        error: props.error ?? `Range must be between ${props.min} and ${props.max}`,
+        error:
+          props.error ??
+          t('Choose a range between {{min}} and {{max}}', { min: props.min, max: props.max }),
       }),
 
   /**
@@ -114,7 +122,7 @@ export const schemaUtils = {
         if (!value || (typeof value === 'string' && !value.length)) {
           ctx.issues.push({
             code: 'custom',
-            message: props?.error ?? 'File is required!',
+            message: props?.error ?? t('Choose a file'),
             input: value,
           });
         }
@@ -126,7 +134,7 @@ export const schemaUtils = {
   files: (props) =>
     z
       .array(z.union([z.string(), z.file()]))
-      .min(1, { error: props?.error ?? 'Files is required!' }),
+      .min(1, { error: props?.error ?? t('Choose at least one file') }),
 };
 
 // ----------------------------------------------------------------------

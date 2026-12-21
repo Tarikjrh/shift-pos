@@ -14,6 +14,8 @@ import Dialog, { dialogClasses } from '@mui/material/Dialog';
 import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
 import InputBase, { inputBaseClasses } from '@mui/material/InputBase';
 
+import { useTranslate } from 'src/locales';
+
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -27,6 +29,7 @@ import { applyFilter, flattenNavSections } from './utils';
 const breakpoint = 'sm';
 
 export function Searchbar({ data: navItems = [], sx, ...other }) {
+  const { t } = useTranslate('nav');
   const theme = useTheme();
   const smUp = useMediaQuery(theme.breakpoints.up(breakpoint));
 
@@ -101,6 +104,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }) {
     >
       <Box
         component={smUp ? 'span' : IconButton}
+        aria-label={t('Search')}
         sx={{
           [theme.breakpoints.up(breakpoint)]: {
             p: 1,
@@ -180,7 +184,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }) {
         <InputBase
           fullWidth
           autoFocus={open}
-          placeholder="Search..."
+          placeholder={t('Search…')}
           value={searchQuery}
           onChange={handleSearch}
           startAdornment={

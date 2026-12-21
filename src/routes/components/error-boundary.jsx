@@ -1,6 +1,12 @@
+// i18n-namespace: auth
 import { useRouteError, isRouteErrorResponse } from 'react-router';
 
 import GlobalStyles from '@mui/material/GlobalStyles';
+
+import { fixedT } from 'src/locales/t-key';
+
+// shown when the app itself broke: fixedT works without the React i18n context
+const t = fixedT('auth');
 
 // ----------------------------------------------------------------------
 
@@ -49,7 +55,7 @@ function renderErrorMessage(error) {
 
     return (
       <>
-        <h1 className={errorBoundaryClasses.title}>Unexpected Application Error!</h1>
+        <h1 className={errorBoundaryClasses.title}>{t('Something went wrong in the app')}</h1>
         <p className={errorBoundaryClasses.message}>
           {error.name}: {error.message}
         </p>
@@ -63,7 +69,7 @@ function renderErrorMessage(error) {
     );
   }
 
-  return <h1 className={errorBoundaryClasses.title}>Unknown Error</h1>;
+  return <h1 className={errorBoundaryClasses.title}>{t('Unknown error')}</h1>;
 }
 
 // ----------------------------------------------------------------------

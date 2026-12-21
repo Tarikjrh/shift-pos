@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { NotFoundView } from 'src/sections/error';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `404 page not found! | Error - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('auth');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Page not found')} - ${CONFIG.appName}`}</title>
 
       <NotFoundView />
     </>

@@ -4,6 +4,8 @@ import { mergeClasses } from 'minimal-shared/utils';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { useTranslate } from 'src/locales';
+
 import { Iconify } from 'src/components/iconify';
 
 import { uploadClasses } from '../classes';
@@ -31,6 +33,7 @@ export function UploadAvatar({
   hideFilesRejected = false,
   ...dropzoneOptions
 }) {
+  const { t } = useTranslate('common');
   const { getRootProps, getInputProps, isDragActive, isDragReject, fileRejections } = useDropzone({
     disabled,
     multiple: false,
@@ -50,7 +53,7 @@ export function UploadAvatar({
     <PlaceholderContainer className={uploadClasses.placeholder.root}>
       <Iconify icon="solar:camera-add-bold" width={32} className={uploadClasses.placeholder.icon} />
       <Typography variant="caption" className={uploadClasses.placeholder.title}>
-        {hasSelectedFile ? 'Update photo' : 'Upload photo'}
+        {hasSelectedFile ? t('Change photo') : t('Upload photo')}
       </Typography>
     </PlaceholderContainer>
   );

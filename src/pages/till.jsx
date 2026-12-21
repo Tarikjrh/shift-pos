@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { TillLockView } from 'src/sections/till/view';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Till - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('nav');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Till')} - ${CONFIG.appName}`}</title>
 
       <TillLockView />
     </>

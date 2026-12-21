@@ -12,6 +12,8 @@ import IconButton from '@mui/material/IconButton';
 
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
+
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -27,6 +29,7 @@ import { SignOutButton } from './sign-out-button';
 // ----------------------------------------------------------------------
 
 export function AccountDrawer({ data = [], sx, ...other }) {
+  const { t } = useTranslate('nav');
   const { user } = useAuthContext();
   const { staffId } = usePermissions();
   const [pinOpen, setPinOpen] = useState(false);
@@ -81,7 +84,7 @@ export function AccountDrawer({ data = [], sx, ...other }) {
             {option.icon}
 
             <Box component="span" sx={{ ml: 2 }}>
-              {option.label}
+              {t(option.label)}
             </Box>
 
             {option.info && (
@@ -109,7 +112,7 @@ export function AccountDrawer({ data = [], sx, ...other }) {
         >
           <Iconify icon="solar:lock-password-bold" />
           <Box component="span" sx={{ ml: 2 }}>
-            Set my till PIN
+            {t('Set my till PIN')}
           </Box>
         </MenuItem>
       )}
@@ -136,6 +139,7 @@ export function AccountDrawer({ data = [], sx, ...other }) {
         }}
       >
         <IconButton
+          aria-label={t('Close')}
           onClick={onClose}
           sx={{
             top: 12,

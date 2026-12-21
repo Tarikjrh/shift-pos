@@ -1,6 +1,8 @@
+// i18n-namespace: auth
 import { Outlet } from 'react-router';
 import { lazy, Suspense } from 'react';
 
+import { tKey } from 'src/locales';
 import { AuthSplitLayout } from 'src/layouts/auth-split';
 
 import { SplashScreen } from 'src/components/loading-screen';
@@ -33,7 +35,7 @@ export const authRoutes = [
         path: 'sign-in',
         element: (
           <GuestGuard>
-            <AuthSplitLayout slotProps={{ section: { title: 'Hi, welcome back' } }}>
+            <AuthSplitLayout slotProps={{ section: { title: tKey('Hi, welcome back') } }}>
               <Auth.SignInPage />
             </AuthSplitLayout>
           </GuestGuard>

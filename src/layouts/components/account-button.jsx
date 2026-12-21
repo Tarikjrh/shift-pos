@@ -3,18 +3,22 @@ import { m } from 'framer-motion';
 import Avatar from '@mui/material/Avatar';
 import IconButton from '@mui/material/IconButton';
 
+import { useTranslate } from 'src/locales';
+
 import { varTap, varHover, AnimateBorder, transitionTap } from 'src/components/animate';
 
 // ----------------------------------------------------------------------
 
 export function AccountButton({ photoURL, displayName, sx, ...other }) {
+  const { t } = useTranslate('nav');
+
   return (
     <IconButton
       component={m.button}
       whileTap={varTap(0.96)}
       whileHover={varHover(1.04)}
       transition={transitionTap()}
-      aria-label="Account button"
+      aria-label={t('Account')}
       sx={[{ p: 0 }, ...(Array.isArray(sx) ? sx : [sx])]}
       {...other}
     >

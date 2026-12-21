@@ -2,11 +2,15 @@ import Link from '@mui/material/Link';
 
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
+
 import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
 export function FormReturnLink({ sx, href, label, icon, children, ...other }) {
+  const { t } = useTranslate('auth');
+
   return (
     <Link
       component={RouterLink}
@@ -25,8 +29,14 @@ export function FormReturnLink({ sx, href, label, icon, children, ...other }) {
       ]}
       {...other}
     >
-      {icon || <Iconify width={16} icon="eva:arrow-ios-back-fill" />}
-      {label || 'Return to sign in'}
+      {icon || (
+        <Iconify
+          width={16}
+          icon="eva:arrow-ios-back-fill"
+          sx={(theme) => ({ ...(theme.direction === 'rtl' && { transform: 'scaleX(-1)' }) })}
+        />
+      )}
+      {label || t('Back to sign in')}
       {children}
     </Link>
   );

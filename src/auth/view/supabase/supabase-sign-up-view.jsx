@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { useBoolean } from 'minimal-shared/hooks';
@@ -16,6 +16,7 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { setupKeys, fetchSetupStatus } from 'src/api';
 
 import { Iconify } from 'src/components/iconify';
@@ -27,19 +28,22 @@ import { FormHead } from '../../components/form-head';
 
 // ----------------------------------------------------------------------
 
-export const SignUpSchema = z.object({
-  firstName: z.string().min(1, { error: 'First name is required!' }),
-  lastName: z.string().min(1, { error: 'Last name is required!' }),
-  email: schemaUtils.email(),
-  password: z
-    .string()
-    .min(1, { error: 'Password is required!' })
-    .min(8, { error: 'Password must be at least 8 characters!' }),
-});
+/** Built inside the view so its messages are in the current language. */
+export const signUpSchema = (t) =>
+  z.object({
+    firstName: z.string().min(1, { error: t('Enter your first name') }),
+    lastName: z.string().min(1, { error: t('Enter your last name') }),
+    email: schemaUtils.email(),
+    password: z
+      .string()
+      .min(1, { error: t('Enter a password') })
+      .min(8, { error: t('The password needs at least 8 characters') }),
+  });
 
 // ----------------------------------------------------------------------
 
 export function SupabaseSignUpView() {
+  const { t } = useTranslate('auth');
   const router = useRouter();
 
   const showPassword = useBoolean();
@@ -58,8 +62,10 @@ export function SupabaseSignUpView() {
     password: '',
   };
 
+  const schema = useMemo(() => signUpSchema(t), [t]);
+
   const methods = useForm({
-    resolver: zodResolver(SignUpSchema),
+    resolver: zodResolver(schema),
     defaultValues,
   });
 
@@ -92,29 +98,37 @@ export function SupabaseSignUpView() {
       >
         <Field.Text
           name="firstName"
-          label="First name"
+          label={t('First name')}
           slotProps={{ inputLabel: { shrink: true } }}
         />
         <Field.Text
           name="lastName"
-          label="Last name"
+          label={t('Last name')}
           slotProps={{ inputLabel: { shrink: true } }}
         />
       </Box>
 
-      <Field.Text name="email" label="Email address" slotProps={{ inputLabel: { shrink: true } }} />
+      <Field.Text
+        name="email"
+        label={t('Email address')}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
 
       <Field.Text
         name="password"
-        label="Password"
-        placeholder="8+ characters"
+        label={t('Password')}
+        placeholder={t('8+ characters')}
         type={showPassword.value ? 'text' : 'password'}
         slotProps={{
           inputLabel: { shrink: true },
           input: {
             endAdornment: (
               <InputAdornment position="end">
-                <IconButton onClick={showPassword.onToggle} edge="end">
+                <IconButton
+                  onClick={showPassword.onToggle}
+                  edge="end"
+                  aria-label={showPassword.value ? t('Hide password') : t('Show password')}
+                >
                   <Iconify icon={showPassword.value ? 'solar:eye-bold' : 'solar:eye-closed-bold'} />
                 </IconButton>
               </InputAdornment>
@@ -130,9 +144,9 @@ export function SupabaseSignUpView() {
         type="submit"
         variant="contained"
         loading={isSubmitting}
-        loadingIndicator="Create account..."
+        loadingIndicator={t('Creating the account…')}
       >
-        Create account
+        {t('Create account')}
       </Button>
     </Box>
   );
@@ -141,12 +155,14 @@ export function SupabaseSignUpView() {
     return (
       <>
         <FormHead
-          title="Sign-up is closed"
-          description="This business is already set up. Staff accounts are created by your admin."
+          title={t('Sign-up is closed')}
+          description={t(
+            'This business is already set up. Staff accounts are created by your admin.'
+          )}
           sx={{ textAlign: { xs: 'center', md: 'left' } }}
         />
         <Button component={RouterLink} href={paths.auth.signIn} size="large" variant="outlined">
-          Back to sign in
+          {t('Back to sign in')}
         </Button>
       </>
     );
@@ -155,12 +171,12 @@ export function SupabaseSignUpView() {
   return (
     <>
       <FormHead
-        title="Create the owner account"
+        title={t('Create the owner account')}
         description={
           <>
-            {`You'll set up the business and become its Admin. Already have an account? `}
+            {t('You’ll set up the business and become its admin. Already have an account?')}{' '}
             <Link component={RouterLink} href={paths.auth.signIn} variant="subtitle2">
-              Sign in
+              {t('Sign in')}
             </Link>
           </>
         }

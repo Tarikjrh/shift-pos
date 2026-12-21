@@ -181,5 +181,6 @@
   "{{count}} options_two": "خياران",
   "{{count}} options_few": "{{count}} خيارات",
   "{{count}} options_many": "{{count}} خيارًا",
-  "{{count}} options_other": "{{count}} خيار"
+  "{{count}} options_other": "{{count}} خيار",
+  "Nothing on hold": "لا شيء معلّق"
 }

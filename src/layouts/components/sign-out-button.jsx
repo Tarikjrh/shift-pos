@@ -4,6 +4,8 @@ import Button from '@mui/material/Button';
 
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
+
 import { toast } from 'src/components/snackbar';
 
 import { useAuthContext } from 'src/auth/hooks';
@@ -12,6 +14,7 @@ import { signOut } from 'src/auth/context/supabase/action';
 // ----------------------------------------------------------------------
 
 export function SignOutButton({ onClose, sx, ...other }) {
+  const { t } = useTranslate('nav');
   const router = useRouter();
 
   const { checkUserSession } = useAuthContext();
@@ -25,9 +28,9 @@ export function SignOutButton({ onClose, sx, ...other }) {
       router.refresh();
     } catch (error) {
       console.error(error);
-      toast.error('Unable to logout!');
+      toast.error(t('Couldn’t sign out. Try again.'));
     }
-  }, [checkUserSession, onClose, router]);
+  }, [checkUserSession, onClose, router, t]);
 
   return (
     <Button
@@ -39,7 +42,7 @@ export function SignOutButton({ onClose, sx, ...other }) {
       sx={sx}
       {...other}
     >
-      Logout
+      {t('Sign out')}
     </Button>
   );
 }

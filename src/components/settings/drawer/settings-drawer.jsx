@@ -10,6 +10,7 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 
+import { useTranslate } from 'src/locales';
 import { themeConfig } from 'src/theme/theme-config';
 import { primaryColorPresets } from 'src/theme/with-settings';
 
@@ -28,6 +29,7 @@ import { NavColorOptions, NavLayoutOptions } from './nav-layout-option';
 // ----------------------------------------------------------------------
 
 export function SettingsDrawer({ sx, defaultSettings }) {
+  const { t } = useTranslate('common');
   const settings = useSettingsContext();
   const { mode, setMode, colorScheme } = useColorScheme();
 
@@ -66,21 +68,21 @@ export function SettingsDrawer({ sx, defaultSettings }) {
       }}
     >
       <Typography variant="h6" sx={{ flexGrow: 1 }}>
-        Settings
+        {t('Display settings')}
       </Typography>
 
       <FullScreenButton />
 
-      <Tooltip title="Reset all">
-        <IconButton onClick={handleReset}>
+      <Tooltip title={t('Reset all')}>
+        <IconButton onClick={handleReset} aria-label={t('Reset all')}>
           <Badge color="error" variant="dot" invisible={!settings.canReset}>
             <Iconify icon="solar:restart-bold" />
           </Badge>
         </IconButton>
       </Tooltip>
 
-      <Tooltip title="Close">
-        <IconButton onClick={settings.onCloseDrawer}>
+      <Tooltip title={t('Close')}>
+        <IconButton onClick={settings.onCloseDrawer} aria-label={t('Close')}>
           <Iconify icon="mingcute:close-line" />
         </IconButton>
       </Tooltip>
@@ -89,7 +91,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
 
   const renderMode = () => (
     <BaseOption
-      label="Mode"
+      label={t('Dark mode')}
       selected={settings.state.mode === 'dark'}
       icon={<SvgIcon>{settingIcons.moon}</SvgIcon>}
       action={
@@ -102,7 +104,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
               fontWeight: 'fontWeightSemiBold',
             }}
           >
-            System
+            {t('System')}
           </Label>
         ) : null
       }
@@ -115,7 +117,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
 
   const renderContrast = () => (
     <BaseOption
-      label="Contrast"
+      label={t('Contrast')}
       selected={settings.state.contrast === 'high'}
       icon={<SvgIcon>{settingIcons.contrast}</SvgIcon>}
       onChangeOption={() => {
@@ -128,7 +130,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
 
   const renderDirection = () => (
     <BaseOption
-      label="Right to left"
+      label={t('Right to left')}
       selected={settings.state.direction === 'rtl'}
       icon={<SvgIcon>{settingIcons.alignRight}</SvgIcon>}
       onChangeOption={() => {
@@ -139,8 +141,8 @@ export function SettingsDrawer({ sx, defaultSettings }) {
 
   const renderCompactLayout = () => (
     <BaseOption
-      tooltip="Dashboard only and available at large resolutions > 1600px (xl)"
-      label="Compact"
+      tooltip={t('Back office only, on large screens (over 1600 px)')}
+      label={t('Compact')}
       selected={!!settings.state.compactLayout}
       icon={<SvgIcon>{settingIcons.autofitWidth}</SvgIcon>}
       onChangeOption={() => {
@@ -151,7 +153,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
 
   const renderPresets = () => (
     <LargeBlock
-      title="Presets"
+      title={t('Colors')}
       canReset={settings.state.primaryColor !== defaultSettings.primaryColor}
       onReset={() => {
         settings.setState({ primaryColor: defaultSettings.primaryColor });
@@ -172,10 +174,10 @@ export function SettingsDrawer({ sx, defaultSettings }) {
   );
 
   const renderNav = () => (
-    <LargeBlock title="Nav" tooltip="Dashboard only" sx={{ gap: 2.5 }}>
+    <LargeBlock title={t('Navigation')} tooltip={t('Back office only')} sx={{ gap: 2.5 }}>
       {visibility.navLayout && (
         <SmallBlock
-          label="Layout"
+          label={t('Layout')}
           canReset={settings.state.navLayout !== defaultSettings.navLayout}
           onReset={() => {
             settings.setState({ navLayout: defaultSettings.navLayout });
@@ -209,7 +211,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
       )}
       {visibility.navColor && (
         <SmallBlock
-          label="Color"
+          label={t('Color')}
           canReset={settings.state.navColor !== defaultSettings.navColor}
           onReset={() => {
             settings.setState({ navColor: defaultSettings.navColor });
@@ -222,12 +224,12 @@ export function SettingsDrawer({ sx, defaultSettings }) {
             }}
             options={[
               {
-                label: 'Integrate',
+                label: t('Integrated'),
                 value: 'integrate',
                 icon: <SvgIcon>{settingIcons.sidebarOutline}</SvgIcon>,
               },
               {
-                label: 'Apparent',
+                label: t('Contrasted'),
                 value: 'apparent',
                 icon: <SvgIcon>{settingIcons.sidebarFill}</SvgIcon>,
               },
@@ -239,10 +241,10 @@ export function SettingsDrawer({ sx, defaultSettings }) {
   );
 
   const renderFont = () => (
-    <LargeBlock title="Font" sx={{ gap: 2.5 }}>
+    <LargeBlock title={t('Font')} sx={{ gap: 2.5 }}>
       {visibility.fontFamily && (
         <SmallBlock
-          label="Family"
+          label={t('Family')}
           canReset={settings.state.fontFamily !== defaultSettings.fontFamily}
           onReset={() => {
             settings.setState({ fontFamily: defaultSettings.fontFamily });
@@ -265,7 +267,7 @@ export function SettingsDrawer({ sx, defaultSettings }) {
       )}
       {visibility.fontSize && (
         <SmallBlock
-          label="Size"
+          label={t('Size')}
           canReset={settings.state.fontSize !== defaultSettings.fontSize}
           onReset={() => {
             settings.setState({ fontSize: defaultSettings.fontSize });

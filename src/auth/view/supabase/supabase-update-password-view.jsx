@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useBoolean } from 'minimal-shared/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,6 +13,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useTranslate } from 'src/locales';
 import { NewPasswordIcon } from 'src/assets/icons';
 
 import { Iconify } from 'src/components/iconify';
@@ -24,22 +25,25 @@ import { updatePassword } from '../../context/supabase';
 
 // ----------------------------------------------------------------------
 
-export const UpdatePasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .min(1, { error: 'Password is required!' })
-      .min(8, { error: 'Password must be at least 8 characters!' }),
-    confirmPassword: z.string().min(1, { error: 'Confirm password is required!' }),
-  })
-  .refine((val) => val.password === val.confirmPassword, {
-    error: 'Passwords do not match!',
-    path: ['confirmPassword'],
-  });
+/** Built inside the view so its messages are in the current language. */
+export const updatePasswordSchema = (t) =>
+  z
+    .object({
+      password: z
+        .string()
+        .min(1, { error: t('Enter a password') })
+        .min(8, { error: t('The password needs at least 8 characters') }),
+      confirmPassword: z.string().min(1, { error: t('Enter the password again') }),
+    })
+    .refine((val) => val.password === val.confirmPassword, {
+      error: t('The passwords don’t match'),
+      path: ['confirmPassword'],
+    });
 
 // ----------------------------------------------------------------------
 
 export function SupabaseUpdatePasswordView() {
+  const { t } = useTranslate('auth');
   const router = useRouter();
 
   const showPassword = useBoolean();
@@ -51,8 +55,10 @@ export function SupabaseUpdatePasswordView() {
     confirmPassword: '',
   };
 
+  const schema = useMemo(() => updatePasswordSchema(t), [t]);
+
   const methods = useForm({
-    resolver: zodResolver(UpdatePasswordSchema),
+    resolver: zodResolver(schema),
     defaultValues,
   });
 
@@ -77,15 +83,19 @@ export function SupabaseUpdatePasswordView() {
     <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
       <Field.Text
         name="password"
-        label="Password"
-        placeholder="8+ characters"
+        label={t('New password')}
+        placeholder={t('8+ characters')}
         type={showPassword.value ? 'text' : 'password'}
         slotProps={{
           inputLabel: { shrink: true },
           input: {
             endAdornment: (
               <InputAdornment position="end">
-                <IconButton onClick={showPassword.onToggle} edge="end">
+                <IconButton
+                  onClick={showPassword.onToggle}
+                  edge="end"
+                  aria-label={showPassword.value ? t('Hide password') : t('Show password')}
+                >
                   <Iconify icon={showPassword.value ? 'solar:eye-bold' : 'solar:eye-closed-bold'} />
                 </IconButton>
               </InputAdornment>
@@ -96,14 +106,18 @@ export function SupabaseUpdatePasswordView() {
 
       <Field.Text
         name="confirmPassword"
-        label="Confirm password"
+        label={t('Confirm the password')}
         type={showPassword.value ? 'text' : 'password'}
         slotProps={{
           inputLabel: { shrink: true },
           input: {
             endAdornment: (
               <InputAdornment position="end">
-                <IconButton onClick={showPassword.onToggle} edge="end">
+                <IconButton
+                  onClick={showPassword.onToggle}
+                  edge="end"
+                  aria-label={showPassword.value ? t('Hide password') : t('Show password')}
+                >
                   <Iconify icon={showPassword.value ? 'solar:eye-bold' : 'solar:eye-closed-bold'} />
                 </IconButton>
               </InputAdornment>
@@ -118,9 +132,9 @@ export function SupabaseUpdatePasswordView() {
         size="large"
         variant="contained"
         loading={isSubmitting}
-        loadingIndicator="Update password..."
+        loadingIndicator={t('Updating…')}
       >
-        Update password
+        {t('Update password')}
       </Button>
     </Box>
   );
@@ -129,8 +143,8 @@ export function SupabaseUpdatePasswordView() {
     <>
       <FormHead
         icon={<NewPasswordIcon />}
-        title="Update password"
-        description="Successful updates enable access using the new password."
+        title={t('Update password')}
+        description={t('Choose a new password for your account.')}
       />
 
       {!!errorMessage && (

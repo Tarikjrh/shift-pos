@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { SimpleLayout } from 'src/layouts/simple';
 import { ForbiddenIllustration } from 'src/assets/illustrations';
 
@@ -14,6 +15,8 @@ import { varBounce, MotionContainer } from 'src/components/animate';
 // ----------------------------------------------------------------------
 
 export function View403() {
+  const { t } = useTranslate('auth');
+
   return (
     <SimpleLayout
       slotProps={{
@@ -23,14 +26,13 @@ export function View403() {
       <Container component={MotionContainer}>
         <m.div variants={varBounce('in')}>
           <Typography variant="h3" sx={{ mb: 2 }}>
-            No permission
+            {t('No permission')}
           </Typography>
         </m.div>
 
         <m.div variants={varBounce('in')}>
           <Typography sx={{ color: 'text.secondary' }}>
-            The page you’re trying to access has restricted access. Please refer to your system
-            administrator.
+            {t('You don’t have access to this page. Ask your administrator.')}
           </Typography>
         </m.div>
 
@@ -39,7 +41,7 @@ export function View403() {
         </m.div>
 
         <Button component={RouterLink} href="/" size="large" variant="contained">
-          Go to home
+          {t('Go to the home page')}
         </Button>
       </Container>
     </SimpleLayout>

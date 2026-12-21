@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 // ----------------------------------------------------------------------
 
@@ -15,14 +16,18 @@ export function EmptyContent({
   filled,
   slotProps,
   description,
-  title = 'No data',
+  title: titleProp,
   ...other
 }) {
+  const { t } = useTranslate('common');
+  // undefined: the default title; null / '' / false: no title
+  const title = titleProp === undefined ? t('No data') : titleProp;
+
   return (
     <ContentRoot filled={filled} sx={sx} {...other}>
       <Box
         component="img"
-        alt="Empty content"
+        alt=""
         src={imgUrl ?? `${CONFIG.assetsDir}/assets/icons/empty/ic-content.svg`}
         {...slotProps?.img}
         sx={[

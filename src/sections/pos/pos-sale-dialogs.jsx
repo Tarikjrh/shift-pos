@@ -162,7 +162,9 @@ export function HeldSalesDialog({ onResume, onClose, cartIsEmpty }) {
             {t('Resuming replaces the current cart: hold it first if you need it.')}
           </Typography>
         )}
-        {held.data && !held.data.length && <EmptyContent title="Nothing on hold" sx={{ py: 5 }} />}
+        {held.data && !held.data.length && (
+          <EmptyContent title={t('Nothing on hold')} sx={{ py: 5 }} />
+        )}
         <List>
           {(held.data ?? []).map((s) => (
             <ListItem

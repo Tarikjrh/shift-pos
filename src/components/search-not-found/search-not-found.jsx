@@ -1,13 +1,17 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
+import { useTranslate } from 'src/locales';
+
 // ----------------------------------------------------------------------
 
 export function SearchNotFound({ query, sx, slotProps, ...other }) {
+  const { t } = useTranslate('common');
+
   if (!query) {
     return (
       <Typography variant="body2" {...slotProps?.description}>
-        Please enter keywords
+        {t('Type something to search')}
       </Typography>
     );
   }
@@ -34,14 +38,13 @@ export function SearchNotFound({ query, sx, slotProps, ...other }) {
           ...(Array.isArray(slotProps?.title?.sx) ? slotProps.title.sx : [slotProps?.title?.sx]),
         ]}
       >
-        Not found
+        {t('Not found')}
       </Typography>
 
       <Typography variant="body2" {...slotProps?.description}>
-        No results found for &nbsp;
-        <strong>{`"${query}"`}</strong>
-        .
-        <br /> Try checking for typos or using complete words.
+        {t('No results for “{{query}}”.', { query })}
+        <br />
+        {t('Check the spelling or try whole words.')}
       </Typography>
     </Box>
   );

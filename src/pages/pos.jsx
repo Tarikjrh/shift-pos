@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { PosView } from 'src/sections/pos/view';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Till - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('nav');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Till')} - ${CONFIG.appName}`}</title>
 
       <PosView />
     </>

@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/routes/components';
 
 import { CONFIG } from 'src/global-config';
+import { tKey, useTranslate } from 'src/locales';
 
 // ----------------------------------------------------------------------
 
@@ -16,11 +17,14 @@ export function AuthSplitSection({
   method,
   methods,
   layoutQuery = 'md',
-  title = 'Manage the job',
+  // English keys (auth namespace), translated here: callers mark theirs with tKey too
+  title = tKey('Manage the job'),
   imgUrl = `${CONFIG.assetsDir}/assets/illustrations/illustration-dashboard.webp`,
-  subtitle = 'More effectively with optimized workflows.',
+  subtitle = tKey('More effectively with optimized workflows.'),
   ...other
 }) {
+  const { t } = useTranslate('auth');
+
   return (
     <Box
       sx={[
@@ -52,19 +56,19 @@ export function AuthSplitSection({
     >
       <div>
         <Typography variant="h3" sx={{ textAlign: 'center' }}>
-          {title}
+          {t(title)}
         </Typography>
 
         {subtitle && (
           <Typography sx={{ color: 'text.secondary', textAlign: 'center', mt: 2 }}>
-            {subtitle}
+            {t(subtitle)}
           </Typography>
         )}
       </div>
 
       <Box
         component="img"
-        alt="Dashboard illustration"
+        alt={t('Dashboard illustration')}
         src={imgUrl}
         sx={{ width: 1, aspectRatio: '4/3', objectFit: 'cover' }}
       />

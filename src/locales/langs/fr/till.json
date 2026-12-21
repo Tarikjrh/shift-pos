@@ -166,5 +166,6 @@
   "{{count}} items_other": "{{count}} articles",
   "{{count}} options_one": "{{count}} option",
   "{{count}} options_many": "{{count}} d’options",
-  "{{count}} options_other": "{{count}} options"
+  "{{count}} options_other": "{{count}} options",
+  "Nothing on hold": "Rien en attente"
 }

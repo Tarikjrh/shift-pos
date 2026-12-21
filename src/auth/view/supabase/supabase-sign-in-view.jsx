@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { useBoolean } from 'minimal-shared/hooks';
@@ -16,6 +16,7 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { setupKeys, fetchSetupStatus } from 'src/api';
 
 import { Iconify } from 'src/components/iconify';
@@ -28,14 +29,17 @@ import { signInWithPassword } from '../../context/supabase';
 
 // ----------------------------------------------------------------------
 
-export const SignInSchema = z.object({
-  email: schemaUtils.email(),
-  password: z.string().min(1, { error: 'Password is required!' }),
-});
+/** Built inside the view so its messages are in the current language. */
+export const signInSchema = (t) =>
+  z.object({
+    email: schemaUtils.email(),
+    password: z.string().min(1, { error: t('Enter your password') }),
+  });
 
 // ----------------------------------------------------------------------
 
 export function SupabaseSignInView() {
+  const { t } = useTranslate('auth');
   const router = useRouter();
 
   const showPassword = useBoolean();
@@ -51,8 +55,10 @@ export function SupabaseSignInView() {
     password: '',
   };
 
+  const schema = useMemo(() => signInSchema(t), [t]);
+
   const methods = useForm({
-    resolver: zodResolver(SignInSchema),
+    resolver: zodResolver(schema),
     defaultValues,
   });
 
@@ -76,7 +82,11 @@ export function SupabaseSignInView() {
 
   const renderForm = () => (
     <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
-      <Field.Text name="email" label="Email address" slotProps={{ inputLabel: { shrink: true } }} />
+      <Field.Text
+        name="email"
+        label={t('Email address')}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
 
       <Box sx={{ gap: 1.5, display: 'flex', flexDirection: 'column' }}>
         <Link
@@ -86,20 +96,23 @@ export function SupabaseSignInView() {
           color="inherit"
           sx={{ alignSelf: 'flex-end' }}
         >
-          Forgot password?
+          {t('Forgot password?')}
         </Link>
 
         <Field.Text
           name="password"
-          label="Password"
-          placeholder="Password"
+          label={t('Password')}
           type={showPassword.value ? 'text' : 'password'}
           slotProps={{
             inputLabel: { shrink: true },
             input: {
               endAdornment: (
                 <InputAdornment position="end">
-                  <IconButton onClick={showPassword.onToggle} edge="end">
+                  <IconButton
+                    onClick={showPassword.onToggle}
+                    edge="end"
+                    aria-label={showPassword.value ? t('Hide password') : t('Show password')}
+                  >
                     <Iconify
                       icon={showPassword.value ? 'solar:eye-bold' : 'solar:eye-closed-bold'}
                     />
@@ -118,9 +131,9 @@ export function SupabaseSignInView() {
         type="submit"
         variant="contained"
         loading={isSubmitting}
-        loadingIndicator="Sign in..."
+        loadingIndicator={t('Signing in…')}
       >
-        Sign in
+        {t('Sign in')}
       </Button>
     </Box>
   );
@@ -128,17 +141,17 @@ export function SupabaseSignInView() {
   return (
     <>
       <FormHead
-        title="Sign in to your account"
+        title={t('Sign in to your account')}
         description={
           setup?.needsSetup ? (
             <>
-              {`New business? `}
+              {t('New business?')}{' '}
               <Link component={RouterLink} href={paths.auth.signUp} variant="subtitle2">
-                Create the owner account
+                {t('Create the owner account')}
               </Link>
             </>
           ) : (
-            'Staff accounts are created by your admin.'
+            t('Staff accounts are created by your admin.')
           )
         }
         sx={{ textAlign: { xs: 'center', md: 'left' } }}

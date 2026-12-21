@@ -9,6 +9,7 @@ import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
+import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
@@ -16,6 +17,7 @@ import DialogContent from '@mui/material/DialogContent';
 
 import { fFromNow, fDateTime } from 'src/utils/format-time';
 
+import { useTranslate } from 'src/locales';
 import {
   staffKeys,
   auditKeys,
@@ -64,6 +66,8 @@ export function RecordHistory({
   hiddenFields,
   lookups,
 }) {
+  const { t } = useTranslate('common');
+  const theme = useTheme();
   const { can } = usePermissions();
   const allowed = can('audit.view');
 
@@ -90,12 +94,16 @@ export function RecordHistory({
 
   if (!allowed) {
     return (
-      <Alert severity="info">Seeing the change history needs the “audit.view” permission.</Alert>
+      <Alert severity="info">
+        {t('Seeing the change history needs the “{{permission}}” permission.', {
+          permission: 'audit.view',
+        })}
+      </Alert>
     );
   }
   if (history.isPending) return <Skeleton variant="rounded" height={240} />;
   if (history.error) return <Alert severity="error">{getErrorMessage(history.error)}</Alert>;
-  if (!entries.length) return <EmptyContent title="No changes recorded yet" sx={{ py: 6 }} />;
+  if (!entries.length) return <EmptyContent title={t('No changes recorded yet')} sx={{ py: 6 }} />;
 
   return (
     <Stack divider={<Divider flexItem sx={{ borderStyle: 'dashed' }} />} spacing={2}>
@@ -103,8 +111,8 @@ export function RecordHistory({
         const described = describeAuditEntry(entry, { fieldLabels, hiddenFields, lookups });
         const who =
           entry.via === 'system'
-            ? 'System'
-            : (names.data?.[entry.actor_id] ?? (entry.actor_id ? 'Someone' : 'System'));
+            ? t('System')
+            : (names.data?.[entry.actor_id] ?? (entry.actor_id ? t('Someone') : t('System')));
         const data = entry.new_data ?? entry.old_data ?? {};
         const what = entry.table_name === table ? null : recordLabels[entry.table_name]?.(data);
 
@@ -146,7 +154,7 @@ export function RecordHistory({
                           >
                             {change.from}
                           </Box>{' '}
-                          →{' '}
+                          {theme.direction === 'rtl' ? '←' : '→'}{' '}
                         </>
                       )}
                       {change.to}
@@ -166,7 +174,7 @@ export function RecordHistory({
           onClick={() => history.fetchNextPage()}
           sx={{ alignSelf: 'center' }}
         >
-          Show older changes
+          {t('Show older changes')}
         </Button>
       )}
     </Stack>
@@ -180,12 +188,14 @@ export function RecordHistory({
  * Pass children instead to show a custom history (e.g. <ProductHistory>).
  */
 export function HistoryDialog({ open, onClose, title, children, ...props }) {
+  const { t } = useTranslate('common');
+
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" scroll="paper">
-      <DialogTitle>{title ?? 'History'}</DialogTitle>
+      <DialogTitle>{title ?? t('History')}</DialogTitle>
       <DialogContent dividers>{open && (children ?? <RecordHistory {...props} />)}</DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t('Close')}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { SupabaseVerifyView } from 'src/auth/view/supabase';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Verify - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('auth');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Check your email')} - ${CONFIG.appName}`}</title>
 
       <SupabaseVerifyView />
     </>

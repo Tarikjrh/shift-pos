@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/routes/components';
 
+import { useTranslate } from 'src/locales';
 import { SimpleLayout } from 'src/layouts/simple';
 import { ServerErrorIllustration } from 'src/assets/illustrations';
 
@@ -14,6 +15,8 @@ import { varBounce, MotionContainer } from 'src/components/animate';
 // ----------------------------------------------------------------------
 
 export function View500() {
+  const { t } = useTranslate('auth');
+
   return (
     <SimpleLayout
       slotProps={{
@@ -23,13 +26,13 @@ export function View500() {
       <Container component={MotionContainer}>
         <m.div variants={varBounce('in')}>
           <Typography variant="h3" sx={{ mb: 2 }}>
-            500 Internal server error
+            {t('Server error')}
           </Typography>
         </m.div>
 
         <m.div variants={varBounce('in')}>
           <Typography sx={{ color: 'text.secondary' }}>
-            There was an error, please try again later.
+            {t('Something went wrong. Please try again later.')}
           </Typography>
         </m.div>
 
@@ -38,7 +41,7 @@ export function View500() {
         </m.div>
 
         <Button component={RouterLink} href="/" size="large" variant="contained">
-          Go to home
+          {t('Go to the home page')}
         </Button>
       </Container>
     </SimpleLayout>

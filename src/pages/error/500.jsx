@@ -1,15 +1,16 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { View500 } from 'src/sections/error';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `500 Internal server error! | Error - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('auth');
+
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Server error')} - ${CONFIG.appName}`}</title>
 
       <View500 />
     </>

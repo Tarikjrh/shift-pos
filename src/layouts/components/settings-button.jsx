@@ -4,12 +4,15 @@ import Badge from '@mui/material/Badge';
 import SvgIcon from '@mui/material/SvgIcon';
 import IconButton from '@mui/material/IconButton';
 
+import { useTranslate } from 'src/locales';
+
 import { useSettingsContext } from 'src/components/settings';
 import { varTap, varHover, transitionTap } from 'src/components/animate';
 
 // ----------------------------------------------------------------------
 
 export function SettingsButton({ sx, ...other }) {
+  const { t } = useTranslate('nav');
   const settings = useSettingsContext();
 
   return (
@@ -18,7 +21,7 @@ export function SettingsButton({ sx, ...other }) {
       whileTap={varTap(0.96)}
       whileHover={varHover(1.04)}
       transition={transitionTap()}
-      aria-label="Settings button"
+      aria-label={t('Display settings')}
       onClick={settings.onToggleDrawer}
       sx={[{ p: 0, width: 40, height: 40 }, ...(Array.isArray(sx) ? sx : [sx])]}
       {...other}

@@ -7,7 +7,7 @@ import Alert from '@mui/material/Alert';
 import { useTheme } from '@mui/material/styles';
 import { iconButtonClasses } from '@mui/material/IconButton';
 
-import { allLangs } from 'src/locales';
+import { allLangs, useTranslate } from 'src/locales';
 
 import { Logo } from 'src/components/logo';
 import { useSettingsContext } from 'src/components/settings';
@@ -33,8 +33,28 @@ import { MainSection, layoutClasses, HeaderSection, LayoutSection } from '../cor
 
 // ----------------------------------------------------------------------
 
+/** The nav config holds English keys (marked with tKey): translated once for every nav and the searchbar. */
+function translateNav(sections, t) {
+  const translateItems = (items = []) =>
+    items.map((item) => ({
+      ...item,
+      title: t(item.title),
+      ...(typeof item.caption === 'string' && { caption: t(item.caption) }),
+      ...(item.children && { children: translateItems(item.children) }),
+    }));
+
+  return sections.map((section) => ({
+    ...section,
+    ...(section.subheader && { subheader: t(section.subheader) }),
+    items: translateItems(section.items),
+  }));
+}
+
+// ----------------------------------------------------------------------
+
 export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery = 'lg' }) {
   const theme = useTheme();
+  const { t } = useTranslate('nav');
 
   const { can } = usePermissions();
 
@@ -45,8 +65,8 @@ export function DashboardLayout({ sx, cssVars, children, slotProps, layoutQuery 
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
   const navData = useMemo(
-    () => filterNavByPermission(slotProps?.nav?.data ?? dashboardNavData, can),
-    [slotProps?.nav?.data, can]
+    () => translateNav(filterNavByPermission(slotProps?.nav?.data ?? dashboardNavData, can), t),
+    [slotProps?.nav?.data, can, t]
   );
 
   const isNavMini = settings.state.navLayout === 'mini';

@@ -1,3 +1,9 @@
+// i18n-namespace: common
+import { tKey, fixedT } from 'src/locales/t-key';
+
+// Our own messages are translated; the database's own readable messages are shown as they are.
+const t = fixedT('common');
+
 // ----------------------------------------------------------------------
 
 /**
@@ -6,7 +12,7 @@
  */
 export class ApiError extends Error {
   constructor({ message, code = null, details = null, hint = null, status = null, cause } = {}) {
-    super(message || 'Something went wrong');
+    super(message || t('Something went wrong.'));
     this.name = 'ApiError';
     this.code = code;
     this.details = details;
@@ -29,23 +35,22 @@ export function toApiError(error) {
   });
 }
 
-// TODO(phase-1): translate these through i18n (en/ar/fr).
 const MESSAGES_BY_CODE = {
-  42501: "You don't have permission to do this.",
-  23505: 'This already exists.',
-  23503: 'This is linked to other records.',
-  PGRST116: 'Record not found.',
+  42501: tKey('You don’t have permission to do this.'),
+  23505: tKey('This already exists.'),
+  23503: tKey('This is linked to other records.'),
+  PGRST116: tKey('Record not found.'),
 };
 
 const UNIQUE_MESSAGES = {
-  categories_name_unique: 'There is already a category with this name here.',
-  brands_name_unique: 'There is already a brand with this name.',
-  tax_classes_name_unique: 'There is already a tax class with this name.',
-  product_variants_sku_unique: 'This SKU is already used by another item.',
-  variant_barcodes_unique: 'This barcode is already used by another item.',
-  product_options_name_unique: 'Two options have the same name.',
-  product_option_values_unique: 'An option has the same value twice.',
-  product_variants_combo_unique: 'Two variants have the same options.',
+  categories_name_unique: tKey('There is already a category with this name here.'),
+  brands_name_unique: tKey('There is already a brand with this name.'),
+  tax_classes_name_unique: tKey('There is already a tax class with this name.'),
+  product_variants_sku_unique: tKey('This SKU is already used by another item.'),
+  variant_barcodes_unique: tKey('This barcode is already used by another item.'),
+  product_options_name_unique: tKey('Two options have the same name.'),
+  product_option_values_unique: tKey('An option has the same value twice.'),
+  product_variants_combo_unique: tKey('Two variants have the same options.'),
 };
 
 /** A short, user-facing message for toasts and form errors. */
@@ -53,7 +58,7 @@ export function getErrorMessage(error) {
   const apiError = toApiError(error);
 
   if (apiError.cause instanceof TypeError || /failed to fetch|network/i.test(apiError.message)) {
-    return 'Cannot reach the server. Check your internet connection.';
+    return t('Cannot reach the server. Check your internet connection.');
   }
 
   // Our own database exceptions carry a readable message.
@@ -67,10 +72,10 @@ export function getErrorMessage(error) {
   if (apiError.code === '23505') {
     const constraint = apiError.message?.match(/unique constraint "([^"]+)"/)?.[1];
     if (!constraint) return apiError.message;
-    return UNIQUE_MESSAGES[constraint] ?? MESSAGES_BY_CODE[23505];
+    return t(UNIQUE_MESSAGES[constraint] ?? MESSAGES_BY_CODE[23505]);
   }
 
-  return MESSAGES_BY_CODE[apiError.code] ?? apiError.message;
+  return MESSAGES_BY_CODE[apiError.code] ? t(MESSAGES_BY_CODE[apiError.code]) : apiError.message;
 }
 
 /** 4xx-style errors that won't succeed on retry. */

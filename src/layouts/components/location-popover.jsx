@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import ButtonBase from '@mui/material/ButtonBase';
 
 import { useWorkingLocation } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -17,7 +18,7 @@ import { CustomPopover } from 'src/components/custom-popover';
 
 // ----------------------------------------------------------------------
 
-const TYPE_LABELS = { store: 'Store', warehouse: 'Warehouse' };
+const TYPE_LABELS = { store: tKey('Store'), warehouse: tKey('Warehouse') };
 
 /**
  * Header location switcher (based on the template's workspaces popover).
@@ -25,6 +26,7 @@ const TYPE_LABELS = { store: 'Store', warehouse: 'Warehouse' };
  * carries it (x-location-id) for the audit log. Fixed on a registered till.
  */
 export function LocationPopover({ sx, ...other }) {
+  const { t } = useTranslate('nav');
   const mediaQuery = 'sm';
   const queryClient = useQueryClient();
 
@@ -67,7 +69,7 @@ export function LocationPopover({ sx, ...other }) {
       disableRipple
       disabled={!canSwitch}
       onClick={onOpen}
-      aria-label={`Working location: ${location.name}`}
+      aria-label={t('Working location: {{name}}', { name: location.name })}
       sx={[
         {
           py: 0.5,
@@ -98,7 +100,7 @@ export function LocationPopover({ sx, ...other }) {
         color={location.type === 'warehouse' ? 'warning' : 'info'}
         sx={{ height: 22, cursor: 'inherit', display: { xs: 'none', [mediaQuery]: 'inline-flex' } }}
       >
-        {TYPE_LABELS[location.type] ?? location.type}
+        {TYPE_LABELS[location.type] ? t(TYPE_LABELS[location.type]) : location.type}
       </Label>
 
       {canSwitch && (
@@ -113,7 +115,7 @@ export function LocationPopover({ sx, ...other }) {
   return (
     <>
       {locked ? (
-        <Tooltip title="This till works at this location">
+        <Tooltip title={t('This till works at this location')}>
           <span>{button}</span>
         </Tooltip>
       ) : (
@@ -130,7 +132,7 @@ export function LocationPopover({ sx, ...other }) {
         }}
       >
         <Typography variant="overline" sx={{ px: 1, pt: 0.5, color: 'text.secondary' }}>
-          Working at
+          {t('Working at')}
         </Typography>
         <Scrollbar sx={{ maxHeight: 320 }}>
           <MenuList>

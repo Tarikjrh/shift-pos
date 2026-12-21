@@ -17,7 +17,7 @@ import { varTap, varHover, transitionTap } from 'src/components/animate';
 export function LanguagePopover({ data = [], sx, ...other }) {
   const { open, anchorEl, onClose, onOpen } = usePopover();
 
-  const { onChangeLang, currentLang } = useTranslate();
+  const { t, onChangeLang, currentLang } = useTranslate('nav');
 
   const handleChangeLang = useCallback(
     (lang) => {
@@ -37,6 +37,7 @@ export function LanguagePopover({ data = [], sx, ...other }) {
             onClick={() => handleChangeLang(option.value)}
           >
             <FlagIcon code={option.countryCode} />
+            {/* each language's name stays in its own language */}
             {option.label}
           </MenuItem>
         ))}
@@ -51,7 +52,7 @@ export function LanguagePopover({ data = [], sx, ...other }) {
         whileTap={varTap(0.96)}
         whileHover={varHover(1.04)}
         transition={transitionTap()}
-        aria-label="Languages button"
+        aria-label={t('Language')}
         onClick={onOpen}
         sx={[
           (theme) => ({

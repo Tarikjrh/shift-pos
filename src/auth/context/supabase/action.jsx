@@ -1,6 +1,10 @@
+// i18n-namespace: auth
 import { paths } from 'src/routes/paths';
 
+import { fixedT } from 'src/locales/t-key';
 import { supabase } from 'src/lib/supabase';
+
+const t = fixedT('auth');
 
 // ----------------------------------------------------------------------
 
@@ -37,7 +41,7 @@ export const signUp = async ({ email, password, firstName, lastName }) => {
   }
 
   if (!data?.user?.identities?.length) {
-    throw new Error('This user already exists');
+    throw new Error(t('An account with this email already exists.'));
   }
 
   return { data, error };
