@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 
 import { BackLink } from './back-link';
@@ -27,10 +28,16 @@ export function CustomBreadcrumbs({
 }) {
   const lastLink = links[links.length - 1]?.name;
 
+  // Deeper than "Dashboard › Section": a back button to the parent page, unless
+  // the page passes its own backHref (or false for none).
+  const parentHref =
+    backHref === undefined && links.length >= 3 ? links[links.length - 2]?.href : backHref;
+
   const renderHeading = () => (
-    <BreadcrumbsHeading {...slotProps?.heading}>
-      {backHref ? <BackLink href={backHref} label={heading} /> : heading}
-    </BreadcrumbsHeading>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      {parentHref && <BackLink href={parentHref} />}
+      {heading && <BreadcrumbsHeading {...slotProps?.heading}>{heading}</BreadcrumbsHeading>}
+    </Box>
   );
 
   const renderLinks = () =>
@@ -54,7 +61,7 @@ export function CustomBreadcrumbs({
     <BreadcrumbsRoot sx={sx} {...other}>
       <BreadcrumbsContainer {...slotProps?.container}>
         <BreadcrumbsContent {...slotProps?.content}>
-          {(heading || backHref) && renderHeading()}
+          {(heading || parentHref) && renderHeading()}
           {(!!links.length || slots?.breadcrumbs) && renderLinks()}
         </BreadcrumbsContent>
         {action}
