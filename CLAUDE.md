@@ -33,6 +33,8 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - Actions that may need a manager: `useManagerApproval().ensure(permission, reason)` (`src/sections/till/manager-approval.jsx`); the RPC consumes the approval id.
 - Desktop app: `electron/` (see `docs/ELECTRON.md`), `yarn electron:dev` / `electron:pack` / `electron:build:mac|win`. The page only sees `window.shiftpos` (preload); feature code uses `src/hardware`, which also holds the device hardware settings (`getSettings().paperWidth` for receipts). The main process imports `src/hardware/settings.js` and `src/tenant/tenant-address.js`: keep them import-free. React app packages go in `devDependencies` (only `electron-updater` and `serialport` ship in the app).
 - Icons: only icons listed in `src/components/iconify/icon-sets.js` work offline (tills). Add new ones there.
+- Content-Security-Policy: `electron/content-security-policy.js` is the one source (desktop app, and the web through `vercel.json`, kept equal by a unit test). No inline scripts, no eval; a new external host (CDN, API, monitoring) must be added there. Ship assets with the app rather than loading them from third-party hosts (flags: `country-flag-icons`).
+- The till token: `getTillDevice()` / `saveTillDevice()` (`src/tenant/till-device.js`); on the desktop it lives in the OS keychain (`window.shiftpos.secureStore`), never read localStorage for it directly.
 
 ## Gotchas learned the hard way
 - **UPDATE/DELETE need a WHERE**, even in functions on single-row tables (`where singleton`): Supabase's API loads `safeupdate`. `01_api_safety.test.sql` scans for this.

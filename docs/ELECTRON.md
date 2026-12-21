@@ -13,6 +13,9 @@ electron/
   scanner.js         serial scanner (serialport), reconnects when unplugged
   serial-lines.js    turns scanner bytes into codes (unit-tested)
   settings-store.js  hardware settings in <userData>/hardware.json
+  secure-store.js    the till token in <userData>/secure-store.bin, encrypted with the OS keychain
+  content-security-policy.js  the CSP (also the web's, in vercel.json); sent on every app:// response
+  receipt-csp.js     receipts print with a CSP of their own (no scripts)
   tenant.js          reads <address>/tenant.json for the first-launch setup
   updater.js         electron-updater
   resources/         app icon, macOS entitlements (electron-builder buildResources)
@@ -24,6 +27,16 @@ The app side never checks which shell it runs in: it uses `src/hardware` (`print
 `openDrawer`, `onScan`, `getSettings`…) and `src/tenant`. Shared pure helpers the main process
 imports from `src/`: `src/hardware/settings.js` (settings validation) and
 `src/tenant/tenant-address.js` (address + tenant.json checks). Keep them free of `src/` aliases.
+
+**Security.** The page is sandboxed (contextIsolation, no node, no webviews, navigation and new
+windows locked to the app) and every IPC call checks it comes from our own page. Packaged (and
+whenever no dev server is used) every app:// response carries the Content-Security-Policy from
+`content-security-policy.js`: own scripts only, so injected `<script>`s don't run. A new external
+host the app needs (a CDN, an error monitoring service…) must be added there; the unit test keeps
+the web's copy in `vercel.json` equal. The till token is kept by `secure-store.js` (Electron
+`safeStorage`: macOS Keychain / Windows DPAPI) and read by `src/tenant/till-device.js` through
+`window.shiftpos.secureStore`; a token left in localStorage by an older version moves there on
+the next start. Copying the app's data folder to another computer or user doesn't carry it.
 
 ## Develop
 

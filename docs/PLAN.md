@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite and tenant ops done.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite, tenant ops and app hardening done.**
 
 ## Status: what's built so far
 
@@ -24,7 +24,7 @@
 | **Sales** | Sales list (server-side; filters in the URL: store, period, status, paid by, paid in, seller, client, till session) and sale detail (lines with sellers and what was refunded, payments and change per currency, rates snapshot, rounding, refunds, revisions, History). Refunds by line (restock per line, money back by method and currency at the sale's rates, cash from an open till's drawer, refund slip), voids (while the till session is open, refused once refunded), edits kept as revisions (client, note, seller per line, payment method while the session is open; after close only with the setting + `sales.edit_after_close`), manager PIN approvals for all three. Receipt reprints (marked COPY, with refunds or VOIDED); Z report with refunds, cash refunds and voids |
 | **Staff, time & payroll** | Pay setup per person (monthly salary or hourly, overtime rate, net split across currencies) and a default commission. Time clock on the till's lock screen with a PIN (clock in/out, breaks), timesheets with overtime per day or week, shifts added / corrected / deleted by managers with a reason (audited). Commission rules (product > category > staff default > business default; % before tax or fixed per item) and a commission ledger fed by sales, refunds, voids and seller edits; statements per person (PDF). Payroll runs per period (draft → approved → paid, locked once paid): base pay, hours, overtime, commissions, bonuses, deductions, advances, net per pay currency; payslip PDFs, CSV export |
 | **Reports & dashboard** | 35 reports (sales, currency, profit, inventory, purchasing, clients, staff, cash, tax) run in Postgres: filters in the URL (period, day/week/month, location, staff, category, currency, days), chart, server-side sorted and paged grid with totals, CSV of the whole filtered result built by the server, PDF. Base currency except tenders and cash drawers (per currency). Profit and tax need `reports.financial`; costs only for people who see them. Dashboard: today's sales vs yesterday, last 14 days, today by hour, top sellers, live tills, exchange rates, low stock |
-| **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
+| **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Till token encrypted with the OS keychain; Content-Security-Policy on the app and on receipts. Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
 | **Security** | Schema-wide security tests (RLS everywhere, nothing for signed-out users but branding / setup status / the till's lock screen, definer internals closed, read-only views, hidden costs) and a role-by-role suite (Admin, Manager, Staff at two stores, Warehouse, Client, a signed-in stranger, custom roles). History (audit log) follows the rules of the table each row came from |
 | **Tests** | 971 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
 
@@ -554,6 +554,7 @@ Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP
 - [ ] Translation pass: every screen in Arabic and French (UI text is mostly English so far; RTL already works)
 - [x] RLS & permission test suite (each role sees only what it should): `02_security.test.sql` (rules over the whole schema) + `95_roles_security.test.sql` (role by role); fixes in `20261228000000_security_hardening` and `20261228010000_record_history`
 - [x] Multi-tenant ops: migrate-all dry run, version report, rollback plan (`yarn tenants:migrate --dry-run`, `yarn tenants:status`, `scripts/tenants/RUNBOOK.md`)
+- [x] App hardening (from the phase 6 limits): Content-Security-Policy for the web (`vercel.json`, with security headers) and the desktop app (one source, `electron/content-security-policy.js`), the till token in the OS keychain on the desktop, receipts print without scripts
 - [ ] Performance: indexes, report query plans, large seed data
 - [ ] Backups/PITR per project, error monitoring, logging
 - [ ] Onboarding wizard for new tenants, docs, demo tenant
@@ -595,6 +596,12 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 ## 18. Open questions ❓
 
 None right now. New questions go here as they come up.
+
+**Known limits to revisit (phase 10, app hardening):**
+- The policy still allows inline styles (`'unsafe-inline'` in style-src: MUI / emotion inject them) and WebAssembly (`'wasm-unsafe-eval'`: the PDF engine). Scripts: only the app's own. Network: `*.supabase.co` (a tenant on a custom Supabase domain must be added) and the Iconify API (icons outside the offline set). Error monitoring (next chunk) must add its host.
+- The signed-in session (Supabase's refresh token) is still in localStorage, on the web and the desktop app. Moving it to the keychain on the desktop is possible with the same secure store (Supabase accepts a custom storage).
+- macOS: with unsigned builds, the keychain may ask "Shift POS wants to use your confidential information" after an update changes the app's signature; signed builds (Developer ID) keep access. Not tried with a packaged, installed app.
+- Checked: in a browser on a production build served with the Vercel headers (`yarn start`), signed in as admin: dashboard (charts), products (Supabase pictures), clients (form validation), sales, inventory, purchasing, staff, payroll, settings, the language menu (flags), a report with its chart, PDF and CSV, with no policy violations after the fixes. In the desktop shell (unpackaged, built app from app://, scratch profile): the policy on the page, an injected inline script refused, the keychain store (encrypted file, survives a restart, other keys refused), a localStorage token moved on start, a receipt printed to PDF with its script not run and both a data: and a Supabase image shown. The packaged app contains the new files (`electron:pack`). **Not checked:** the packaged app running, Windows (DPAPI), receipt printing from a browser till under the policy, the headers on a real Vercel deployment, Electron with a signed-in tenant.
 
 **Known limits to revisit (phase 10, tenant ops):**
 - The dry run applies pending migrations inside one transaction (a DO block) and rolls back: migrations that can't run in a transaction (`create index concurrently`, `vacuum`) would fail it. None do today.
@@ -663,10 +670,10 @@ None right now. New questions go here as they come up.
 - Tested on macOS only, without till hardware: the shell, bridge, device setup, settings and test page in the dev and packaged app; driver printing as PDF (same page as the silent print); ESC/POS bytes decoded back to an image; raw jobs and drawer pulses received by a stand-in network printer on port 9100. **Not tested:** a real silent print, a thermal printer by USB (`lp -o raw`), a cash drawer opening, a serial scanner reading codes, anything on Windows (raw spooler path, silent print), and the Windows installer (the cross-build timed out downloading Electron for Windows here). Try them on a till with Settings > Hardware.
 - Installers are unsigned until the Apple Developer ID / Windows certificate are set up (env vars in docs/ELECTRON.md); auto-update needs `SHIFTPOS_UPDATE_URL` and was not exercised end to end. App icon is the template logo.
 - Hardware settings stay on the device; not synced to `registers` (a replaced computer is set up again).
-- The till token is still in localStorage, not the OS keychain.
+- ~~The till token is still in localStorage~~: in the OS keychain since phase 10 (desktop app; browsers keep localStorage).
 - Settings > Hardware needs `registers.manage`; a cashier can't open it.
 - The drawer opens through the receipt printer only (no separate serial/USB drawer).
-- No Content-Security-Policy on the bundled app yet (navigation and new windows are locked down; the page has no node access).
+- ~~No Content-Security-Policy on the bundled app~~: added in phase 10 (and on the web).
 
 **Known limits to revisit (phase 5, the till):**
 - ~~Refunds and voids~~ built in phase 7 (the till menu opens this session's sales; voids of refunded sales are refused).
