@@ -19,6 +19,12 @@ const BlankPage = lazy(() => import('src/pages/dashboard/blank'));
 // Staff
 const StaffListPage = lazy(() => import('src/pages/dashboard/staff'));
 const StaffSignInsPage = lazy(() => import('src/pages/dashboard/staff-sign-ins'));
+const StaffTimePage = lazy(() => import('src/pages/dashboard/staff-time'));
+const StaffCommissionsPage = lazy(() => import('src/pages/dashboard/staff-commissions'));
+const StaffCommissionRulesPage = lazy(() => import('src/pages/dashboard/staff-commission-rules'));
+const StaffPayrollPage = lazy(() => import('src/pages/dashboard/staff-payroll'));
+const StaffPayrollRunPage = lazy(() => import('src/pages/dashboard/staff-payroll-run'));
+const StaffPayAdjustmentsPage = lazy(() => import('src/pages/dashboard/staff-pay-adjustments'));
 // Catalog
 const ProductListPage = lazy(() => import('src/pages/dashboard/products/list'));
 const ProductEditPage = lazy(() => import('src/pages/dashboard/products/edit'));
@@ -96,6 +102,12 @@ export const dashboardRoutes = [
       { path: 'blank', element: <BlankPage /> },
       { path: 'staff', element: <StaffListPage /> },
       { path: 'staff/sign-ins', element: <StaffSignInsPage /> },
+      { path: 'staff/time', element: <StaffTimePage /> },
+      { path: 'staff/commissions', element: <StaffCommissionsPage /> },
+      { path: 'staff/commissions/rules', element: <StaffCommissionRulesPage /> },
+      { path: 'staff/payroll', element: <StaffPayrollPage /> },
+      { path: 'staff/payroll/runs/:id', element: <StaffPayrollRunPage /> },
+      { path: 'staff/payroll/adjustments', element: <StaffPayAdjustmentsPage /> },
       { path: 'products', element: <ProductListPage /> },
       { path: 'products/categories', element: <CategoriesPage /> },
       { path: 'products/brands', element: <BrandsPage /> },

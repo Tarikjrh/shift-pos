@@ -4,6 +4,7 @@ import { CONFIG } from 'src/global-config';
 
 import { SvgColor } from 'src/components/svg-color';
 
+import { STAFF_PERMISSIONS } from 'src/sections/staff/staff-tabs';
 import { SETTINGS_PERMISSIONS } from 'src/sections/settings/settings-tabs';
 
 // ----------------------------------------------------------------------
@@ -108,7 +109,7 @@ export const navData = [
         title: 'Staff',
         path: paths.dashboard.staff,
         icon: ICONS.staff,
-        permission: ['staff.view', 'audit.view'],
+        permission: STAFF_PERMISSIONS,
         deepMatch: true,
       },
       {

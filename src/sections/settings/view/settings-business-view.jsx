@@ -67,6 +67,15 @@ const BusinessSchema = z.object({
   allow_negative_stock: z.boolean(),
   allow_sale_edit_after_close: z.boolean(),
   require_discount_reason: z.boolean(),
+  overtime_period: z.enum(['day', 'week']),
+  overtime_after_hours: z.coerce
+    .number({ error: 'Enter the hours' })
+    .gt(0, { error: 'More than 0 hours' })
+    .max(168, { error: 'At most 168 hours' }),
+  overtime_multiplier: z.coerce
+    .number({ error: 'Enter the multiplier' })
+    .min(1, { error: 'At least 1' })
+    .max(5, { error: 'At most 5' }),
 });
 
 const toForm = (b) => ({
@@ -83,6 +92,9 @@ const toForm = (b) => ({
   allow_negative_stock: b.allow_negative_stock,
   allow_sale_edit_after_close: b.allow_sale_edit_after_close,
   require_discount_reason: b.require_discount_reason,
+  overtime_period: b.overtime_period ?? 'week',
+  overtime_after_hours: Number(b.overtime_after_hours ?? 48),
+  overtime_multiplier: Number(b.overtime_multiplier ?? 1.5),
 });
 
 const emptyToNull = (values) =>
@@ -219,6 +231,35 @@ function BusinessDetailsCard({ business }) {
               helperText="Still needs the “Edit sales after close” permission. Every edit is kept in the history."
             />
             <Field.Switch name="require_discount_reason" label="Require a reason for discounts" />
+
+            <Typography variant="overline" sx={{ color: 'text.secondary' }}>
+              Time & overtime
+            </Typography>
+            <Box
+              sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' } }}
+            >
+              <Field.Text
+                name="overtime_after_hours"
+                type="number"
+                label="Overtime after (hours)"
+                slotProps={{ htmlInput: { min: 0, max: 168, step: 'any' } }}
+              />
+              <Field.Select name="overtime_period" label="Counted per">
+                <MenuItem value="week">Week (Monday to Sunday)</MenuItem>
+                <MenuItem value="day">Day</MenuItem>
+              </Field.Select>
+              <Field.Text
+                name="overtime_multiplier"
+                type="number"
+                label="Overtime pay (× hourly rate)"
+                slotProps={{ htmlInput: { min: 1, max: 5, step: 'any' } }}
+              />
+            </Box>
+            <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
+              Hours from the time clock beyond this are overtime in timesheets and payroll. Hourly
+              staff without their own overtime rate get their rate × the multiplier; salaried staff
+              only with an overtime rate (Staff › Pay & commission).
+            </Typography>
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button disabled={!isDirty} onClick={() => reset(toForm(business))}>

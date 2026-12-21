@@ -26,6 +26,9 @@ export const BUSINESS_FIELDS = [
   'allow_negative_stock',
   'allow_sale_edit_after_close',
   'require_discount_reason',
+  'overtime_period',
+  'overtime_after_hours',
+  'overtime_multiplier',
   'updated_at',
 ].join(', ');
 

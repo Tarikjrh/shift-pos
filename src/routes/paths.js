@@ -28,6 +28,12 @@ export const paths = {
     blank: `${ROOTS.DASHBOARD}/blank`,
     staff: `${ROOTS.DASHBOARD}/staff`,
     staffSignIns: `${ROOTS.DASHBOARD}/staff/sign-ins`,
+    staffTime: `${ROOTS.DASHBOARD}/staff/time`,
+    staffCommissions: `${ROOTS.DASHBOARD}/staff/commissions`,
+    staffCommissionRules: `${ROOTS.DASHBOARD}/staff/commissions/rules`,
+    staffPayroll: `${ROOTS.DASHBOARD}/staff/payroll`,
+    staffPayrollRun: (id) => `${ROOTS.DASHBOARD}/staff/payroll/runs/${id}`,
+    staffPayAdjustments: `${ROOTS.DASHBOARD}/staff/payroll/adjustments`,
     products: {
       root: `${ROOTS.DASHBOARD}/products`,
       new: `${ROOTS.DASHBOARD}/products/new`,

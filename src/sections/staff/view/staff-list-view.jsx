@@ -32,6 +32,8 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 
+import { StaffPayDialog } from 'src/sections/payroll/staff-pay-dialog';
+
 import { usePermissions } from 'src/auth/hooks';
 
 import { StaffTabs } from '../staff-tabs';
@@ -48,6 +50,7 @@ export function StaffListView() {
 
   const [editing, setEditing] = useState(null); // null | 'new' | staff
   const [pinFor, setPinFor] = useState(null);
+  const [payFor, setPayFor] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const table = useServerTable({
@@ -208,6 +211,15 @@ export function StaffListView() {
               onClick={() => setPinFor(row)}
             />
           ),
+          can('payroll.run') && (
+            <GridActionsCellItem
+              key="pay"
+              showInMenu
+              icon={<Iconify icon="solar:wad-of-money-bold" />}
+              label="Pay & commission"
+              onClick={() => setPayFor(row)}
+            />
+          ),
           can('staff.manage') && !row.user_id && row.email && (
             <GridActionsCellItem
               key="invite"
@@ -307,6 +319,8 @@ export function StaffListView() {
           onClose={() => setPinFor(null)}
         />
       )}
+
+      {payFor && <StaffPayDialog staff={payFor} onClose={() => setPayFor(null)} />}
 
       <ConfirmDialog
         open={!!deleting}

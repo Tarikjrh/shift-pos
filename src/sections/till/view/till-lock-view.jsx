@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import Box from '@mui/material/Box';
@@ -24,6 +24,8 @@ import { Iconify } from 'src/components/iconify';
 
 import { useAuthContext } from 'src/auth/hooks';
 
+import { TillTimeClock } from '../till-time-clock';
+
 // ----------------------------------------------------------------------
 
 export function TillLockView() {
@@ -37,6 +39,12 @@ export function TillLockView() {
   });
 
   const [selected, setSelected] = useState(null);
+  // 'signin': start working at the till; 'clock': clock in / out, breaks (no sign-in)
+  const [mode, setMode] = useState('signin');
+  const backToStart = useCallback(() => {
+    setSelected(null);
+    setMode('signin');
+  }, []);
 
   if (!device) {
     return (
@@ -85,11 +93,17 @@ export function TillLockView() {
         <Clock />
       </Box>
 
-      {selected ? (
+      {selected && mode === 'clock' && (
+        <TillTimeClock person={selected} deviceToken={device.token} onDone={backToStart} />
+      )}
+      {selected && mode === 'signin' && (
         <PinLogin person={selected} deviceToken={device.token} onBack={() => setSelected(null)} />
-      ) : (
+      )}
+      {!selected && (
         <>
-          <Typography variant="h6">Who’s working?</Typography>
+          <Typography variant="h6">
+            {mode === 'clock' ? 'Time clock: who are you?' : 'Who’s working?'}
+          </Typography>
           {staff.length === 0 ? (
             <Typography sx={{ color: 'text.secondary', maxWidth: 420, textAlign: 'center' }}>
               Nobody can sign in here yet. Staff need a login and a PIN, and must work at this
@@ -133,9 +147,26 @@ export function TillLockView() {
               ))}
             </Box>
           )}
-          <Button component={RouterLink} href={paths.auth.signIn} size="small" color="inherit">
-            Sign in with email instead
-          </Button>
+          {staff.length > 0 &&
+            (mode === 'clock' ? (
+              <Button color="inherit" onClick={backToStart}>
+                Cancel
+              </Button>
+            ) : (
+              <Button
+                variant="outlined"
+                color="inherit"
+                startIcon={<Iconify icon="solar:clock-circle-bold" />}
+                onClick={() => setMode('clock')}
+              >
+                Clock in / out
+              </Button>
+            ))}
+          {mode === 'signin' && (
+            <Button component={RouterLink} href={paths.auth.signIn} size="small" color="inherit">
+              Sign in with email instead
+            </Button>
+          )}
         </>
       )}
     </Shell>

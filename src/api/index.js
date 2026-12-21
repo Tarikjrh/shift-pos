@@ -16,6 +16,8 @@ export * from './client';
 
 export * from './errors';
 
+export * from './payroll';
+
 export * from './clients';
 
 export * from './records';
