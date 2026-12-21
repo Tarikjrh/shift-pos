@@ -1,0 +1,126 @@
+-- Phase 10: performance. The per-row permission checks stay inlinable, and the checks that read
+-- the caller once (private.caller()) give the same answers as the helpers they stand in for.
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+select plan(13);
+
+-- 1. the per-row helpers stay inlinable (SQL, invoker, no settings), and the checks against
+--    private.caller() stay cheap plpgsql
+select is(
+  (select count(*)::int from pg_proc p
+    where p.oid in ('private.is_privileged()'::regprocedure, 'private.has_permission(text)'::regprocedure,
+                    'private.current_staff_id()'::regprocedure, 'private.has_location_access(uuid)'::regprocedure,
+                    'private.can_see_sale(uuid, uuid, text)'::regprocedure,
+                    'private.can_see_time(uuid, uuid)'::regprocedure,
+                    'private.can_see_commission(uuid, uuid)'::regprocedure,
+                    'private.can_see_payroll()'::regprocedure, 'private.can_see_purchase_costs()'::regprocedure)
+      and p.prolang = (select oid from pg_language where lanname = 'sql')
+      and not p.prosecdef and p.proconfig is null),
+  9, 'per-row permission helpers can be inlined (sql, invoker, no settings)');
+select is(
+  (select count(*)::int from pg_proc p
+    where p.oid in ('private.caller_can(jsonb, text)'::regprocedure, 'private.caller_at(jsonb, uuid)'::regprocedure,
+                    'private.can_see_sale(uuid, uuid, text, jsonb)'::regprocedure,
+                    'private.can_see_time(uuid, uuid, jsonb)'::regprocedure,
+                    'private.can_see_commission(uuid, uuid, jsonb)'::regprocedure)
+      and p.prolang = (select oid from pg_language where lanname = 'plpgsql')
+      and p.provolatile = 'i' and not p.prosecdef),
+  5, 'checks against the caller are immutable plpgsql, not definer');
+
+select is((select prorows::int from pg_proc where oid = 'private.report_filters(jsonb)'::regprocedure), 1,
+          'report_filters is known to return one row (reports use the date indexes)');
+
+-- 2. same answers, for a range of callers and rows
+create temporary table callers (n serial, claims jsonb);
+insert into callers (claims) values
+  (null),  -- direct database session: privileged
+  ('{"role": "service_role"}'),
+  ('{"role": "authenticated"}'),
+  ('{"role": "authenticated", "app_permissions": [], "location_ids": []}'),
+  ('{"role": "authenticated", "app_permissions": ["pos.sell"], "location_ids": ["f9800000-0000-0000-0000-000000000001"],
+     "staff_id": "c9800000-0000-0000-0000-000000000001"}'),
+  ('{"role": "authenticated", "app_permissions": ["sales.view_own", "time.manage", "commissions.view_own"],
+     "location_ids": ["f9800000-0000-0000-0000-000000000001"], "staff_id": "c9800000-0000-0000-0000-000000000001"}'),
+  ('{"role": "authenticated", "app_permissions": ["sales.view_all", "commissions.view_all", "stock.view"],
+     "location_ids": ["f9800000-0000-0000-0000-000000000002"], "staff_id": "c9800000-0000-0000-0000-000000000002"}'),
+  ('{"role": "authenticated", "app_permissions": ["payroll.view"], "location_ids": ["*"]}'),
+  ('{"role": "authenticated", "app_permissions": ["*"], "location_ids": ["f9800000-0000-0000-0000-000000000001"],
+     "staff_id": ""}');
+insert into callers (claims)
+select jsonb_build_object('role', 'authenticated', 'app_permissions', to_jsonb(r.permissions),
+                          'location_ids', jsonb_build_array('f9800000-0000-0000-0000-000000000001'),
+                          'staff_id', 'c9800000-0000-0000-0000-000000000001')
+  from public.roles r;
+
+create temporary table cases as
+select l.id as location_id, s.id as staff_id, st.status, p.permission
+  from (values ('f9800000-0000-0000-0000-000000000001'::uuid), ('f9800000-0000-0000-0000-000000000002'), (null)) l(id)
+ cross join (values ('c9800000-0000-0000-0000-000000000001'::uuid), ('c9800000-0000-0000-0000-000000000002'), (null)) s(id)
+ cross join (values ('completed'), ('held'), ('voided')) st(status)
+ cross join (values ('pos.sell'), ('sales.view_all'), ('stock.view'), ('payroll.run'), ('nope')) p(permission);
+
+create temporary table mismatches (claims jsonb, check_name text, location_id uuid, staff_id uuid, status text, permission text);
+grant all on mismatches, cases, callers to authenticated;
+
+do $$
+declare
+  c record;
+begin
+  for c in select * from callers order by n loop
+    perform set_config('request.jwt.claims', coalesce(c.claims::text, ''), true);
+    insert into mismatches
+    select c.claims, x.check_name, k.location_id, k.staff_id, k.status, k.permission
+      from cases k
+     cross join lateral (values
+       ('has_permission', private.has_permission(k.permission)
+                          is distinct from private.caller_can(private.caller(), k.permission)),
+       ('has_location_access', private.has_location_access(k.location_id)
+                          is distinct from private.caller_at(private.caller(), k.location_id)),
+       ('can_see_sale', coalesce(private.can_see_sale(k.location_id, k.staff_id, k.status), false)
+                          is distinct from coalesce(private.can_see_sale(k.location_id, k.staff_id, k.status, private.caller()), false)),
+       ('can_see_time', coalesce(private.can_see_time(k.staff_id, k.location_id), false)
+                          is distinct from coalesce(private.can_see_time(k.staff_id, k.location_id, private.caller()), false)),
+       ('can_see_commission', coalesce(private.can_see_commission(k.staff_id, k.location_id), false)
+                          is distinct from coalesce(private.can_see_commission(k.staff_id, k.location_id, private.caller()), false))
+     ) x(check_name, differs)
+     where x.differs;
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+select is((select count(*)::int from mismatches where check_name = 'has_permission'), 0,
+          'caller_can answers like has_permission');
+select is((select count(*)::int from mismatches where check_name = 'has_location_access'), 0,
+          'caller_at answers like has_location_access');
+select is((select count(*)::int from mismatches where check_name = 'can_see_sale'), 0,
+          'can_see_sale with the caller answers like can_see_sale');
+select is((select count(*)::int from mismatches where check_name = 'can_see_time'), 0,
+          'can_see_time with the caller answers like can_see_time');
+select is((select count(*)::int from mismatches where check_name = 'can_see_commission'), 0,
+          'can_see_commission with the caller answers like can_see_commission');
+
+-- the same, as the signed-in role (the way policies run)
+select set_config('request.jwt.claims', (select claims::text from callers where n = 6), true);
+set local role authenticated;
+select ok(private.can_see_sale('f9800000-0000-0000-0000-000000000001', 'c9800000-0000-0000-0000-000000000001',
+                               'completed', private.caller()),
+          'a seller sees their own sale at their store');
+select ok(not private.can_see_sale('f9800000-0000-0000-0000-000000000001', 'c9800000-0000-0000-0000-000000000002',
+                                   'completed', private.caller()),
+          'a seller does not see a colleague''s sale');
+select ok(not private.can_see_sale('f9800000-0000-0000-0000-000000000002', 'c9800000-0000-0000-0000-000000000001',
+                                   'completed', private.caller()),
+          'a seller does not see sales at another store');
+reset role;
+
+-- 3. the views read the caller once (an InitPlan), not per row
+select ok(pg_get_viewdef('public.sale_list'::regclass) ~ '\(\s*SELECT private\.caller\(\)',
+          'sale_list checks rows against (select private.caller())');
+select ok((select qual from pg_policies where schemaname = 'public' and tablename = 'sales' and policyname = 'sales_select')
+            ~ '\(\s*SELECT private\.caller\(\)',
+          'the sales policy checks rows against (select private.caller())');
+
+select * from finish();
+rollback;
