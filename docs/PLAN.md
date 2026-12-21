@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) next.**
+> Last updated: 2026-12-21 · **Status: Phases 0–9 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll, reports & dashboard); Phase 10 (hardening & launch) in progress: RLS & permission suite done.**
 
 ## Status: what's built so far
 
@@ -25,7 +25,8 @@
 | **Staff, time & payroll** | Pay setup per person (monthly salary or hourly, overtime rate, net split across currencies) and a default commission. Time clock on the till's lock screen with a PIN (clock in/out, breaks), timesheets with overtime per day or week, shifts added / corrected / deleted by managers with a reason (audited). Commission rules (product > category > staff default > business default; % before tax or fixed per item) and a commission ledger fed by sales, refunds, voids and seller edits; statements per person (PDF). Payroll runs per period (draft → approved → paid, locked once paid): base pay, hours, overtime, commissions, bonuses, deductions, advances, net per pay currency; payslip PDFs, CSV export |
 | **Reports & dashboard** | 35 reports (sales, currency, profit, inventory, purchasing, clients, staff, cash, tax) run in Postgres: filters in the URL (period, day/week/month, location, staff, category, currency, days), chart, server-side sorted and paged grid with totals, CSV of the whole filtered result built by the server, PDF. Base currency except tenders and cash drawers (per currency). Profit and tax need `reports.financial`; costs only for people who see them. Dashboard: today's sales vs yesterday, last 14 days, today by hour, top sellers, live tills, exchange rates, low stock |
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
-| **Tests** | 779 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
+| **Security** | Schema-wide security tests (RLS everywhere, nothing for signed-out users but branding / setup status / the till's lock screen, definer internals closed, read-only views, hidden costs) and a role-by-role suite (Admin, Manager, Staff at two stores, Warehouse, Client, a signed-in stranger, custom roles). History (audit log) follows the rules of the table each row came from |
+| **Tests** | 965 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -66,6 +67,9 @@
 | Client portal | **Not for now**. The Client role is seeded but no portal is built (§16) |
 | Later, not v1 | Gift cards, store credit, loyalty, appointments, layaway/deposits, selling on credit, client portal (§16) |
 | Out of scope | Billing tenants for their subscriptions |
+| Error monitoring | **Sentry** (alerts, grouping; one project, tagged by tenant) **and** an error table in each tenant's project (Phase 10) |
+| Translations | Arabic and French **machine-drafted**, then reviewed by a native speaker (Phase 10) |
+| Performance tests | On a **throwaway Supabase project** with a large fake tenant, never the dev project (Phase 10) |
 
 ---
 
@@ -531,8 +535,9 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Real dashboard widgets (today vs yesterday, 14 days, by hour, top sellers, tills, rates, low stock)
 
 ### Phase 10: Hardening & launch
+Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP, keychain), (4) error monitoring & logging, (5) performance, (6) translation pass in pieces, (7) onboarding, docs, demo tenant. Ops the owner does in Supabase / Vercel / Apple / Windows are listed in §18 (phase 10).
 - [ ] Translation pass: every screen in Arabic and French (UI text is mostly English so far; RTL already works)
-- [ ] RLS & permission test suite (each role sees only what it should)
+- [x] RLS & permission test suite (each role sees only what it should): `02_security.test.sql` (rules over the whole schema) + `95_roles_security.test.sql` (role by role); fixes in `20261228000000_security_hardening` and `20261228010000_record_history`
 - [ ] Multi-tenant ops: migrate-all dry run, version report, rollback plan
 - [ ] Performance: indexes, report query plans, large seed data
 - [ ] Backups/PITR per project, error monitoring, logging
@@ -574,7 +579,25 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 ## 18. Open questions ❓
 
-None right now. New questions go here as they come up.
+- **Manager PINs can be learned by a cashier.** PINs must be unique, so `set_staff_pin` answers "someone else already uses that PIN"; a cashier can try every PIN on their own account and collect the PINs in use, and `approve_with_pin` finds the manager by PIN alone (5 wrong tries lock a till for 5 minutes, no limit across tills). Options: approvals pick the manager's name first and PINs stop being unique, or limit and log "PIN taken" answers per person. Needs a decision.
+
+**Known limits to revisit (phase 10, security):**
+- Found and fixed by the suite: History (audit log) showed salaries and payslips to managers, hidden costs to people without cost rights and rows from every store; `set_staff_pin` let any signed-in user set the PIN of staff without a login; a delete-only right (custom roles) allowed editing any column; signed-out users kept table rights (RLS returned nothing, but one wrong policy would have leaked); signed-in users could run internal definer functions in `private` (not reachable through the API, which serves only `public`).
+- Someone signed in who isn't staff (sign-ups left open, or a removed person until their token expires) reads the business row, currencies and rates, role names, permissions and tax classes. Keep public sign-ups off on every tenant.
+- Role, store or status changes reach a person's permissions at their next token refresh (up to the JWT expiry, 1 hour by default). Shorten the JWT expiry in Supabase Auth settings if that's too long.
+- `staff.view` (the staff list) and `registers.manage` (tills) aren't limited to the person's stores.
+- History rows of a table carrying hidden costs (variants, purchase lines, supplier items) are hidden whole from people without the cost right, not shown with the cost removed. History follows today's access: losing access to a record hides its history too.
+- The API must expose only `public` (and `graphql_public`): `private` holds internals. Checked on the dev project; the tenant ops report (next chunk) should check every tenant.
+- RLS policies call `private.has_permission()` per row; the performance pass should wrap them as `(select private.has_permission(...))` so Postgres evaluates them once per query.
+- Checked in the browser (admin, localhost): the sign-in page's branding signed out (cache cleared, fetched again), a product's History (variants, values, barcode, store price, picture) and a sale's History with its refund, after the change. Through the API with the public key: tables and views refused, branding / setup status / till lookup still answer. **Not checked in the browser:** non-admin logins (covered role by role in `95_roles_security.test.sql`), the till lock screen and PIN screens, Electron.
+
+**Ops for the owner (phase 10), outside the code:**
+- Supabase, per tenant: a plan with daily backups; decide on point-in-time recovery; custom SMTP for staff invite emails; the access token hook on; public sign-ups off; API exposed schemas left as `public, graphql_public`.
+- Vercel, per tenant: project, domain, env vars (plus the Sentry DSN once monitoring is built).
+- Desktop app: Apple Developer ID + notarization credentials, a Windows code-signing certificate, where update files are hosted, app icon art.
+- A real Windows till with printer, cash drawer and scanner to test on.
+- A native speaker to review the Arabic and French text.
+- A throwaway Supabase project for the performance tests; Supabase + Vercel projects for the demo tenant.
 
 **Known limits to revisit (phase 9, reports & dashboard):**
 - Reports are computed on the fly from the ledgers (no summary tables). Fine for a shop's volumes; a busy tenant may need indexed summaries or materialized views (phase 10 performance pass). `run_report` builds every row before paging, so very long lists (thousands of variants) cost more than one page.

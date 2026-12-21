@@ -17,10 +17,11 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - Which Supabase project: `src/tenant` (env per Vercel project; device override for Electron).
 - New tables: migration + `private.enable_standard_features('public.x', 'module')` + RLS with `private.has_permission(...)`. Add pgTAP tests in `supabase/tests/database`.
 - **Never edit a migration that has been pushed** (dev project or tenants). Fix forward with a new migration.
-- Functions in `private` don't get EXECUTE by default: grant to `authenticated` if RLS/triggers call them as the user.
+- Functions in `private` get EXECUTE for PUBLIC (Postgres default), but anon can't use the schema. Revoke a new SECURITY DEFINER function in `private` from `public, authenticated` unless an RLS policy, view or non-definer function calls it as the user. New public functions: `revoke all ... from public, anon`, then grant `authenticated`.
+- Security tests: `02_security.test.sql` holds every table / view / function to the rules (RLS, soft delete + audit, no anon access, read-only views, definer views filter themselves); `95_roles_security.test.sql` checks each role. Add new tables / RPCs to the role suite.
 - Languages: en, ar (RTL), fr. Messaging (Twilio) is the last phase.
 - Lists: `useServerTable` (`src/hooks`) + `applyListParams` (`src/api/list.js`). Never load a whole table to filter in the browser. Filters UI: `<ListFilters>` + `<ListFiltersResult>` (`src/components/list-filters`).
-- History of a record: `<RecordHistory table id related>` or `<HistoryDialog>` (`src/components/record-history`), reads `audit_log` (needs `audit.view`).
+- History of a record: `<RecordHistory table id related>` or `<HistoryDialog>` (`src/components/record-history`), reads through `record_history()` (needs `audit.view`; each audit row follows the RLS of the table it came from, `private.can_see_audit_row`). Don't filter `audit_log` on `new_data->>…` from the app.
 - Products are saved whole through `save_product(jsonb)` (options, variants, barcodes, prices, components, images in one transaction); CSV through `import_products` / `export_products`. Categories, brands, tax classes are plain table writes.
 - Stock: only server functions post movements, through `private.post_stock_movement()` (it updates `stock_levels` and enforces the negative-stock rule). Inventory lists read the `stock_*_list` views. Screens default to the header's working location (`useWorkingLocation()`).
 - Purchasing: orders/receipts/returns are RPCs (`save_purchase_order`, `receive_purchase_order`, …); receiving sets the variant cost (weighted average) through `private.apply_receipt_cost()`. Format other currencies with `useCurrencies().format(amount, code)`.
@@ -40,6 +41,8 @@ React 19 + Vite + MUI 7 (Minimals v7 template). **JavaScript, not TypeScript** (
 - `product_variants.cost` is hidden with column privileges (only `products.view_cost` sees costs, via `variant_costs()`): never `select *` from `product_variants`, and grant SELECT on any column you add to it.
 - Our own validation errors use SQLSTATE `22023` with a readable message; `getErrorMessage` shows it as is.
 - Refusals that must be recorded (failed PINs, lockouts) are **returned**, not raised: raising rolls back the log row.
+- Permission checks with `=` on ids that can be NULL: `not (a or x = y)` is NULL, which doesn't raise. Use `coalesce(x = y, false)`.
+- Editing a row through the API needs the table's manage permission (`private.tg_stamp`); `*.delete` alone only soft-deletes / restores.
 
 ## Non-negotiables (see PLAN.md §2)
 - Every table: `deleted_at`/`deleted_by` + audit trigger. Never hard-delete. (No `org_id`: tenancy is per Supabase project.)
