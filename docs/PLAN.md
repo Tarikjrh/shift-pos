@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–6 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app); Phase 7 (sales management) next.**
+> Last updated: 2026-12-21 · **Status: Phases 0–7 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management); Phase 8 (staff, time & payroll) next.**
 
 ## Status: what's built so far
 
@@ -21,8 +21,9 @@
 | **Purchasing** | Suppliers (currency, terms) and their items (supplier SKU, pack size, last cost, preferred supplier), purchase orders in any currency (rate fixed when placed), partial receiving (weighted-average cost, receivers needn't see prices), close/cancel, returns to suppliers, reorder suggestions → draft orders per supplier |
 | **Clients** | Clients with phones normalized for Lebanon (unique, searchable in any format), email, birthday (year optional), language, important notes, marketing consent per channel (who/when recorded by the database), tags, timestamped staff notes; cached stats (spent, refunded, visits, average ticket, first/last visit) recomputed from a ledger the sale functions will feed; list filtered/sorted on tags, consent, birthday month and stats; profile with stats, notes and History; add/edit dialog with a quick mode for the till |
 | **Till** | Full-screen sale screen on registered tills (`/pos`, where PIN sign-in lands): product tiles by category, search, barcode scan, variant picker, cart with line/cart discounts (% or amount), price changes, seller per line, client or walk-in (quick create), hold/resume. Payment by method and currency with the amount due and change in any currency (or a mix), cash rounding recorded on the sale, manager approvals for discounts above the limit and price changes, safe retry. Receipts and X/Z reports (browser print, 80/58 mm). Register sessions: float per currency, cash in/out, blind close with counts, over/short per currency. Idle lock |
+| **Sales** | Sales list (server-side; filters in the URL: store, period, status, paid by, paid in, seller, client, till session) and sale detail (lines with sellers and what was refunded, payments and change per currency, rates snapshot, rounding, refunds, revisions, History). Refunds by line (restock per line, money back by method and currency at the sale's rates, cash from an open till's drawer, refund slip), voids (while the till session is open, refused once refunded), edits kept as revisions (client, note, seller per line, payment method while the session is open; after close only with the setting + `sales.edit_after_close`), manager PIN approvals for all three. Receipt reprints (marked COPY, with refunds or VOIDED); Z report with refunds, cash refunds and voids |
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
-| **Tests** | 500 database tests (pgTAP, on the dev project), 197 unit tests (Vitest) |
+| **Tests** | 594 database tests (pgTAP, on the dev project), 218 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -132,8 +133,9 @@ src/
   pages/, routes/ # route pages and route config (template convention)
   hardware/       # printReceipt / openDrawer / onScan: web adapter (print dialog, keyboard-wedge
                   #   scanner), the desktop adapter (window.shiftpos), device hardware settings
-  pos/            # cart pricing + payment settlement, mirroring the database (unit-tested)
-  sections/pos/   # the till sale screen, payment, receipts / Z report HTML, register dialogs
+  pos/            # cart pricing, payment settlement, refund amounts, mirroring the database (unit-tested)
+  sections/pos/   # the till sale screen, payment, receipts / refund slips / Z report HTML, register dialogs
+  sections/sale/  # sales list, sale detail, refund / void / edit dialogs, reprints
 supabase/
   migrations/     # versioned SQL; the same migrations go to every tenant project
   functions/      # Edge Functions: pin-login, staff-login (+ _shared helpers)
@@ -264,7 +266,7 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - Cached stats on the client row, base currency, not audited and not counted as an edit: `total_spent` (net: sales − voids − refunds), `total_refunded`, `visit_count`, `avg_ticket` (sales after voids ÷ visits, before refunds), `first_visit_at`, `last_visit_at`. Source of truth: the append-only `private.client_activity` ledger. Phase 5/7 feed it with `private.apply_client_sale(client, sale, amount_base, at)`, `private.reverse_client_sale(client, sale)` (void / sale moved to another client) and `private.apply_client_refund(client, sale, refund, amount_base, at)`; each recomputes that client's cache. `rebuild_client_stats(client?)` (admin). A deleted client's cache catches up when restored.
 - `client_tags` (name, color; deleting hides the tag, clients keep the id), `client_notes` (body, pinned, author staff id; only the author edits the text; deleting needs `clients.delete`), read with authors through `client_note_list`
 
-**Sales** (built in phase 5, except refunds and revisions)
+**Sales** (built in phases 5 and 7)
 - Every till function takes the device's till token (`private.till_register`): sales and cash belong to a registered till, its store and its open session.
 - `register_sessions` (`Z-<code>-000001`, one open per till) + `register_session_currencies` (float per currency; expected, counted and difference set at close) + `register_cash_movements` (append-only cash in/out with a reason). `open_register_session`, `register_cash_move` (`pos.cash_in_out`, can't take out more than expected), `close_register_session` (every currency with cash must be counted), `register_session_report` (X while open, Z once closed). Expected cash per currency = float + cash payments − change ± cash in/out.
 - `sales` (id generated by the till: **completing the same id again returns the first sale**; number per location `HAMR-000123`; location, register, session, cashier, client **or walk-in**; status `held` | `cancelled` | `completed` | `voided` | `refunded` | `partially_refunded`; base currency; **rates snapshot** of every active currency; item count, subtotal, discount total, one cart discount (% or amount, reason, approver), tax on/inclusive flags, tax total, total, paid, change, **rounding** = paid − change − total; note). Held sales keep the cart as JSON (`held_cart`) and touch neither stock nor money.
@@ -273,7 +275,11 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `complete_sale(token, sale)`: prices the cart again (`private.price_sale`, mirrored by `src/pos/cart.js`: location price, line discount, cart discount shared in proportion with the last line taking the rounding, tax per line included or added), refuses a total that differs from the till's `expected_total`, needs `pos.discount.apply` / role limit or `pos.discount.override_limit` / `pos.price.override` (or a manager approval id), a reason when the business requires one, payments within the cash-rounding tolerance (half a cent, or the largest cash step of the cash currencies used), change only from cash; posts `sale` movements (services: `service_consumption` of their components; the negative-stock rule applies), updates client stats, numbers the sale.
 - `hold_sale`, `held_sales`, `discard_held_sale`; `pos_context` (till, store, business rules, my discount limit, open session); `pos_products` (tiles), `pos_variants` (a product's variants, or a scanned barcode / SKU), `pos_cart_variants` (today's data for a resumed cart); `sale_receipt` (everything a receipt prints)
 - Reading: `sales` and its lines/payments/change are visible with `sales.view_all` (at your locations), your own with `sales.view_own` or `pos.sell`, and held carts to anyone selling at that store
-- Later: `refunds` + `refund_items` and voids (phase 7, will call `private.apply_client_refund` / `reverse_client_sale` and post `refund` movements), `sale_revisions` (phase 7), commission amounts (phase 8: lines already record the seller)
+- `refunds` (`RF-<code>-000001`, id from the caller so a retry returns the first refund) + `refund_items` (sale line, quantity, its share of the line total and tax: the last units take what's left, so a line refunded in pieces adds up exactly; mirrored in `src/pos/refund.js`; restock flag) + `refund_payments` (method, currency, amount, the sale's rate, base amount, reference; cash belongs to the refunding till's open session). `refund_sale(refund, token?)`: `sales.refund` or a manager approval, a reason, lines no more than what's left, money back within the cash-rounding tolerance (the gap is the refund's `rounding`), no more cash than the drawer holds; restocked products post `refund` movements at the sale's unit cost to the refunding till's store (the sale's store from the back office); services are never restocked; client stats through `private.apply_client_refund`; the sale becomes `partially_refunded` / `refunded` with `refunded_total`.
+- `void_sale(sale, reason, approvals)`: `sales.void` or an approval, only while the sale's till session is open and only with no refunds (refund instead). Posts `sale_void` movements reversing every stock movement of the sale (components of services too), `private.reverse_client_sale`; the sale's cash payments and change leave `session_cash()` (and the X/Z report, which lists voids apart); returns the cash to hand back per currency.
+- `sale_revisions` (append-only: number, reason, changes `[{field, from, to}]`, approver). `edit_sale(sale, changes, reason, approvals)` changes the client (refused once refunded; stats move with `reverse_client_sale` / `apply_client_sale`), the note, a line's seller, a payment's method / reference (only while its session is open). `sales.edit` while the session is open; after it closed, `business.allow_sale_edit_after_close` and `sales.edit_after_close`. `sale_items` / `sale_payments` stay immutable except those columns inside `edit_sale`.
+- Reading: `sale_list` (view: completed / voided / refunded sales the caller may see, with sellers, payment methods and currencies for filtering), `sale_detail(id)` (everything the sale screen shows + `rules`: refundable, voidable, which edit permission applies), `sale_staff_options(location)`, `sale_receipt` (now with refunds and the void, for reprints)
+- Later: commission amounts and their reversal on refunds (phase 8: lines record the seller, refund lines point to them)
 
 **Staff & payroll**
 - `time_entries` (clock in/out at the POS with PIN, breaks, manager corrections are audited)
@@ -325,7 +331,7 @@ How it's stored:
 - The Z-report shows over/short per currency plus the base-currency total.
 
 ### Elsewhere
-- **Refunds:** default to the original payment currencies at the **original sale rate**. With permission, refund in another currency at today's rate.
+- **Refunds:** money goes back in any currency at the **sale's rates** (its snapshot; a currency added since uses today's rate). As built there is no option to refund at today's rate instead (§18).
 - **Purchasing:** POs in the supplier's currency with a rate snapshot. Variant cost is kept in base currency for margin reports.
 - **Payroll:** each staff member has a pay currency (or a split). Payroll lines are stored per currency.
 - **Reports:** in base currency by default, with a breakdown by tender currency where it matters (cash, payments, Z-reports).
@@ -345,6 +351,7 @@ How it's stored:
   - `completed`, register session still open: `sales.edit`.
   - After the session closes: `sales.edit_after_close`, or disabled entirely by setting.
   - Every edit creates a revision plus compensating stock/commission movements. Never silent.
+  - As built (phase 7): edits change the client, note, seller per line and a payment's method; items, quantities and prices change through a refund (and a new sale), so no stock moves on an edit.
 - **Refunds:** full or partial by line, restock toggle, refund method and currency, reason, permission-gated with optional manager approval.
 - **Void/cancel:** only before the register session closes. Reverses everything. Reason required.
 - **Numbering:** sequential per location (e.g. `DT-000123`), generated on the server.
@@ -497,10 +504,10 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Installers (NSIS + DMG), signing/notarization, auto-update (config + docs; signing needs the certificates, see docs/ELECTRON.md)
 
 ### Phase 7: Sales management
-- [ ] Sales list (server-side) + sale detail (payments and change per currency)
-- [ ] Refunds (full/partial, restock, method + currency), voids
-- [ ] Rule-based sale editing with revisions
-- [ ] Reprint / WhatsApp receipt
+- [x] Sales list (server-side) + sale detail (payments and change per currency)
+- [x] Refunds (full/partial, restock, method + currency), voids
+- [x] Rule-based sale editing with revisions
+- [x] Reprint receipts (marked COPY) and refund slips; the WhatsApp receipt moves to phase 11 (messaging)
 
 ### Phase 8: Staff, time & payroll
 - [ ] Staff profiles, pay setup (pay currency), commission rules
@@ -558,6 +565,18 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 None right now. New questions go here as they come up.
 
+**Known limits to revisit (phase 7, sales management):**
+- Refunds use the sale's rates for every currency; refunding at today's rate (the plan's "with permission" option) isn't built.
+- Edits cover the client, note, sellers and a payment's method / reference. Changing items, quantities or prices is a refund plus a new sale (no one-step exchange screen).
+- Commissions: lines and refund lines record the seller, seller edits are revisions; the commission ledger and its reversal on refunds come with phase 8.
+- Voids only while the sale's till session is open, never once refunded. Voiding or refunding doesn't reverse card / transfer payments at the bank: the dialogs say so, staff do it on the terminal.
+- Cash refunds need a registered till with an open session (the back office refunds by card, transfer or other). Restocked goods go to the refunding till's store, or the sale's store from the back office.
+- Services are never restocked by a refund (their components were used); a void puts the components back.
+- Staff without `sales.refund` / `sales.void` / `sales.edit` need a manager PIN, which only works on a registered till.
+- In Inventory → Movements, refund movements show their RF number but don't link to the sale (the view has no sale id); sale and void movements do.
+- Tested by 94 database tests and unit tests (refund math, receipts, Z report, edit diffs); the screens (sales list, sale detail, refund / void / edit dialogs, reprints) were built but **not yet checked in a browser**.
+- `sale_list` works out sellers and payment methods per row with subqueries; fine for now, add stored / indexed columns if sales grow large. The period filter uses the device's time zone. No CSV export of sales yet (reports, phase 9).
+
 **Known limits to revisit (phase 6, the desktop app):**
 - Tested on macOS only, without till hardware: the shell, bridge, device setup, settings and test page in the dev and packaged app; driver printing as PDF (same page as the silent print); ESC/POS bytes decoded back to an image; raw jobs and drawer pulses received by a stand-in network printer on port 9100. **Not tested:** a real silent print, a thermal printer by USB (`lp -o raw`), a cash drawer opening, a serial scanner reading codes, anything on Windows (raw spooler path, silent print), and the Windows installer (the cross-build timed out downloading Electron for Windows here). Try them on a till with Settings > Hardware.
 - Installers are unsigned until the Apple Developer ID / Windows certificate are set up (env vars in docs/ELECTRON.md); auto-update needs `SHIFTPOS_UPDATE_URL` and was not exercised end to end. App icon is the template logo.
@@ -568,7 +587,7 @@ None right now. New questions go here as they come up.
 - No Content-Security-Policy on the bundled app yet (navigation and new windows are locked down; the page has no node access).
 
 **Known limits to revisit (phase 5, the till):**
-- Refunds and voids come in phase 7 (sales can't be undone at the till yet). Voiding a partly refunded sale must reverse its refunds first.
+- ~~Refunds and voids~~ built in phase 7 (the till menu opens this session's sales; voids of refunded sales are refused).
 - One cart discount per sale (columns on `sales`), not a separate `sale_discounts` table.
 - The X report (till menu) shows expected cash to anyone who can sell; closing is blind, but a strict blind count would need a separate permission for the X report.
 - Two tills could resume the same held cart; whichever completes first wins, the other's `complete_sale` returns that sale (no double charge, but the second till believes it sold). Resume doesn't lock the cart yet.
@@ -580,7 +599,7 @@ None right now. New questions go here as they come up.
 
 **Known limits to revisit (phase 4, clients):**
 - Phones without + or 00 are read as Lebanese (the main market); a business elsewhere would need a default country setting.
-- Refunds (phase 7) call `private.apply_client_refund`, voids `private.reverse_client_sale`. Voiding a sale that was partly refunded leaves its refunds counted: phase 7 should reverse refunds first (or refuse such voids).
+- Refunds call `private.apply_client_refund`, voids `private.reverse_client_sale` (phase 7); voids of refunded sales are refused, so refunds never stay counted on a voided sale.
 - Consent who/when is the latest change only; the full trail is in History. Opt-out by reply ("STOP") arrives with messaging (phase 11).
 - History shows the phone in E.164 (+9613123456) and the birthday month as a number.
 - No client CSV import/export yet.
