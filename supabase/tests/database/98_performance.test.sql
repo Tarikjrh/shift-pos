@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(19);
 
 -- 1. the per-row helpers stay inlinable (SQL, invoker, no settings), and the checks against
 --    private.caller() stay cheap plpgsql
@@ -121,6 +121,56 @@ select ok(pg_get_viewdef('public.sale_list'::regclass) ~ '\(\s*SELECT private\.c
 select ok((select qual from pg_policies where schemaname = 'public' and tablename = 'sales' and policyname = 'sales_select')
             ~ '\(\s*SELECT private\.caller\(\)',
           'the sales policy checks rows against (select private.caller())');
+
+-- 4. stock lines keep their first movement and last sale (the dead stock report reads them)
+select set_config('request.jwt.claims', '', true);  -- as the system again
+insert into public.locations (id, name, code, type) values
+  ('f9800000-0000-0000-0000-000000000011', 'zz Perf Test Store', 'ZPT', 'store');
+insert into public.products (id, type, name, track_stock) values
+  ('a9800000-0000-0000-0000-000000000011', 'product', 'zz Perf Test Shampoo', true);
+insert into public.product_variants (id, product_id, sku, price, cost) values
+  ('e9800000-0000-0000-0000-000000000011', 'a9800000-0000-0000-0000-000000000011', 'ZZP-SH', 10, 4);
+
+create or replace function pg_temp.level() returns public.stock_levels language sql as $$
+  select * from public.stock_levels
+   where variant_id = 'e9800000-0000-0000-0000-000000000011' and location_id = 'f9800000-0000-0000-0000-000000000011';
+$$;
+
+select private.post_stock_movement('e9800000-0000-0000-0000-000000000011', 'f9800000-0000-0000-0000-000000000011',
+                                   5, 'adjustment', null, null, 'found');
+select ok((pg_temp.level()).first_movement_at is not null and (pg_temp.level()).last_sold_at is null,
+          'the first movement sets first_movement_at, not last_sold_at');
+
+select private.post_stock_movement('e9800000-0000-0000-0000-000000000011', 'f9800000-0000-0000-0000-000000000011',
+                                   -1, 'sale', null, null);
+select ok((pg_temp.level()).last_sold_at is not null, 'a sale sets last_sold_at');
+
+update public.stock_levels
+   set first_movement_at = now() - interval '100 days', last_sold_at = now() - interval '90 days'
+ where id = (pg_temp.level()).id;
+select private.post_stock_movement('e9800000-0000-0000-0000-000000000011', 'f9800000-0000-0000-0000-000000000011',
+                                   2, 'adjustment', null, null, 'found');
+select ok((pg_temp.level()).first_movement_at < now() - interval '99 days'
+          and (pg_temp.level()).last_sold_at < now() - interval '89 days',
+          'later movements keep the first movement, and non-sales keep the last sale');
+
+select ok(exists (
+  select 1 from jsonb_array_elements(private.report_dead_stock(
+                  '{"location_id": "f9800000-0000-0000-0000-000000000011", "days": 60}')) r
+   where r ->> 'variant_id' = 'e9800000-0000-0000-0000-000000000011'),
+  'dead stock lists a line in stock 100 days with no sale in 90');
+
+update public.stock_levels set last_sold_at = now() - interval '1 day' where id = (pg_temp.level()).id;
+select ok(not exists (
+  select 1 from jsonb_array_elements(private.report_dead_stock(
+                  '{"location_id": "f9800000-0000-0000-0000-000000000011", "days": 60}')) r
+   where r ->> 'variant_id' = 'e9800000-0000-0000-0000-000000000011'),
+  'dead stock skips a line sold yesterday');
+
+update public.stock_levels set first_movement_at = null, last_sold_at = null where id = (pg_temp.level()).id;
+select public.rebuild_stock_levels('f9800000-0000-0000-0000-000000000011');
+select ok((pg_temp.level()).first_movement_at is not null and (pg_temp.level()).last_sold_at is not null,
+          'rebuild_stock_levels restores both dates from the ledger');
 
 select * from finish();
 rollback;

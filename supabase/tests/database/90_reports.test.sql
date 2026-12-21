@@ -118,6 +118,8 @@ alter table public.stock_movements disable trigger stock_movements_immutable;
 update public.stock_movements set created_at = now() - interval '120 days'
  where variant_id = 'e9000000-0000-0000-0000-000000000004';
 alter table public.stock_movements enable trigger stock_movements_immutable;
+-- stock levels cache the first movement and last sale: resync them from the backdated ledger
+select public.rebuild_stock_levels('f9000000-0000-0000-0000-000000000001');
 
 insert into public.clients (id, first_name) values
   ('c9000000-0000-0000-0000-000000000c01', 'zz90 Nour'),
@@ -393,7 +395,10 @@ select is((pg_temp.r('new_vs_returning') -> 0) - 'key' - 'period',
 select is((select count(*)::integer from jsonb_array_elements(pg_temp.r('lapsed_clients', '{"days":60}')) x
             where x ->> 'client' like 'zz90%'), 1, 'one test client lapsed for 60 days');
 select is((select x ->> 'days_since' from jsonb_array_elements(pg_temp.r('lapsed_clients', '{"days":60}')) x
-            where x ->> 'client' = 'zz90 Lapsed'), '100', '... 100 days ago');
+            where x ->> 'client' = 'zz90 Lapsed'),
+          -- in local days: 99 for an hour each night when 100 days ago was summer time
+          (private.local_date(now()) - private.local_date(now() - interval '100 days'))::text,
+          '... 100 days ago');
 
 -- ---------------------------------------------------------------------------
 -- Staff
