@@ -34,7 +34,7 @@
 
 ## 1. What we're building
 
-**Shift POS** is an all-in-one point-of-sale system sold to many businesses. Each business (a "tenant") gets its own branding, staff, locations, catalog, stock, clients, payroll and reports. It runs:
+**Shift POS** is an all-in-one point-of-sale system sold to many businesses. Each business (a "tenant") gets its own branding, staff, locations, catalog, stock, clients, payroll, expenses and reports. It runs:
 
 - **In the browser** (back office + POS), and
 - **As an Electron desktop app for Windows and macOS** (same UI). Electron adds silent receipt printing, cash-drawer kick and serial-mode barcode scanners.
@@ -301,6 +301,13 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `pay_adjustments` (bonus | deduction | advance, date, amount in any currency at today's rate → base; `save_pay_adjustment`, `delete_pay_adjustment`): picked up by the first run whose period ends on or after the date; locked once that run is approved.
 - `payroll_runs` (`PAY-000001`, period ≤ 2 months, never overlapping, draft → approved → paid, rates and overtime rule as last calculated, totals per pay currency) + `payroll_lines` (per person: pay setup snapshot, regular / overtime minutes, base pay (salary × share of each month: `private.month_fraction`; or set by hand), hours pay, overtime pay, commissions, bonuses, deductions, advances, gross, net, `amounts` per currency). `create_payroll_run`, `recalculate_payroll_run`, `update_payroll_line` (base pay by hand, note), `approve_payroll_run` (recalculates; refuses open shifts in the period and negative nets), `reopen_payroll_run`, `mark_payroll_run_paid`, `delete_payroll_run` (drafts; releases claims). A draft **claims** unpaid commission entries and adjustments up to its end, so nothing is paid twice. Lines: everyone on a salary, and anyone with closed shifts, commissions or adjustments in the period. Pay math `private.pay_line` / `private.split_pay` == `payLine` / `splitPay`. `payroll_run_detail(id)` feeds the run screen and payslips; staff can read their own line once the run is paid.
 
+**Expenses (phase 9b)**
+- `expense_categories` (tree like product categories: Rent, Utilities, Supplies, Maintenance, Marketing, Fees…; seeded with a few, editable; plain table writes with `expenses.manage`).
+- `expenses` (`EXP-000001`; date, location or none for the whole business, category, payee (free text, or a supplier), description, reference / invoice number, amount **in any currency + the rate on the day → base amount**, status `unpaid` (with a due date) → `paid` (date, method: cash, card, bank transfer, cheque, other; paid from a till's drawer or not) or `void` (reason), receipt pictures (storage), recorded by). Money moves only through RPCs: `save_expense`, `pay_expense`, `void_expense` (never deleted; edits audited, locked once paid unless `expenses.edit_paid`).
+- Paid in cash from a till: writes a `register_cash_movements` row (−, reason "Expense EXP-…") in the open session and currency, so the drawer count and Z report stay right. Needs `expenses.till`, or a manager approval above a limit (`useManagerApproval`).
+- `recurring_expenses` (rent, generator subscription, internet…: category, payee, amount + currency, every N months / weeks, next date, end date): a daily job creates the `unpaid` expense on its day; someone confirms and pays it.
+- Not expenses, so nothing is counted twice: stock bought on purchase orders (it is inventory; its cost reaches profit as COGS when sold) and payroll (paid runs feed profit & loss from `payroll_runs` directly). Supplier bills / payables stay out of v1.
+
 **Messaging**
 - `message_templates`, `segments` (saved rules: tags + stats, e.g. "spent > $500 and no visit in 60 days")
 - `campaigns` (segment, channel, template, schedule), `messages` (per recipient, status, provider id, cost), `opt_outs`
@@ -419,6 +426,7 @@ All built as Postgres functions/views with date range, location, staff, category
 - **Staff:** sales per staff, commissions, hours worked, payroll summary
 - **Cash:** register sessions, Z-reports, cash over/short per currency
 - **Tax:** tax collected by rate/period
+- **Expenses (phase 9b):** expenses by category / month / location / payee, unpaid and overdue, and **profit & loss**: net sales − COGS = gross profit − expenses − payroll (paid runs, by period) = net profit, per location where it can be split (business-wide expenses and payroll shown as their own line)
 - **Dashboard:** today's sales, live register status, current rate, low-stock alerts, top sellers
 
 **As built (phase 9):** each report is `private.report_<key>(filters jsonb)`; the app calls `run_report(key, {filters, sort, desc, offset, limit, totals})` (sorting, paging and totals on the server), `report_csv(key, {filters, sort, desc, columns})` (the whole filtered result as CSV, BOM + CRLF, formulas defused), `available_reports()` and `dashboard(location)`. Who may run what is `private.report_permissions()` (mirrored by `src/sections/report/report-defs.js`, checked by a unit test). Filters: `from`/`to` (days in the business time zone, default the last 30 days, at most three years), `location_id` (must be one you work at; none = all yours), `staff_id`, `category_id` (with subcategories), `currency`, `group` (day/week/month), `days`. Sales reports read completed sales by completion day (voids out; net = total − refunded, refunds against the sale's day); the refunds, voids, tax-refunded and tender reports use the day the refund / void happened. Not built as reports (the screens already cover them): movement history (Inventory → Movements), supplier price history, Z-reports (sale screens and the till).
@@ -533,6 +541,13 @@ Each phase ends with something usable and demoable. Check items off as we go.
 ### Phase 9: Reports & dashboard
 - [x] Report functions + report pages (§12), CSV/PDF export (Reports in the nav; 35 reports)
 - [x] Real dashboard widgets (today vs yesterday, 14 days, by hour, top sellers, tills, rates, low stock)
+
+### Phase 9b: Expenses
+Built before the rest of phase 10, so the translation and performance passes cover it.
+- [ ] Database: expense categories, expenses (any currency, rate snapshot, unpaid → paid → void, receipt pictures), recurring expenses + daily job, permissions `expenses.view` / `expenses.manage` / `expenses.edit_paid` / `expenses.void` / `expenses.till`, RLS by location, pgTAP + role-suite tests (§7)
+- [ ] Screens: Expenses in the nav (server-side list: period, location, category, status, payee, currency; add/edit/pay/void dialogs, receipt upload, History), categories, recurring expenses
+- [ ] Till: pay an expense from the drawer (cash out linked to the expense, shown on the Z report)
+- [ ] Reports: expenses by category / month / location / payee, unpaid & overdue, profit & loss; dashboard card (expenses this month)
 
 ### Phase 10: Hardening & launch
 Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP, keychain), (4) error monitoring & logging, (5) performance, (6) translation pass in pieces, (7) onboarding, docs, demo tenant. Ops the owner does in Supabase / Vercel / Apple / Windows are listed in §18 (phase 10).
