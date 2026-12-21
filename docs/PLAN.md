@@ -1,7 +1,7 @@
 # Shift POS — Product & Build Plan
 
 > Living document. Update it as decisions are made. Items marked **❓** are still open (see §18).
-> Last updated: 2026-12-21 · **Status: Phases 0–7 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management); Phase 8 (staff, time & payroll) next.**
+> Last updated: 2026-12-21 · **Status: Phases 0–8 done (foundation, setup, catalog, inventory & purchasing, clients, the till, the desktop app, sales management, staff time & payroll); Phase 9 (reports & dashboard) next.**
 
 ## Status: what's built so far
 
@@ -22,8 +22,9 @@
 | **Clients** | Clients with phones normalized for Lebanon (unique, searchable in any format), email, birthday (year optional), language, important notes, marketing consent per channel (who/when recorded by the database), tags, timestamped staff notes; cached stats (spent, refunded, visits, average ticket, first/last visit) recomputed from a ledger the sale functions will feed; list filtered/sorted on tags, consent, birthday month and stats; profile with stats, notes and History; add/edit dialog with a quick mode for the till |
 | **Till** | Full-screen sale screen on registered tills (`/pos`, where PIN sign-in lands): product tiles by category, search, barcode scan, variant picker, cart with line/cart discounts (% or amount), price changes, seller per line, client or walk-in (quick create), hold/resume. Payment by method and currency with the amount due and change in any currency (or a mix), cash rounding recorded on the sale, manager approvals for discounts above the limit and price changes, safe retry. Receipts and X/Z reports (browser print, 80/58 mm). Register sessions: float per currency, cash in/out, blind close with counts, over/short per currency. Idle lock |
 | **Sales** | Sales list (server-side; filters in the URL: store, period, status, paid by, paid in, seller, client, till session) and sale detail (lines with sellers and what was refunded, payments and change per currency, rates snapshot, rounding, refunds, revisions, History). Refunds by line (restock per line, money back by method and currency at the sale's rates, cash from an open till's drawer, refund slip), voids (while the till session is open, refused once refunded), edits kept as revisions (client, note, seller per line, payment method while the session is open; after close only with the setting + `sales.edit_after_close`), manager PIN approvals for all three. Receipt reprints (marked COPY, with refunds or VOIDED); Z report with refunds, cash refunds and voids |
+| **Staff, time & payroll** | Pay setup per person (monthly salary or hourly, overtime rate, net split across currencies) and a default commission. Time clock on the till's lock screen with a PIN (clock in/out, breaks), timesheets with overtime per day or week, shifts added / corrected / deleted by managers with a reason (audited). Commission rules (product > category > staff default > business default; % before tax or fixed per item) and a commission ledger fed by sales, refunds, voids and seller edits; statements per person (PDF). Payroll runs per period (draft → approved → paid, locked once paid): base pay, hours, overtime, commissions, bonuses, deductions, advances, net per pay currency; payslip PDFs, CSV export |
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
-| **Tests** | 594 database tests (pgTAP, on the dev project), 218 unit tests (Vitest) |
+| **Tests** | 696 database tests (pgTAP, on the dev project), 244 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -134,8 +135,11 @@ src/
   hardware/       # printReceipt / openDrawer / onScan: web adapter (print dialog, keyboard-wedge
                   #   scanner), the desktop adapter (window.shiftpos), device hardware settings
   pos/            # cart pricing, payment settlement, refund amounts, mirroring the database (unit-tested)
+  payroll/        # overtime split, commission amounts, pay lines, currency split, mirroring the database (unit-tested)
   sections/pos/   # the till sale screen, payment, receipts / refund slips / Z report HTML, register dialogs
   sections/sale/  # sales list, sale detail, refund / void / edit dialogs, reprints
+  sections/payroll/ # Staff tabs Time, Commissions (+ rules), Payroll (runs, adjustments), pay dialog, payslip /
+                  #   statement PDFs; sections/till/till-time-clock.jsx (clock in / out on the lock screen)
 supabase/
   migrations/     # versioned SQL; the same migrations go to every tenant project
   functions/      # Edge Functions: pin-login, staff-login (+ _shared helpers)
@@ -222,7 +226,7 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `locations` (store | warehouse, short code for document numbers, address, receipt header/footer, negative-stock override)
 - `permissions` (fixed catalog of permission keys, changed only by migrations)
 - `roles` (name, permissions as a text array or `{*}`, max discount % without approval, system flag)
-- `staff` (login, name, email, phone, role, status, all locations or a list of location ids, default location, language, till color, `pin_set_at`). Pay fields arrive in phase 8.
+- `staff` (login, name, email, phone, role, status, all locations or a list of location ids, default location, language, till color, `pin_set_at`). Pay lives in `staff_pay` (phase 8), readable only with payroll permissions (and by the person).
 - `registers` (tills: location, name, active). Private: `register_tokens` (token hash, last seen, approval lockout)
 - Private: `staff_pins` (bcrypt hash, failed attempts, lockout), `pin_approvals` (single-use manager approvals)
 - `sign_ins` (append-only: who, login, method, result, till, location)
@@ -234,7 +238,7 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 **Catalog**
 - `categories` (tree), `brands`
 - `tax_classes` (name, rate %, one default; used only when the business turns tax on)
-- `products` (type: `product` | `service`; name, description, category, brand, tax class, track_stock (always off for services), active). Commission rules come in phase 8.
+- `products` (type: `product` | `service`; name, description, category, brand, tax class, track_stock (always off for services), active). Commission rules: `commission_rules` (phase 8).
 - `product_options` + `product_option_values` (up to 3 options, e.g. Size: S/M/L, Color: Black/White)
 - `product_variants`: **the sellable item**. SKU, option values, title ("M / Red"), **cost** (column hidden from the API; read with `variant_costs()` and `products.view_cost`), **sale price** (base currency), active. A product without options has exactly one default variant, so all code works with variants only.
 - `variant_barcodes` (several barcodes per variant, unique among live rows)
@@ -279,14 +283,16 @@ Every table below also has: `id uuid`, `created_at/by`, `updated_at/by`, `delete
 - `void_sale(sale, reason, approvals)`: `sales.void` or an approval, only while the sale's till session is open and only with no refunds (refund instead). Posts `sale_void` movements reversing every stock movement of the sale (components of services too), `private.reverse_client_sale`; the sale's cash payments and change leave `session_cash()` (and the X/Z report, which lists voids apart); returns the cash to hand back per currency.
 - `sale_revisions` (append-only: number, reason, changes `[{field, from, to}]`, approver). `edit_sale(sale, changes, reason, approvals)` changes the client (refused once refunded; stats move with `reverse_client_sale` / `apply_client_sale`), the note, a line's seller, a payment's method / reference (only while its session is open). `sales.edit` while the session is open; after it closed, `business.allow_sale_edit_after_close` and `sales.edit_after_close`. `sale_items` / `sale_payments` stay immutable except those columns inside `edit_sale`.
 - Reading: `sale_list` (view: completed / voided / refunded sales the caller may see, with sellers, payment methods and currencies for filtering), `sale_detail(id)` (everything the sale screen shows + `rules`: refundable, voidable, which edit permission applies), `sale_staff_options(location)`, `sale_receipt` (now with refunds and the void, for reprints)
-- Later: commission amounts and their reversal on refunds (phase 8: lines record the seller, refund lines point to them)
+- Commissions (phase 8): triggers on `sale_items`, `refund_items` and `sales` write `commission_entries`; the sales RPCs didn't change.
 
-**Staff & payroll**
-- `time_entries` (clock in/out at the POS with PIN, breaks, manager corrections are audited)
-- `commission_rules` (rate by staff, by product/category/service, or flat; % or fixed per item)
-- `commission_entries` (ledger: + on sale, − on refund; in base currency)
-- `payroll_runs` (period, location(s), status: draft → approved → paid, locked once paid)
-- `payroll_lines` (per staff: base pay, hours × rate, overtime, commissions, bonuses, deductions, advances, net; amount per currency if paid in both), payslip PDFs
+**Staff & payroll** (built in phase 8)
+- `time_entries` (staff, location, till, clock in/out, breaks `[{start, end}]` on the entry, source till | manager, note, last correction who/when/why; every version in `audit_log`). `till_time_clock(token, staff, pin, action)` runs without a session (anon): the PIN says who it is; wrong PINs share the PIN sign-in lockout and go to `sign_ins` (detail "Time clock"); refusals are returned, not raised. Needs `time.clock` in the person's role and work at the till's store. Managers: `save_time_entry(entry, reason)`, `delete_time_entry(id, reason)` (`time.manage`, location access): no overlaps, breaks inside the shift, at most 24 h, nothing in the future. Hours belong to the local day (business time zone) the shift started. Time in an approved or paid run is locked (trigger). Reading: `time_entry_list` (time.manage at your locations, else your own), `timesheet(from, to, location?, staff?)` (minutes per day, regular / overtime).
+- Overtime: `business.overtime_period` (day | week, Monday–Sunday), `overtime_after_hours` (default 48), `overtime_multiplier` (default 1.5). `private.split_overtime` == `splitOvertime` in `src/payroll`.
+- `commission_rules` (scope product | category | staff | default, % of the line before tax or fixed per item; one live rule per target; plain table writes with `payroll.run`, deleting needs `payroll.delete`). Resolution: product > nearest category up the tree > the seller's default > business default (`private.commission_rule`).
+- `commission_entries` (append-only ledger, base currency; staff, kind sale | refund | void | reassign_out | reassign_in, sale, line, refund, signed quantity and base, the rule as it was, amount, earned_at, `payroll_run_id`). Written by triggers: + a sale line (its seller), − refund lines (share by quantity of what the line still carries, the last units take the rest: `private.commission_share` == `commissionShare`), − a void (what the lines still carry), −/+ a seller change (old seller loses what the line carries, the new one gets the line's commission under their rule for the units not refunded). **Commissions start when the phase 8 migration ran** (`private.payroll_settings.commissions_from`); earlier sales never earn any (no rules existed, so a backfill would have found nothing). Rule changes apply to later sales. Reading: `commission_entry_list`, `commission_summary(from, to, location)` (earned, taken back, net, not paid yet), `commission_rule_list`.
+- `staff_pay` (pay type none | salary (per month) | hourly, overtime rate (null: hourly × multiplier; salaried: none), `pay_split` `[{currency, percent}]` (empty = all in base), note); plain table writes with `payroll.run`.
+- `pay_adjustments` (bonus | deduction | advance, date, amount in any currency at today's rate → base; `save_pay_adjustment`, `delete_pay_adjustment`): picked up by the first run whose period ends on or after the date; locked once that run is approved.
+- `payroll_runs` (`PAY-000001`, period ≤ 2 months, never overlapping, draft → approved → paid, rates and overtime rule as last calculated, totals per pay currency) + `payroll_lines` (per person: pay setup snapshot, regular / overtime minutes, base pay (salary × share of each month: `private.month_fraction`; or set by hand), hours pay, overtime pay, commissions, bonuses, deductions, advances, gross, net, `amounts` per currency). `create_payroll_run`, `recalculate_payroll_run`, `update_payroll_line` (base pay by hand, note), `approve_payroll_run` (recalculates; refuses open shifts in the period and negative nets), `reopen_payroll_run`, `mark_payroll_run_paid`, `delete_payroll_run` (drafts; releases claims). A draft **claims** unpaid commission entries and adjustments up to its end, so nothing is paid twice. Lines: everyone on a salary, and anyone with closed shifts, commissions or adjustments in the period. Pay math `private.pay_line` / `private.split_pay` == `payLine` / `splitPay`. `payroll_run_detail(id)` feeds the run screen and payslips; staff can read their own line once the run is paid.
 
 **Messaging**
 - `message_templates`, `segments` (saved rules: tags + stats, e.g. "spent > $500 and no visit in 60 days")
@@ -333,7 +339,7 @@ How it's stored:
 ### Elsewhere
 - **Refunds:** money goes back in any currency at the **sale's rates** (its snapshot; a currency added since uses today's rate). As built there is no option to refund at today's rate instead (§18).
 - **Purchasing:** POs in the supplier's currency with a rate snapshot. Variant cost is kept in base currency for margin reports.
-- **Payroll:** each staff member has a pay currency (or a split). Payroll lines are stored per currency.
+- **Payroll:** pay is worked out in the base currency; each staff member's net is paid in one currency or split by percent across several, converted at the rates when the run was last calculated (approval recalculates). Advances can be recorded in any currency (base amount at that day's rate).
 - **Reports:** in base currency by default, with a breakdown by tender currency where it matters (cash, payments, Z-reports).
 
 ---
@@ -345,7 +351,7 @@ How it's stored:
 - **Negative stock:** setting `allow_negative_stock` (for the business, overridable per location). When allowed: warn and continue. When not allowed: block the line. Low-stock warning at the reorder point.
 - **Services:** not stocked themselves, but consume their `product_components` from the selling location when sold.
 - **Walk-in vs client:** sales default to walk-in. Attach a client at the till by phone/name search, or quick-create one. Client stats update only for attached sales.
-- **Commission:** each line can be assigned to a staff member (default = the cashier, or a "seller" picked for the whole sale). The rate resolves in order: product rule → category rule → staff default. Stored on the line at sale time. Refunds reverse it automatically.
+- **Commission:** each line can be assigned to a staff member (default = the cashier, or a "seller" picked for the whole sale). The rate resolves in order: product rule → category rule (nearest up the tree) → staff default → business default, on the line after discounts and before tax (or fixed per item). Stored with its rule in the commission ledger at sale time. Refunds and voids reverse it automatically; a seller edit moves it.
 - **Editing sales:** controlled by settings + permissions:
   - `held` sales: freely editable.
   - `completed`, register session still open: `sales.edit`.
@@ -510,10 +516,10 @@ Each phase ends with something usable and demoable. Check items off as we go.
 - [x] Reprint receipts (marked COPY) and refund slips; the WhatsApp receipt moves to phase 11 (messaging)
 
 ### Phase 8: Staff, time & payroll
-- [ ] Staff profiles, pay setup (pay currency), commission rules
-- [ ] Time clock at the POS, timesheets, manager corrections
-- [ ] Commission ledger & statements
-- [ ] Payroll runs (draft → approve → paid), payslip PDFs, export
+- [x] Staff profiles, pay setup (pay currency or split), commission rules (Staff › Team › Pay & commission; Staff › Commissions › Rules)
+- [x] Time clock at the POS (lock screen, PIN), timesheets, manager corrections with a reason (Staff › Time)
+- [x] Commission ledger & statements (from the phase 8 migration on; PDF per person)
+- [x] Payroll runs (draft → approve → paid), payslip PDFs, CSV export (Staff › Payroll; bonuses, deductions & advances)
 
 ### Phase 9: Reports & dashboard
 - [ ] Report functions + report pages (§12), CSV/PDF export
@@ -565,10 +571,20 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 None right now. New questions go here as they come up.
 
+**Known limits to revisit (phase 8, staff, time & payroll):**
+- Commissions start at the phase 8 migration; sales before it never earn any. Rule changes don't touch past entries. A seller change gives the new seller the line's commission under today's rules (not the rules at the sale).
+- Commission and pay are in the base currency; a salary can't be set in LBP. The net per currency is rounded to the currency's decimals, not its cash step (LBP 545,950, not 545,000 / 550,000).
+- Overtime is per day or per calendar week (Monday–Sunday) in the business time zone; a week split across two runs counts only the days inside each run. Overtime pay for salaried staff needs their own overtime rate. No night / holiday rates.
+- One run covers the whole business (no per-location runs); periods can't overlap. Run numbers are never reused, so a deleted draft leaves a gap. Salaries are paid for the share of each month the period covers; someone who started or left mid-month needs their base pay set by hand.
+- An advance is taken off the first run whose period ends on or after its date; to push it to a later run, change its date. Approving refuses negative nets.
+- Staff can read their own payslip lines once a run is paid (RLS), but there's no "my payslips" screen yet. Payslips and statements are in English with Roboto (Arabic names won't render: translation pass). PDFs are generated in the browser (not stored).
+- Manager time entries are typed in the device's time zone; the database counts days in the business's time zone (both Beirut for now).
+- Checked in the browser (admin, this browser registered as till "zz Payroll test till" at hamra): pay & commission dialog (hourly $5, 50/50 USD/LBP, 10% default), rules (category 5% on Hair care → its Oils child), a sale with Test Cashier as seller (oil 5% = $0.95, service 10% = $1.00), a seller edit taking $1.00 back, the commission statement PDF (rendered), a shift added by hand with a break, the timesheet, a December draft run ($16.25 hours + $0.95 commission, LBP advance, $12.20 split $6.10 + LBP 545,950), payslip PDF (rendered), CSV export, approve → time locked → reopen → delete (claims released), November run approved and paid, overtime settings saved. **Not checked in the browser:** clocking in / out with a PIN at the till (PINs are credentials; the PIN screen was reached, and the database tests cover the clock), a refund's commission reversal (database-tested), staff-only views (own time / commissions / payslip lines; database-tested), Electron.
+
 **Known limits to revisit (phase 7, sales management):**
 - Refunds use the sale's rates for every currency; refunding at today's rate (the plan's "with permission" option) isn't built.
 - Edits cover the client, note, sellers and a payment's method / reference. Changing items, quantities or prices is a refund plus a new sale (no one-step exchange screen).
-- Commissions: lines and refund lines record the seller, seller edits are revisions; the commission ledger and its reversal on refunds come with phase 8.
+- ~~Commissions~~ built in phase 8 (ledger fed by sales, refunds, voids and seller edits).
 - Voids only while the sale's till session is open, never once refunded. Voiding or refunding doesn't reverse card / transfer payments at the bank: the dialogs say so, staff do it on the terminal.
 - Cash refunds need a registered till with an open session (the back office refunds by card, transfer or other). Restocked goods go to the refunding till's store, or the sale's store from the back office.
 - Services are never restocked by a refund (their components were used); a void puts the components back.
