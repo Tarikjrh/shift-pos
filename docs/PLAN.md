@@ -556,7 +556,7 @@ Order agreed: (1) RLS & permission suite, (2) tenant ops, (3) app hardening (CSP
 - [x] RLS & permission test suite (each role sees only what it should): `02_security.test.sql` (rules over the whole schema) + `95_roles_security.test.sql` (role by role); fixes in `20261228000000_security_hardening` and `20261228010000_record_history`
 - [x] Multi-tenant ops: migrate-all dry run, version report, rollback plan (`yarn tenants:migrate --dry-run`, `yarn tenants:status`, `scripts/tenants/RUNBOOK.md`)
 - [x] App hardening (from the phase 6 limits): Content-Security-Policy for the web (`vercel.json`, with security headers) and the desktop app (one source, `electron/content-security-policy.js`), the till token in the OS keychain on the desktop, receipts print without scripts
-- [x] Performance: large seed data (`yarn perf:seed`), timings of ~100 reads (`yarn perf:measure`), fixes in `20261230000000_performance` (permission checks once per query, list indexes, report plans and paging). Dead stock and the sales search were fixed after
+- [x] Performance: large seed data (`yarn perf:seed`), timings of ~100 reads (`yarn perf:measure`), fixes in `20261230000000_performance` (permission checks once per query, list indexes, report plans and paging), then `20261230010000_dead_stock_dates` and `20261230020000_sale_search`
 - [x] Error monitoring and logging: Sentry (when the build has `VITE_SENTRY_DSN`) + each tenant's `app_errors` (Settings > App errors), desktop main-process log; where to look in `scripts/tenants/RUNBOOK.md`
 - [ ] Backups/PITR per project: restore steps in the runbook and the report's backup line are done; turning on backups / PITR per tenant is the owner's decision in Supabase
 - [ ] Onboarding wizard for new tenants, docs, demo tenant
