@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(44);
 
 create or replace function pg_temp.act_as(p_uid uuid, p_permissions text[], p_locations text[] default '{}')
 returns void language sql as $$
@@ -68,9 +68,9 @@ select pg_temp.act_as('e0000000-0000-0000-0000-000000000001', '{*}', '{*}');
 
 select lives_ok($$ select public.set_staff_pin('a1000000-0000-0000-0000-000000000003', '2580') $$, 'admin sets a PIN');
 select lives_ok($$ select public.set_staff_pin('a1000000-0000-0000-0000-000000000002', '1357') $$, 'admin sets the manager PIN');
-select throws_ok(
+select lives_ok(
   $$ select public.set_staff_pin('a1000000-0000-0000-0000-000000000004', '2580') $$,
-  '23505', 'Someone else already uses that PIN. Pick another.', 'PINs are unique'
+  'two people may have the same PIN (approvals pick the person first, so nothing tells a PIN is taken)'
 );
 select throws_ok(
   $$ select public.set_staff_pin('a1000000-0000-0000-0000-000000000004', '1111') $$,
@@ -177,18 +177,50 @@ select pg_temp.act_as('e0000000-0000-0000-0000-000000000003',
   (select permissions from public.roles where key = 'staff'), '{f0000000-0000-0000-0000-000000000001}');
 
 select is(
-  public.approve_with_pin(current_setting('test.token'), '2468', 'sales.refund') ->> 'ok',
-  'false', 'a PIN without the permission cannot approve'
+  public.approval_staff(current_setting('test.token'), 'sales.refund'),
+  '[{"id": "a1000000-0000-0000-0000-000000000002", "name": "Mona", "role": "Manager", "color": null}]'::jsonb,
+  'the picker lists who can approve at this store (with a PIN), not the cashier'
+);
+select is(
+  public.approve_with_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000003', '2468', 'sales.refund') ->> 'message',
+  'That person can''t approve this here.', 'someone without the permission cannot approve (the cashier themselves)'
+);
+select is(
+  public.approve_with_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000004', '864209', 'sales.refund') ->> 'ok',
+  'false', 'nor someone from another location without the permission'
+);
+select is(
+  public.approve_with_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000002', '0000', 'sales.refund') ->> 'message',
+  'Wrong PIN.', 'a wrong manager PIN is refused'
 );
 select set_config('test.approval',
-  public.approve_with_pin(current_setting('test.token'), '1357', 'sales.refund') ->> 'approvalId', true);
-select ok(current_setting('test.approval') <> '', 'a manager PIN approves a refund');
+  public.approve_with_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000002', '1357', 'sales.refund') ->> 'approvalId', true);
+select ok(current_setting('test.approval') <> '', 'the manager''s PIN approves a refund');
 select throws_ok(
-  $$ select public.approve_with_pin('bad-token', '1357', 'sales.refund') $$,
+  $$ select public.approve_with_pin('bad-token', 'a1000000-0000-0000-0000-000000000002', '1357', 'sales.refund') $$,
   '42501', 'Approvals only work on a registered till.', 'approvals need a registered till'
 );
 
+-- guessing: five wrong PINs lock the manager (as for sign-in) and the till's approvals
+select public.approve_with_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000002', '0000', 'sales.void')
+  from generate_series(1, 5);
+select is(
+  public.approve_with_pin(current_setting('test.token'), 'a1000000-0000-0000-0000-000000000002', '1357', 'sales.void') ->> 'ok',
+  'false', 'after five wrong PINs even the right one is refused'
+);
+
 reset role;
+select ok(
+  (select locked_until > now() from private.staff_pins where staff_id = 'a1000000-0000-0000-0000-000000000002')
+  and (select approvals_locked_until > now() from private.register_tokens
+        where token_hash = encode(extensions.digest(current_setting('test.token'), 'sha256'), 'hex')),
+  'the manager and the till''s approvals are locked for a while'
+);
+select is(
+  (select count(*)::int from public.sign_ins where staff_id = 'a1000000-0000-0000-0000-000000000002'
+      and outcome = 'wrong_pin' and detail like 'Manager approval%'),
+  6, 'wrong approval PINs are in the sign-in log'
+);
 -- consume as the cashier's session (private function, called by future RPCs)
 select set_config('request.jwt.claims', json_build_object(
   'sub', 'e0000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
