@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -32,6 +33,7 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
+import { receiptTranslator } from 'src/sections/pos/receipt-i18n';
 import { buildTestReceiptHtml } from 'src/sections/pos/receipt-html';
 
 // ----------------------------------------------------------------------
@@ -152,6 +154,7 @@ function PrinterCard({ form, errors, set, desktop, saveFirst }) {
     mutationFn: async () => {
       await saveFirst();
       const html = buildTestReceiptHtml({
+        ...(await receiptTranslator(i18next.language)),
         businessName: branding?.name ?? '',
         deviceName: getTillDevice()?.name ?? '',
         printer: desktop ? form.printerName : 'Print dialog',

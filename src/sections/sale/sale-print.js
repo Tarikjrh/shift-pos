@@ -1,15 +1,22 @@
 import { hardware } from 'src/hardware';
 import { brandingFileUrl, fetchSaleReceipt } from 'src/api';
 
+import { translatorForReceipt } from 'src/sections/pos/receipt-i18n';
 import { buildReceiptHtml, buildRefundReceiptHtml } from 'src/sections/pos/receipt-html';
 
 // ----------------------------------------------------------------------
 
 async function receiptAndSettings(saleId) {
   const [receipt, settings] = await Promise.all([fetchSaleReceipt(saleId), hardware.getSettings()]);
+  // in the client's language, else the business's receipt language
+  const language = await translatorForReceipt(receipt);
   return {
     receipt,
-    options: { logoUrl: brandingFileUrl(receipt.business?.logo_path), width: settings.paperWidth },
+    options: {
+      logoUrl: brandingFileUrl(receipt.business?.logo_path),
+      width: settings.paperWidth,
+      ...language,
+    },
   };
 }
 

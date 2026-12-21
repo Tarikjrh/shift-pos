@@ -2,11 +2,15 @@ import { it, expect, describe } from 'vitest';
 
 import {
   escapeHtml,
+  receiptLanguage,
   buildReceiptHtml,
   buildTestReceiptHtml,
   buildRefundReceiptHtml,
   buildSessionReportHtml,
 } from './receipt-html';
+
+// the HTML without the <bdi> that keeps amounts in order in Arabic
+const plain = (html) => html.replace(/<\/?bdi>/g, '');
 
 const CURRENCIES = [
   { code: 'USD', symbol: '$', decimals: 2, cash_rounding: 0.01, is_base: true },
@@ -55,26 +59,26 @@ describe('buildReceiptHtml', () => {
   const html = buildReceiptHtml(RECEIPT);
 
   it('escapes what people typed', () => {
-    expect(html).toContain('Salon &lt;Rita&gt;');
-    expect(html).not.toContain('<Rita>');
+    expect(plain(html)).toContain('Salon &lt;Rita&gt;');
+    expect(plain(html)).not.toContain('<Rita>');
   });
 
   it('shows the total in every currency at the sale rate, cash-rounded', () => {
-    expect(html).toContain('$23.50');
-    expect(html).toMatch(/2,105,000/);
-    expect(html).not.toMatch(/2,103,250/);
+    expect(plain(html)).toContain('$23.50');
+    expect(plain(html)).toMatch(/2,105,000/);
+    expect(plain(html)).not.toMatch(/2,103,250/);
   });
 
   it('lists tenders, change and the rate', () => {
-    expect(html).toMatch(/400,000/);
-    expect(html).toMatch(/Change LBP/);
-    expect(html).toMatch(/89,500/);
+    expect(plain(html)).toMatch(/400,000/);
+    expect(plain(html)).toMatch(/Change LBP/);
+    expect(plain(html)).toMatch(/89,500/);
   });
 
   it('shows line discounts, the client and the footer', () => {
-    expect(html).toContain('Discount 10%');
-    expect(html).toContain('Karim');
-    expect(html).toContain('No refunds<br>after 7 days');
+    expect(plain(html)).toContain('Discount 10%');
+    expect(plain(html)).toContain('Karim');
+    expect(plain(html)).toContain('No refunds<br>after 7 days');
   });
 
   it('fits 58 mm paper when asked', () => {
@@ -82,14 +86,14 @@ describe('buildReceiptHtml', () => {
   });
 
   it('marks a reprint as a copy, with its refunds', () => {
-    expect(html).not.toContain('COPY');
+    expect(plain(html)).not.toContain('COPY');
     const copy = buildReceiptHtml(
       { ...RECEIPT, sale: { ...RECEIPT.sale, refunded_total: 10 }, refunds: [REFUND] },
       { copy: true }
     );
-    expect(copy).toContain('COPY');
-    expect(copy).toContain('Refund RF-HAMR-000001');
-    expect(copy).toContain('-$10.00');
+    expect(plain(copy)).toContain('COPY');
+    expect(plain(copy)).toContain('Refund RF-HAMR-000001');
+    expect(plain(copy)).toContain('-$10.00');
   });
 
   it('says when a sale was voided', () => {
@@ -97,8 +101,8 @@ describe('buildReceiptHtml', () => {
       { ...RECEIPT, sale: { ...RECEIPT.sale, status: 'voided', void_reason: 'Wrong <item>' } },
       { copy: true }
     );
-    expect(voided).toContain('VOIDED');
-    expect(voided).toContain('Wrong &lt;item&gt;');
+    expect(plain(voided)).toContain('VOIDED');
+    expect(plain(voided)).toContain('Wrong &lt;item&gt;');
   });
 });
 
@@ -117,14 +121,14 @@ describe('buildRefundReceiptHtml', () => {
   const html = buildRefundReceiptHtml({ ...RECEIPT, refunds: [REFUND] }, 'r1');
 
   it('shows what came back and what was given back', () => {
-    expect(html).toContain('REFUND');
-    expect(html).toContain('RF-HAMR-000001');
-    expect(html).toContain('HAMR-000012');
-    expect(html).toContain('Shampoo · 250ml');
-    expect(html).toContain('-$10.00');
-    expect(html).toMatch(/Cash LBP back/);
-    expect(html).toMatch(/895,000/);
-    expect(html).toContain('Allergic');
+    expect(plain(html)).toContain('REFUND');
+    expect(plain(html)).toContain('RF-HAMR-000001');
+    expect(plain(html)).toContain('HAMR-000012');
+    expect(plain(html)).toContain('Shampoo · 250ml');
+    expect(plain(html)).toContain('-$10.00');
+    expect(plain(html)).toMatch(/Cash LBP back/);
+    expect(plain(html)).toMatch(/895,000/);
+    expect(plain(html)).toContain('Allergic');
   });
 
   it("refuses a refund that isn't on the sale", () => {
@@ -164,10 +168,10 @@ describe('buildSessionReportHtml', () => {
       },
       { currencies: CURRENCIES }
     );
-    expect(html).toContain('Z report');
-    expect(html).toContain('Short');
-    expect(html).toContain('-$2.00');
-    expect(html).not.toContain('Refunds');
+    expect(plain(html)).toContain('Z report');
+    expect(plain(html)).toContain('Short');
+    expect(plain(html)).toContain('-$2.00');
+    expect(plain(html)).not.toContain('Refunds');
   });
 
   it('lists refunds, cash refunds and voids', () => {
@@ -195,12 +199,12 @@ describe('buildSessionReportHtml', () => {
       },
       { currencies: CURRENCIES }
     );
-    expect(html).toContain('Refunds (2)');
-    expect(html).toContain('Net sales');
-    expect(html).toContain('$70.00');
-    expect(html).toContain('Voided sales (1)');
-    expect(html).toContain('Refunds paid out');
-    expect(html).toContain('Cash refunds');
+    expect(plain(html)).toContain('Refunds (2)');
+    expect(plain(html)).toContain('Net sales');
+    expect(plain(html)).toContain('$70.00');
+    expect(plain(html)).toContain('Voided sales (1)');
+    expect(plain(html)).toContain('Refunds paid out');
+    expect(plain(html)).toContain('Cash refunds');
   });
 
   it('marks an open till as an X report', () => {
@@ -214,7 +218,7 @@ describe('buildSessionReportHtml', () => {
       },
       { currencies: CURRENCIES }
     );
-    expect(html).toContain('X report');
+    expect(plain(html)).toContain('X report');
   });
 });
 
@@ -234,17 +238,47 @@ describe('buildTestReceiptHtml', () => {
       width: 58,
       printedAt: '2026-12-21T10:30:00Z',
     });
-    expect(html).toContain('Salon &lt;Rita&gt;');
-    expect(html).toContain('POS-80');
-    expect(html).toContain('size: 58mm auto');
-    expect(html).toContain('|&lt; 48 mm &gt;|');
-    expect(html).toContain('dir="rtl"');
+    expect(plain(html)).toContain('Salon &lt;Rita&gt;');
+    expect(plain(html)).toContain('POS-80');
+    expect(plain(html)).toContain('size: 58mm auto');
+    expect(plain(html)).toContain('|&lt; 48 mm &gt;|');
+    expect(plain(html)).toContain('dir="rtl"');
   });
 
   it('falls back to the system default printer and 80 mm', () => {
     const html = buildTestReceiptHtml();
-    expect(html).toContain('System default');
-    expect(html).toContain('size: 80mm auto');
-    expect(html).not.toContain('<img');
+    expect(plain(html)).toContain('System default');
+    expect(plain(html)).toContain('size: 80mm auto');
+    expect(plain(html)).not.toContain('<img');
+  });
+});
+
+describe('receipt language', () => {
+  const t = (key, vars = {}) =>
+    ({
+      'Receipt {{number}}': 'إيصال {{number}}',
+      TOTAL: 'المجموع',
+      Client: 'الزبون',
+      'Thank you!': 'شكراً!',
+    })[key]?.replace('{{number}}', vars.number ?? '') ?? key;
+
+  it('prints in the language it is given, right to left for Arabic', () => {
+    const html = buildReceiptHtml(RECEIPT, { t, lang: 'ar' });
+    expect(html).toContain('<html lang="ar" dir="rtl">');
+    expect(html).toContain('المجموع');
+    expect(html).toContain('شكراً!');
+    expect(plain(html)).toContain('$23.50');
+    expect(buildReceiptHtml(RECEIPT)).toContain('<html lang="en" dir="ltr">');
+  });
+
+  it('is the client’s language, else the business’s receipt language, else English', () => {
+    expect(
+      receiptLanguage({ client: { language: 'fr' }, business: { receipt_language: 'ar' } })
+    ).toBe('fr');
+    expect(
+      receiptLanguage({ client: { language: null }, business: { receipt_language: 'ar' } })
+    ).toBe('ar');
+    expect(receiptLanguage({ business: {} })).toBe('en');
+    expect(receiptLanguage({ client: { language: 'xx' } })).toBe('en');
   });
 });
