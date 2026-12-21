@@ -1,5 +1,8 @@
 import { normalizePhone, clientSearchTerm } from 'src/utils/phone';
 
+// i18n-namespace: clients
+import { tKey } from 'src/locales/t-key';
+
 import { applyListParams } from './list';
 import { applyClientFilters } from './client-filters';
 import { unwrap, supabase, unwrapList } from './client';
@@ -21,10 +24,11 @@ export const clientKeys = {
   notes: (clientId) => ['clients', 'notes', clientId],
 };
 
+/** Language names: translate where shown with t(name). */
 export const CLIENT_LANGUAGES = {
-  en: 'English',
-  ar: 'Arabic',
-  fr: 'French',
+  en: tKey('English'),
+  ar: tKey('Arabic'),
+  fr: tKey('French'),
 };
 
 export const TAG_COLORS = [

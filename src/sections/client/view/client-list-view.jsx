@@ -17,6 +17,7 @@ import { formatPhone } from 'src/utils/phone';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useServerTable } from 'src/hooks';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import {
   clientKeys,
   deleteClient,
@@ -46,6 +47,7 @@ import { MONTHS, CONSENT_OPTIONS, CONSENT_CHANNELS, CLIENT_STAT_FILTERS } from '
 const DEFAULT_SORT = { field: 'full_name', direction: 'asc' };
 
 export function ClientListView() {
+  const { t } = useTranslate('clients');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -71,13 +73,13 @@ export function ClientListView() {
   const remove = useMutation({
     mutationFn: (c) => deleteClient(c.id),
     onSuccess: (_d, c) => {
-      changed(`${c.full_name} deleted`);
+      changed(t('{{name}} deleted', { name: c.full_name }));
       setDeleting(null);
     },
   });
   const restore = useMutation({
     mutationFn: (c) => restoreClient(c.id),
-    onSuccess: (_d, c) => changed(`${c.full_name} restored`),
+    onSuccess: (_d, c) => changed(t('{{name}} restored', { name: c.full_name })),
   });
 
   const baseCode = base?.code;
@@ -86,33 +88,33 @@ export function ClientListView() {
   const selectFilters = [
     {
       key: 'tag',
-      label: 'Tag',
-      allLabel: 'Any tag',
+      label: t('Tag'),
+      allLabel: t('Any tag'),
       minWidth: 150,
-      options: liveTags.map((t) => ({ value: t.id, label: t.name })),
+      options: liveTags.map((tag) => ({ value: tag.id, label: tag.name })),
     },
     {
       key: 'consent',
-      label: 'Marketing',
-      allLabel: 'Any',
+      label: t('Marketing'),
+      allLabel: t('Any'),
       minWidth: 170,
-      options: CONSENT_OPTIONS,
+      options: CONSENT_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) })),
     },
     {
       key: 'month',
-      label: 'Birthday month',
-      allLabel: 'Any month',
+      label: t('Birthday month'),
+      allLabel: t('Any month'),
       minWidth: 160,
-      options: MONTHS.map((m, i) => ({ value: String(i + 1), label: m })),
+      options: MONTHS.map((m, i) => ({ value: String(i + 1), label: t(m) })),
     },
     ...(can('clients.delete')
       ? [
           {
             key: 'status',
-            label: 'Status',
-            allLabel: 'Not deleted',
+            label: t('Status'),
+            allLabel: t('Not deleted'),
             minWidth: 140,
-            options: [{ value: 'deleted', label: 'Deleted' }],
+            options: [{ value: 'deleted', label: t('Deleted') }],
           },
         ]
       : []),
@@ -120,14 +122,14 @@ export function ClientListView() {
 
   const statDefs = CLIENT_STAT_FILTERS.map((f) => ({
     key: f.key,
-    label: f.label,
+    label: t(f.label),
     formatValue: (v) => (f.type === 'money' ? money(v) : f.type === 'date' ? fDate(v) : v),
   }));
 
   const columns = [
     {
       field: 'full_name',
-      headerName: 'Client',
+      headerName: t('Client'),
       flex: 1.4,
       minWidth: 220,
       renderCell: ({ row }) => (
@@ -136,14 +138,14 @@ export function ClientListView() {
             {row.full_name}
           </Typography>
           <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
-            {[formatPhone(row.phone), row.email].filter(Boolean).join(' · ') || 'No contact'}
+            {[formatPhone(row.phone), row.email].filter(Boolean).join(' · ') || t('No contact')}
           </Typography>
         </Box>
       ),
     },
     {
       field: 'tag_ids',
-      headerName: 'Tags',
+      headerName: t('Tags'),
       flex: 1,
       minWidth: 160,
       sortable: false,
@@ -151,14 +153,14 @@ export function ClientListView() {
     },
     {
       field: 'visit_count',
-      headerName: 'Visits',
+      headerName: t('Visits'),
       width: 90,
       align: 'right',
       headerAlign: 'right',
     },
     {
       field: 'total_spent',
-      headerName: 'Spent',
+      headerName: t('Spent'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -166,7 +168,7 @@ export function ClientListView() {
     },
     {
       field: 'avg_ticket',
-      headerName: 'Avg ticket',
+      headerName: t('Avg ticket'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -174,13 +176,13 @@ export function ClientListView() {
     },
     {
       field: 'last_visit_at',
-      headerName: 'Last visit',
+      headerName: t('Last visit'),
       width: 130,
-      valueGetter: (value) => (value ? fDate(value) : 'Never'),
+      valueGetter: (value) => (value ? fDate(value) : t('Never')),
     },
     {
       field: 'consent',
-      headerName: 'Marketing',
+      headerName: t('Marketing'),
       width: 120,
       sortable: false,
       renderCell: ({ row }) => (
@@ -188,7 +190,11 @@ export function ClientListView() {
           {CONSENT_CHANNELS.map((c) => (
             <Tooltip
               key={c.key}
-              title={`${c.label}: ${row[`${c.key}_consent`] ? 'agreed' : 'not agreed'}`}
+              title={
+                row[`${c.key}_consent`]
+                  ? t('{{channel}}: agreed', { channel: t(c.label) })
+                  : t('{{channel}}: not agreed', { channel: t(c.label) })
+              }
             >
               <Iconify
                 icon={c.icon}
@@ -208,7 +214,7 @@ export function ClientListView() {
       renderCell: ({ row }) =>
         row.deleted_at && (
           <Label variant="soft" color="error">
-            Deleted
+            {t('Deleted')}
           </Label>
         ),
     },
@@ -222,7 +228,7 @@ export function ClientListView() {
             key="open"
             showInMenu
             icon={<Iconify icon="solar:eye-bold" />}
-            label="Open"
+            label={t('Open')}
             onClick={() => router.push(paths.dashboard.clients.detail(row.id))}
           />,
           can('clients.delete') && !row.deleted_at && (
@@ -230,7 +236,7 @@ export function ClientListView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -240,7 +246,7 @@ export function ClientListView() {
               key="restore"
               showInMenu
               icon={<Iconify icon="solar:restart-bold" />}
-              label="Restore"
+              label={t('Restore')}
               onClick={() => restore.mutate(row)}
             />
           ),
@@ -253,8 +259,8 @@ export function ClientListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Clients"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Clients' }]}
+        heading={t('Clients')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Clients') }]}
         action={
           <Box sx={{ gap: 1, display: 'flex' }}>
             {can('clients.manage') && (
@@ -264,7 +270,7 @@ export function ClientListView() {
                 startIcon={<Iconify icon="solar:tag-horizontal-bold-duotone" />}
                 onClick={() => setEditingTags(true)}
               >
-                Tags
+                {t('Tags')}
               </Button>
             )}
             {can('clients.manage') && (
@@ -273,7 +279,7 @@ export function ClientListView() {
                 startIcon={<Iconify icon="mingcute:add-line" />}
                 onClick={() => setAdding(true)}
               >
-                Add client
+                {t('Add client')}
               </Button>
             )}
           </Box>
@@ -284,7 +290,7 @@ export function ClientListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, phone or email…"
+          searchPlaceholder={t('Search name, phone or email…')}
           filters={selectFilters}
         >
           <ClientStatFilters table={table} currencySymbol={base?.symbol ?? '$'} />
@@ -307,7 +313,8 @@ export function ClientListView() {
           // deleted clients open too: their profile offers Restore
           onRowClick={({ row }) => router.push(paths.dashboard.clients.detail(row.id))}
           localeText={{
-            noRowsLabel: filtered ? 'Nothing matches these filters' : 'No clients yet',
+            ...gridLocaleText(),
+            noRowsLabel: filtered ? t('Nothing matches these filters') : t('No clients yet'),
           }}
           sx={{
             border: 0,
@@ -330,8 +337,10 @@ export function ClientListView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`Delete ${deleting?.full_name}?`}
-        content="Their past sales stay. They can be restored from the Deleted filter; their phone number is free for another client meanwhile."
+        title={t('Delete {{name}}?', { name: deleting?.full_name })}
+        content={t(
+          'Their past sales stay. They can be restored from the Deleted filter; their phone number is free for another client meanwhile.'
+        )}
         action={
           <Button
             variant="contained"
@@ -339,7 +348,7 @@ export function ClientListView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />

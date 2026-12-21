@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import { useForm } from 'react-hook-form';
-import { useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -22,6 +22,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { formatPhone, isValidPhone, normalizePhone } from 'src/utils/phone';
 
+import { useTranslate } from 'src/locales';
 import { addClient, clientKeys, updateClient, CLIENT_LANGUAGES, findClientByPhone } from 'src/api';
 
 import { Label } from 'src/components/label';
@@ -35,47 +36,63 @@ import { MONTHS, CONSENT_CHANNELS } from './client-utils';
 
 const THIS_YEAR = new Date().getFullYear();
 
-const ClientSchema = z
-  .object({
-    first_name: z.string().trim().min(1, { error: 'First name is required' }).max(80),
-    last_name: z.string().trim().max(80),
-    phone: z.string().trim().max(40).refine(isValidPhone, {
-      error: 'Use a Lebanese number (03 123 456, 70 123 456) or start with + and the country code',
-    }),
-    email: z.union([z.literal(''), z.email({ error: 'Enter a valid email' })]),
-    birth_day: z.union([z.literal(''), z.number().int().min(1).max(31)]),
-    birth_month: z.union([z.literal(''), z.number().int().min(1).max(12)]),
-    birth_year: z
-      .string()
-      .trim()
-      .refine((v) => !v || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= THIS_YEAR), {
-        error: `A year between 1900 and ${THIS_YEAR}`,
-      }),
-    language: z.string(),
-    tag_ids: z.array(z.string()),
-    notes: z.string().trim().max(2000),
-    sms_consent: z.boolean(),
-    whatsapp_consent: z.boolean(),
-    email_consent: z.boolean(),
-  })
-  .superRefine((v, ctx) => {
-    if ((v.birth_day === '') !== (v.birth_month === '')) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [v.birth_day === '' ? 'birth_day' : 'birth_month'],
-        message: 'Pick both the day and the month',
-      });
-    }
-    if (v.birth_year && v.birth_day === '') {
-      ctx.addIssue({ code: 'custom', path: ['birth_day'], message: 'Pick the day and month too' });
-    }
-    if (v.birth_day !== '' && v.birth_month !== '') {
-      const year = Number(v.birth_year) || 2000; // a leap year: 29 February is fine without a year
-      if (new Date(year, v.birth_month, 0).getDate() < v.birth_day) {
-        ctx.addIssue({ code: 'custom', path: ['birth_day'], message: 'Not a real date' });
+/** The form's rules, with messages in the current language. */
+const clientSchema = (t) =>
+  z
+    .object({
+      first_name: z
+        .string()
+        .trim()
+        .min(1, { error: t('First name is required') })
+        .max(80),
+      last_name: z.string().trim().max(80),
+      phone: z
+        .string()
+        .trim()
+        .max(40)
+        .refine(isValidPhone, {
+          error: t(
+            'Use a Lebanese number (03 123 456, 70 123 456) or start with + and the country code'
+          ),
+        }),
+      email: z.union([z.literal(''), z.email({ error: t('Enter a valid email') })]),
+      birth_day: z.union([z.literal(''), z.number().int().min(1).max(31)]),
+      birth_month: z.union([z.literal(''), z.number().int().min(1).max(12)]),
+      birth_year: z
+        .string()
+        .trim()
+        .refine((v) => !v || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= THIS_YEAR), {
+          error: t('A year between 1900 and {{year}}', { year: THIS_YEAR }),
+        }),
+      language: z.string(),
+      tag_ids: z.array(z.string()),
+      notes: z.string().trim().max(2000),
+      sms_consent: z.boolean(),
+      whatsapp_consent: z.boolean(),
+      email_consent: z.boolean(),
+    })
+    .superRefine((v, ctx) => {
+      if ((v.birth_day === '') !== (v.birth_month === '')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [v.birth_day === '' ? 'birth_day' : 'birth_month'],
+          message: t('Pick both the day and the month'),
+        });
       }
-    }
-  });
+      if (v.birth_year && v.birth_day === '') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['birth_day'],
+          message: t('Pick the day and month too'),
+        });
+      }
+      if (v.birth_day !== '' && v.birth_month !== '') {
+        const year = Number(v.birth_year) || 2000; // a leap year: 29 February is fine without a year
+        if (new Date(year, v.birth_month, 0).getDate() < v.birth_day) {
+          ctx.addIssue({ code: 'custom', path: ['birth_day'], message: t('Not a real date') });
+        }
+      }
+    });
 
 const toForm = (c, initial = {}) => ({
   first_name: c?.first_name ?? initial.first_name ?? '',
@@ -128,12 +145,14 @@ export function ClientFormDialog({
   onSaved,
   onUseExisting,
 }) {
+  const { t } = useTranslate('clients');
   const queryClient = useQueryClient();
   const isNew = !client;
+  const schema = useMemo(() => clientSchema(t), [t]);
   const { live: liveTags, byId: tagsById } = useClientTags({ enabled: !quick });
 
   const methods = useForm({
-    resolver: zodResolver(ClientSchema),
+    resolver: zodResolver(schema),
     defaultValues: toForm(client, initialValues),
   });
 
@@ -157,7 +176,11 @@ export function ClientFormDialog({
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: clientKeys.all });
-      toast.success(isNew ? `${saved.full_name} added` : `${saved.full_name} saved`);
+      toast.success(
+        isNew
+          ? t('{{name}} added', { name: saved.full_name })
+          : t('{{name}} saved', { name: saved.full_name })
+      );
       onSaved?.(saved);
       onClose();
     },
@@ -166,20 +189,20 @@ export function ClientFormDialog({
   const onSubmit = handleSubmit((values) => save.mutateAsync(values).catch(() => {}));
 
   // tags the client has that were deleted since stay on the client but aren't shown
-  const tagOptions = liveTags.map((t) => t.id);
+  const tagOptions = liveTags.map((tag) => tag.id);
   const tagValue = watch('tag_ids').filter((id) => tagsById[id] && !tagsById[id].deleted_at);
 
   const consentFields = (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-        Marketing messages
+        {t('Marketing messages')}
       </Typography>
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mb: 1 }}>
-        Turn on only what the client agreed to. We record who changed it and when.
+        {t('Turn on only what the client agreed to. We record who changed it and when.')}
       </Typography>
       <Box sx={{ columnGap: 2, display: 'flex', flexWrap: 'wrap' }}>
         {CONSENT_CHANNELS.map((c) => (
-          <Field.Switch key={c.key} name={`${c.key}_consent`} label={c.label} />
+          <Field.Switch key={c.key} name={`${c.key}_consent`} label={t(c.label)} />
         ))}
       </Box>
     </Box>
@@ -189,10 +212,10 @@ export function ClientFormDialog({
     <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
       <Field.Text
         name="first_name"
-        label="First name"
+        label={t('First name')}
         autoFocus={isNew && !initialValues?.first_name}
       />
-      <Field.Text name="last_name" label="Last name" />
+      <Field.Text name="last_name" label={t('Last name')} />
     </Box>
   );
 
@@ -200,11 +223,11 @@ export function ClientFormDialog({
     <Box>
       <Field.Text
         name="phone"
-        label="Phone"
+        label={t('Phone')}
         placeholder="03 123 456"
         autoFocus={isNew && !!initialValues?.first_name}
         slotProps={{ htmlInput: { inputMode: 'tel' } }}
-        helperText="Lebanese numbers as you say them; other countries with +"
+        helperText={t('Lebanese numbers as you say them; other countries with +')}
       />
       {phoneOwner && (
         <Alert
@@ -220,7 +243,7 @@ export function ClientFormDialog({
                   onClose();
                 }}
               >
-                Use {phoneOwner.full_name}
+                {t('Use {{name}}', { name: phoneOwner.full_name })}
               </Button>
             ) : (
               <Link
@@ -231,12 +254,12 @@ export function ClientFormDialog({
                 sx={{ fontWeight: 600, alignSelf: 'center', mr: 1 }}
                 onClick={onClose}
               >
-                Open
+                {t('Open')}
               </Link>
             )
           }
         >
-          {phoneOwner.full_name} already has this number.
+          {t('{{name}} already has this number.', { name: phoneOwner.full_name })}
         </Alert>
       )}
     </Box>
@@ -246,7 +269,11 @@ export function ClientFormDialog({
     <Dialog open fullWidth maxWidth={quick ? 'xs' : 'sm'} scroll="body" onClose={onClose}>
       <Form methods={methods} onSubmit={onSubmit}>
         <DialogTitle>
-          {isNew ? (quick ? 'New client' : 'Add client') : `Edit ${client.full_name}`}
+          {isNew
+            ? quick
+              ? t('New client')
+              : t('Add client')
+            : t('Edit {{name}}', { name: client.full_name })}
         </DialogTitle>
         <DialogContent>
           {quick ? (
@@ -264,7 +291,7 @@ export function ClientFormDialog({
                 {phoneField}
                 <Field.Text
                   name="email"
-                  label="Email"
+                  label={t('Email')}
                   slotProps={{ htmlInput: { inputMode: 'email' } }}
                 />
               </Box>
@@ -276,7 +303,7 @@ export function ClientFormDialog({
                   gridTemplateColumns: { xs: '1fr 1fr', sm: '110px 1fr 100px 1fr' },
                 }}
               >
-                <Field.Select name="birth_day" label="Birthday">
+                <Field.Select name="birth_day" label={t('Birthday')}>
                   <MenuItem value="">—</MenuItem>
                   {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                     <MenuItem key={d} value={d}>
@@ -284,29 +311,29 @@ export function ClientFormDialog({
                     </MenuItem>
                   ))}
                 </Field.Select>
-                <Field.Select name="birth_month" label="Month">
+                <Field.Select name="birth_month" label={t('Month')}>
                   <MenuItem value="">—</MenuItem>
                   {MONTHS.map((m, i) => (
                     <MenuItem key={m} value={i + 1}>
-                      {m}
+                      {t(m)}
                     </MenuItem>
                   ))}
                 </Field.Select>
                 <Field.Text
                   name="birth_year"
-                  label="Year"
-                  placeholder="optional"
+                  label={t('Year')}
+                  placeholder={t('optional')}
                   slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
                 />
                 <Field.Select
                   name="language"
-                  label="Language"
+                  label={t('Language')}
                   slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
                 >
-                  <MenuItem value="">Business default</MenuItem>
+                  <MenuItem value="">{t('Business default')}</MenuItem>
                   {Object.entries(CLIENT_LANGUAGES).map(([code, label]) => (
                     <MenuItem key={code} value={code}>
-                      {label}
+                      {t(label)}
                     </MenuItem>
                   ))}
                 </Field.Select>
@@ -314,7 +341,7 @@ export function ClientFormDialog({
 
               <Field.Autocomplete
                 name="tag_ids"
-                label="Tags"
+                label={t('Tags')}
                 multiple
                 disableCloseOnSelect
                 options={tagOptions}
@@ -331,15 +358,15 @@ export function ClientFormDialog({
                     </Label>
                   </li>
                 )}
-                noOptionsText="No tags yet: add them from the Tags button on the client list"
+                noOptionsText={t('No tags yet: add them from the Tags button on the client list')}
               />
 
               <Field.Text
                 name="notes"
-                label="Important notes"
+                label={t('Important notes')}
                 multiline
                 minRows={2}
-                placeholder="Allergies, preferences… shown at the top of the profile"
+                placeholder={t('Allergies, preferences… shown at the top of the profile')}
               />
 
               <Divider sx={{ borderStyle: 'dashed' }} />
@@ -348,9 +375,9 @@ export function ClientFormDialog({
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={isSubmitting}>
-            {isNew ? 'Add client' : 'Save'}
+            {isNew ? t('Add client') : t('Save')}
           </Button>
         </DialogActions>
       </Form>

@@ -14,6 +14,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { tKey, useTranslate } from 'src/locales';
 import {
   clientKeys,
   TAG_COLORS,
@@ -33,12 +34,24 @@ import { useClientTags } from './client-tags';
 
 // ----------------------------------------------------------------------
 
+// the theme's color names, as shown in the color picker
+const COLOR_LABELS = {
+  default: tKey('Grey'),
+  primary: tKey('Primary'),
+  secondary: tKey('Secondary'),
+  info: tKey('Info'),
+  success: tKey('Success'),
+  warning: tKey('Warning'),
+  error: tKey('Error'),
+};
+
 function ColorSelect({ value, onChange }) {
+  const { t } = useTranslate('clients');
   return (
     <TextField
       select
       size="small"
-      label="Color"
+      label={t('Color')}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       sx={{ width: 130, flexShrink: 0 }}
@@ -46,7 +59,7 @@ function ColorSelect({ value, onChange }) {
       {TAG_COLORS.map((color) => (
         <MenuItem key={color} value={color}>
           <Label variant="soft" color={color}>
-            {color === 'default' ? 'Grey' : color.charAt(0).toUpperCase() + color.slice(1)}
+            {COLOR_LABELS[color] ? t(COLOR_LABELS[color]) : color}
           </Label>
         </MenuItem>
       ))}
@@ -55,6 +68,7 @@ function ColorSelect({ value, onChange }) {
 }
 
 function TagRow({ tag, canDelete, onSave, onDelete, onRestore, busy }) {
+  const { t } = useTranslate('clients');
   const [name, setName] = useState(tag.name);
   const [color, setColor] = useState(tag.color);
   const dirty = name.trim() !== tag.name || color !== tag.color;
@@ -68,7 +82,7 @@ function TagRow({ tag, canDelete, onSave, onDelete, onRestore, busy }) {
         <Box sx={{ flex: 1 }} />
         {canDelete && (
           <Button size="small" disabled={busy} onClick={() => onRestore(tag)}>
-            Restore
+            {t('Restore')}
           </Button>
         )}
       </Box>
@@ -79,7 +93,7 @@ function TagRow({ tag, canDelete, onSave, onDelete, onRestore, busy }) {
     <Box sx={{ gap: 1, display: 'flex', alignItems: 'center' }}>
       <TextField
         size="small"
-        label="Name"
+        label={t('Name')}
         value={name}
         onChange={(e) => setName(e.target.value)}
         slotProps={{ htmlInput: { maxLength: 40 } }}
@@ -92,16 +106,16 @@ function TagRow({ tag, canDelete, onSave, onDelete, onRestore, busy }) {
         disabled={!dirty || !name.trim() || busy}
         onClick={() => onSave({ id: tag.id, name: name.trim(), color })}
       >
-        Save
+        {t('Save')}
       </Button>
       {canDelete && (
-        <Tooltip title="Delete tag (clients keep it if you restore it)">
+        <Tooltip title={t('Delete tag (clients keep it if you restore it)')}>
           <IconButton
             size="small"
             color="error"
             disabled={busy}
             onClick={() => onDelete(tag)}
-            aria-label={`Delete ${tag.name}`}
+            aria-label={t('Delete {{name}}', { name: tag.name })}
           >
             <Iconify icon="solar:trash-bin-trash-bold" />
           </IconButton>
@@ -113,6 +127,7 @@ function TagRow({ tag, canDelete, onSave, onDelete, onRestore, busy }) {
 
 /** Add, rename, recolor, delete and restore client tags. */
 export function ClientTagsDialog({ onClose }) {
+  const { t } = useTranslate('clients');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const { tags, isPending } = useClientTags();
@@ -125,7 +140,7 @@ export function ClientTagsDialog({ onClose }) {
     mutationFn: createClientTag,
     onSuccess: (tag) => {
       refresh();
-      toast.success(`Tag ${tag.name} added`);
+      toast.success(t('Tag {{name}} added', { name: tag.name }));
       setName('');
     },
   });
@@ -133,31 +148,31 @@ export function ClientTagsDialog({ onClose }) {
     mutationFn: updateClientTag,
     onSuccess: (tag) => {
       refresh();
-      toast.success(`Tag ${tag.name} saved`);
+      toast.success(t('Tag {{name}} saved', { name: tag.name }));
     },
   });
   const remove = useMutation({
     mutationFn: (tag) => deleteClientTag(tag.id),
     onSuccess: (_d, tag) => {
       refresh();
-      toast.success(`Tag ${tag.name} deleted`);
+      toast.success(t('Tag {{name}} deleted', { name: tag.name }));
     },
   });
   const restore = useMutation({
     mutationFn: (tag) => restoreClientTag(tag.id),
     onSuccess: (_d, tag) => {
       refresh();
-      toast.success(`Tag ${tag.name} restored`);
+      toast.success(t('Tag {{name}} restored', { name: tag.name }));
     },
   });
 
   const busy = add.isPending || save.isPending || remove.isPending || restore.isPending;
   const canDelete = can('clients.delete');
-  const shown = tags.filter((t) => !t.deleted_at || canDelete);
+  const shown = tags.filter((tag) => !tag.deleted_at || canDelete);
 
   return (
     <Dialog open fullWidth maxWidth="sm" scroll="body" onClose={onClose}>
-      <DialogTitle>Client tags</DialogTitle>
+      <DialogTitle>{t('Client tags')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Box
@@ -170,8 +185,8 @@ export function ClientTagsDialog({ onClose }) {
           >
             <TextField
               size="small"
-              label="New tag"
-              placeholder="e.g. VIP, Bride, Wholesale"
+              label={t('New tag')}
+              placeholder={t('e.g. VIP, Bride, Wholesale')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 40 } }}
@@ -184,14 +199,15 @@ export function ClientTagsDialog({ onClose }) {
               disabled={!name.trim() || busy}
               startIcon={<Iconify icon="mingcute:add-line" />}
             >
-              Add
+              {t('Add')}
             </Button>
           </Box>
 
           {!isPending && !shown.length && (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              No tags yet. Tags group clients (VIP, Bride, Wholesale…) so you can filter the list
-              and, later, send them messages.
+              {t(
+                'No tags yet. Tags group clients (VIP, Bride, Wholesale…) so you can filter the list and, later, send them messages.'
+              )}
             </Typography>
           )}
 
@@ -209,7 +225,7 @@ export function ClientTagsDialog({ onClose }) {
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Done</Button>
+        <Button onClick={onClose}>{t('Done')}</Button>
       </DialogActions>
     </Dialog>
   );

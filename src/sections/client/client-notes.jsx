@@ -14,6 +14,7 @@ import Typography from '@mui/material/Typography';
 
 import { fFromNow, fDateTime } from 'src/utils/format-time';
 
+import { useTranslate } from 'src/locales';
 import {
   clientKeys,
   addClientNote,
@@ -33,6 +34,7 @@ import { usePermissions } from 'src/auth/hooks';
 // ----------------------------------------------------------------------
 
 function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy }) {
+  const { t } = useTranslate('clients');
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
 
@@ -48,7 +50,7 @@ function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy })
           </Tooltip>
           {note.is_pinned && (
             <Label variant="soft" color="warning">
-              Pinned
+              {t('Pinned')}
             </Label>
           )}
         </Box>
@@ -70,7 +72,7 @@ function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy })
                   setEditing(false);
                 }}
               >
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button
                 size="small"
@@ -78,7 +80,7 @@ function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy })
                 disabled={!body.trim() || busy}
                 onClick={() => onEdit({ id: note.id, body: body.trim() }, () => setEditing(false))}
               >
-                Save
+                {t('Save')}
               </Button>
             </Box>
           </Box>
@@ -92,12 +94,12 @@ function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy })
       {!editing && (
         <Box sx={{ display: 'flex', flexShrink: 0 }}>
           {canManage && (
-            <Tooltip title={note.is_pinned ? 'Unpin' : 'Pin to the top'}>
+            <Tooltip title={note.is_pinned ? t('Unpin') : t('Pin to the top')}>
               <IconButton
                 size="small"
                 disabled={busy}
                 onClick={() => onPin(note)}
-                aria-label={note.is_pinned ? 'Unpin note' : 'Pin note'}
+                aria-label={note.is_pinned ? t('Unpin note') : t('Pin note')}
               >
                 <Iconify
                   icon="solar:flag-bold"
@@ -108,20 +110,20 @@ function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy })
             </Tooltip>
           )}
           {canManage && note.is_mine && (
-            <Tooltip title="Edit">
-              <IconButton size="small" onClick={() => setEditing(true)} aria-label="Edit note">
+            <Tooltip title={t('Edit')}>
+              <IconButton size="small" onClick={() => setEditing(true)} aria-label={t('Edit note')}>
                 <Iconify icon="solar:pen-bold" width={18} />
               </IconButton>
             </Tooltip>
           )}
           {canDelete && (
-            <Tooltip title="Delete">
+            <Tooltip title={t('Delete')}>
               <IconButton
                 size="small"
                 color="error"
                 disabled={busy}
                 onClick={() => onDelete(note)}
-                aria-label="Delete note"
+                aria-label={t('Delete note')}
               >
                 <Iconify icon="solar:trash-bin-trash-bold" width={18} />
               </IconButton>
@@ -135,6 +137,7 @@ function NoteItem({ note, canManage, canDelete, onPin, onEdit, onDelete, busy })
 
 /** Timestamped notes on a client, newest first (pinned on top). */
 export function ClientNotes({ clientId, readOnly = false }) {
+  const { t } = useTranslate('clients');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const [draft, setDraft] = useState('');
@@ -158,7 +161,7 @@ export function ClientNotes({ clientId, readOnly = false }) {
     mutationFn: (note) => deleteClientNote(note.id),
     onSuccess: () => {
       refresh();
-      toast.success('Note deleted');
+      toast.success(t('Note deleted'));
     },
   });
 
@@ -180,7 +183,7 @@ export function ClientNotes({ clientId, readOnly = false }) {
             fullWidth
             multiline
             minRows={2}
-            placeholder="Add a note: what they bought, asked for, how they like their service…"
+            placeholder={t('Add a note: what they bought, asked for, how they like their service…')}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 2000 } }}
@@ -193,7 +196,7 @@ export function ClientNotes({ clientId, readOnly = false }) {
               loading={add.isPending}
               startIcon={<Iconify icon="solar:notes-bold-duotone" />}
             >
-              Add note
+              {t('Add note')}
             </Button>
           </Box>
         </Box>
@@ -201,7 +204,9 @@ export function ClientNotes({ clientId, readOnly = false }) {
 
       {notes.isPending && <Skeleton variant="rounded" height={120} />}
       {notes.error && <Alert severity="error">{getErrorMessage(notes.error)}</Alert>}
-      {notes.data && !notes.data.length && <EmptyContent title="No notes yet" sx={{ py: 5 }} />}
+      {notes.data && !notes.data.length && (
+        <EmptyContent title={t('No notes yet')} sx={{ py: 5 }} />
+      )}
       {!!notes.data?.length && (
         <Stack spacing={2} divider={<Divider flexItem sx={{ borderStyle: 'dashed' }} />}>
           {notes.data.map((note) => (

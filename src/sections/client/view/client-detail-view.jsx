@@ -23,6 +23,7 @@ import { fDate, fDateTime } from 'src/utils/format-time';
 import { phoneHref, formatPhone } from 'src/utils/phone';
 
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   clientKeys,
@@ -51,22 +52,22 @@ import { formatBirthday, CONSENT_CHANNELS } from '../client-utils';
 // ----------------------------------------------------------------------
 
 const TABS = [
-  { value: 'notes', label: 'Notes' },
-  { value: 'purchases', label: 'Purchases' },
-  { value: 'history', label: 'History' },
+  { value: 'notes', label: tKey('Notes') },
+  { value: 'purchases', label: tKey('Purchases') },
+  { value: 'history', label: tKey('History') },
 ];
 
 const HISTORY_FIELD_LABELS = {
-  tag_ids: 'Tags',
-  sms_consent: 'SMS consent',
-  whatsapp_consent: 'WhatsApp consent',
-  email_consent: 'Email consent',
-  birth_day: 'Birthday (day)',
-  birth_month: 'Birthday (month)',
-  birth_year: 'Birth year',
-  notes: 'Important notes',
-  is_pinned: 'Pinned',
-  body: 'Note',
+  tag_ids: tKey('Tags'),
+  sms_consent: tKey('SMS consent'),
+  whatsapp_consent: tKey('WhatsApp consent'),
+  email_consent: tKey('Email consent'),
+  birth_day: tKey('Birthday (day)'),
+  birth_month: tKey('Birthday (month)'),
+  birth_year: tKey('Birth year'),
+  notes: tKey('Important notes'),
+  is_pinned: tKey('Pinned'),
+  body: tKey('Note'),
 };
 
 const HISTORY_HIDDEN = [
@@ -123,6 +124,7 @@ function Row({ icon, label, children }) {
 }
 
 export function ClientDetailView({ id }) {
+  const { t } = useTranslate('clients');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -133,7 +135,7 @@ export function ClientDetailView({ id }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const tab = TABS.some((t) => t.value === searchParams.get('tab'))
+  const tab = TABS.some((item) => item.value === searchParams.get('tab'))
     ? searchParams.get('tab')
     : 'notes';
 
@@ -145,7 +147,7 @@ export function ClientDetailView({ id }) {
     mutationFn: () => deleteClient(id),
     onSuccess: () => {
       refresh();
-      toast.success(`${client.data.full_name} deleted`);
+      toast.success(t('{{name}} deleted', { name: client.data.full_name }));
       router.push(paths.dashboard.clients.root);
     },
   });
@@ -153,7 +155,7 @@ export function ClientDetailView({ id }) {
     mutationFn: () => restoreClient(id),
     onSuccess: () => {
       refresh();
-      toast.success(`${client.data.full_name} restored`);
+      toast.success(t('{{name}} restored', { name: client.data.full_name }));
     },
   });
 
@@ -168,7 +170,7 @@ export function ClientDetailView({ id }) {
     return (
       <DashboardContent>
         <Alert severity={client.error ? 'error' : 'warning'}>
-          {client.error ? getErrorMessage(client.error) : 'This client doesn’t exist.'}
+          {client.error ? getErrorMessage(client.error) : t('This client doesn’t exist.')}
         </Alert>
       </DashboardContent>
     );
@@ -178,14 +180,20 @@ export function ClientDetailView({ id }) {
   const deleted = !!c.deleted_at;
   const money = (value) => format(value, base?.code);
   const birthday = formatBirthday(c);
+  const historyFieldLabels = Object.fromEntries(
+    Object.entries(HISTORY_FIELD_LABELS).map(([field, label]) => [field, t(label)])
+  );
+  const languageNames = Object.fromEntries(
+    Object.entries(CLIENT_LANGUAGES).map(([code, name]) => [code, t(name)])
+  );
 
   return (
     <DashboardContent>
       <CustomBreadcrumbs
         heading={c.full_name}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Clients', href: paths.dashboard.clients.root },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Clients'), href: paths.dashboard.clients.root },
           { name: c.full_name },
         ]}
         action={
@@ -197,7 +205,7 @@ export function ClientDetailView({ id }) {
                 startIcon={<Iconify icon="solar:trash-bin-trash-bold" />}
                 onClick={() => setDeleting(true)}
               >
-                Delete
+                {t('Delete')}
               </Button>
             )}
             {can('clients.manage') && !deleted && (
@@ -206,7 +214,7 @@ export function ClientDetailView({ id }) {
                 startIcon={<Iconify icon="solar:pen-bold" />}
                 onClick={() => setEditing(true)}
               >
-                Edit
+                {t('Edit')}
               </Button>
             )}
           </Box>
@@ -226,12 +234,12 @@ export function ClientDetailView({ id }) {
                 loading={restore.isPending}
                 onClick={() => restore.mutate()}
               >
-                Restore
+                {t('Restore')}
               </Button>
             )
           }
         >
-          This client was deleted on {fDate(c.deleted_at)}.
+          {t('This client was deleted on {{date}}.', { date: fDate(c.deleted_at) })}
         </Alert>
       )}
 
@@ -256,21 +264,30 @@ export function ClientDetailView({ id }) {
         }}
       >
         <Stat
-          label="Total spent"
+          label={t('Total spent')}
           value={money(c.total_spent)}
           caption={
-            Number(c.total_refunded) > 0 ? `${money(c.total_refunded)} refunded` : 'Net of refunds'
+            Number(c.total_refunded) > 0
+              ? t('{{amount}} refunded', { amount: money(c.total_refunded) })
+              : t('Net of refunds')
           }
         />
         <Stat
-          label="Visits"
+          label={t('Visits')}
           value={c.visit_count}
-          caption={c.first_visit_at ? `Since ${fDate(c.first_visit_at)}` : 'No visits yet'}
+          caption={
+            c.first_visit_at
+              ? t('Since {{date}}', { date: fDate(c.first_visit_at) })
+              : t('No visits yet')
+          }
         />
-        <Stat label="Average ticket" value={c.avg_ticket === null ? '—' : money(c.avg_ticket)} />
         <Stat
-          label="Last visit"
-          value={c.last_visit_at ? fDate(c.last_visit_at) : 'Never'}
+          label={t('Average ticket')}
+          value={c.avg_ticket === null ? '—' : money(c.avg_ticket)}
+        />
+        <Stat
+          label={t('Last visit')}
+          value={c.last_visit_at ? fDate(c.last_visit_at) : t('Never')}
           caption={c.last_visit_at ? fDateTime(c.last_visit_at, 'h:mm a') : undefined}
         />
       </Box>
@@ -284,9 +301,9 @@ export function ClientDetailView({ id }) {
         }}
       >
         <Card>
-          <CardHeader title="Details" />
+          <CardHeader title={t('Details')} />
           <Stack spacing={2} sx={{ p: 3 }}>
-            <Row icon="solar:phone-bold" label="Phone">
+            <Row icon="solar:phone-bold" label={t('Phone')}>
               {c.phone ? (
                 <Link href={phoneHref(c.phone)} color="inherit">
                   {formatPhone(c.phone)}
@@ -295,7 +312,7 @@ export function ClientDetailView({ id }) {
                 '—'
               )}
             </Row>
-            <Row icon="solar:letter-bold" label="Email">
+            <Row icon="solar:letter-bold" label={t('Email')}>
               {c.email ? (
                 <Link href={`mailto:${c.email}`} color="inherit">
                   {c.email}
@@ -304,23 +321,25 @@ export function ClientDetailView({ id }) {
                 '—'
               )}
             </Row>
-            <Row icon="solar:calendar-date-bold" label="Birthday">
+            <Row icon="solar:calendar-date-bold" label={t('Birthday')}>
               {birthday || '—'}
             </Row>
-            <Row icon="solar:chat-round-dots-bold" label="Language">
-              {CLIENT_LANGUAGES[c.language] ?? 'Business default'}
+            <Row icon="solar:chat-round-dots-bold" label={t('Language')}>
+              {CLIENT_LANGUAGES[c.language]
+                ? t(CLIENT_LANGUAGES[c.language])
+                : t('Business default')}
             </Row>
-            <Row icon="solar:tag-horizontal-bold-duotone" label="Tags">
+            <Row icon="solar:tag-horizontal-bold-duotone" label={t('Tags')}>
               <ClientTagLabels tagIds={c.tag_ids} byId={tagsById} sx={{ mt: 0.5 }} />
-              {!c.tag_ids?.some((t) => tagsById[t] && !tagsById[t].deleted_at) && '—'}
+              {!c.tag_ids?.some((tagId) => tagsById[tagId] && !tagsById[tagId].deleted_at) && '—'}
             </Row>
-            <Row icon="solar:clock-circle-bold" label="Client since">
+            <Row icon="solar:clock-circle-bold" label={t('Client since')}>
               {fDate(c.created_at)}
             </Row>
 
             <Divider sx={{ borderStyle: 'dashed' }} />
 
-            <Typography variant="subtitle2">Marketing messages</Typography>
+            <Typography variant="subtitle2">{t('Marketing messages')}</Typography>
             {CONSENT_CHANNELS.map((ch) => {
               const agreed = c[`${ch.key}_consent`];
               const at = c[`${ch.key}_consent_at`];
@@ -332,11 +351,15 @@ export function ClientDetailView({ id }) {
                     sx={{ color: agreed ? 'success.main' : 'text.disabled' }}
                   />
                   <Typography variant="body2" sx={{ flex: 1 }}>
-                    {ch.label}
+                    {t(ch.label)}
                   </Typography>
-                  <Tooltip title={at ? `Changed ${fDateTime(at)} (see History for who)` : ''}>
+                  <Tooltip
+                    title={
+                      at ? t('Changed {{date}} (see History for who)', { date: fDateTime(at) }) : ''
+                    }
+                  >
                     <Label variant="soft" color={agreed ? 'success' : 'default'}>
-                      {agreed ? 'Agreed' : 'Not agreed'}
+                      {agreed ? t('Agreed') : t('Not agreed')}
                     </Label>
                   </Tooltip>
                 </Box>
@@ -353,8 +376,8 @@ export function ClientDetailView({ id }) {
             }
             sx={{ px: 3, boxShadow: (theme) => `inset 0 -2px 0 0 ${theme.vars.palette.divider}` }}
           >
-            {TABS.map((t) => (
-              <Tab key={t.value} value={t.value} label={t.label} />
+            {TABS.map((item) => (
+              <Tab key={item.value} value={item.value} label={t(item.label)} />
             ))}
           </Tabs>
           <Box sx={{ p: 3 }}>
@@ -365,12 +388,12 @@ export function ClientDetailView({ id }) {
                 table="clients"
                 id={id}
                 related={[{ table: 'client_notes', column: 'client_id', values: [id] }]}
-                recordLabels={{ client_notes: () => 'Note' }}
-                fieldLabels={HISTORY_FIELD_LABELS}
+                recordLabels={{ client_notes: () => t('Note') }}
+                fieldLabels={historyFieldLabels}
                 hiddenFields={HISTORY_HIDDEN}
                 lookups={{
-                  tag_ids: Object.fromEntries(tags.map((t) => [t.id, t.name])),
-                  language: CLIENT_LANGUAGES,
+                  tag_ids: Object.fromEntries(tags.map((tag) => [tag.id, tag.name])),
+                  language: languageNames,
                 }}
               />
             )}
@@ -383,8 +406,10 @@ export function ClientDetailView({ id }) {
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
-        title={`Delete ${c.full_name}?`}
-        content="Their past sales stay. They can be restored from the client list's Deleted filter; their phone number is free for another client meanwhile."
+        title={t('Delete {{name}}?', { name: c.full_name })}
+        content={t(
+          'Their past sales stay. They can be restored from the client list’s Deleted filter; their phone number is free for another client meanwhile.'
+        )}
         action={
           <Button
             variant="contained"
@@ -392,7 +417,7 @@ export function ClientDetailView({ id }) {
             loading={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />

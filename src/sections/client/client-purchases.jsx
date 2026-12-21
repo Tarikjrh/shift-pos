@@ -17,6 +17,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDateTime } from 'src/utils/format-time';
 
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 import { posKeys, SALE_STATUSES, getErrorMessage, fetchClientSales } from 'src/api';
 
 import { Label } from 'src/components/label';
@@ -30,8 +31,17 @@ import { usePermissions } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
 
+// the sale statuses' labels (SALE_STATUSES belongs to the sales area)
+const STATUS_LABELS = {
+  completed: tKey('Completed'),
+  partially_refunded: tKey('Partly refunded'),
+  refunded: tKey('Refunded'),
+  voided: tKey('Voided'),
+};
+
 /** A client's sales (the ones the viewer may see: all with sales.view_all, else their own). */
 export function ClientPurchases({ clientId }) {
+  const { t } = useTranslate('clients');
   const router = useRouter();
   const { canAny } = usePermissions();
   const { format } = useCurrencies();
@@ -46,8 +56,8 @@ export function ClientPurchases({ clientId }) {
   if (!sales.data.length) {
     return (
       <EmptyContent
-        title="No purchases yet"
-        description="Sales made at the till with this client attached are listed here."
+        title={t('No purchases yet')}
+        description={t('Sales made at the till with this client attached are listed here.')}
         sx={{ py: 6 }}
       />
     );
@@ -58,10 +68,10 @@ export function ClientPurchases({ clientId }) {
       <Table size="small">
         <TableHead>
           <TableRow>
-            <TableCell>Receipt</TableCell>
-            <TableCell>Date</TableCell>
-            <TableCell align="right">Items</TableCell>
-            <TableCell align="right">Total</TableCell>
+            <TableCell>{t('Receipt')}</TableCell>
+            <TableCell>{t('Date')}</TableCell>
+            <TableCell align="right">{t('Items')}</TableCell>
+            <TableCell align="right">{t('Total')}</TableCell>
             <TableCell />
             <TableCell />
           </TableRow>
@@ -80,14 +90,14 @@ export function ClientPurchases({ clientId }) {
               <TableCell align="right">{format(s.total, s.currency)}</TableCell>
               <TableCell>
                 <Label variant="soft" color={SALE_STATUSES[s.status]?.color ?? 'default'}>
-                  {SALE_STATUSES[s.status]?.label ?? s.status}
+                  {STATUS_LABELS[s.status] ? t(STATUS_LABELS[s.status]) : s.status}
                 </Label>
               </TableCell>
               <TableCell align="right">
-                <Tooltip title="Print receipt">
+                <Tooltip title={t('Print receipt')}>
                   <IconButton
                     size="small"
-                    aria-label={`Print receipt ${s.number}`}
+                    aria-label={t('Print receipt {{number}}', { number: s.number })}
                     onClick={(e) => {
                       e.stopPropagation();
                       printSaleCopy(s.id).catch((err) => toast.error(getErrorMessage(err)));
