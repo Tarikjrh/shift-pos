@@ -26,7 +26,7 @@
 | **Reports & dashboard** | 35 reports (sales, currency, profit, inventory, purchasing, clients, staff, cash, tax) run in Postgres: filters in the URL (period, day/week/month, location, staff, category, currency, days), chart, server-side sorted and paged grid with totals, CSV of the whole filtered result built by the server, PDF. Base currency except tenders and cash drawers (per currency). Profit and tax need `reports.financial`; costs only for people who see them. Dashboard: today's sales vs yesterday, last 14 days, today by hour, top sellers, live tills, exchange rates, low stock |
 | **Desktop app** | Electron for Windows + macOS loading the bundled app (`app://shiftpos`, sandboxed, `window.shiftpos` bridge only). First launch: type the business's web address → its `/tenant.json` is checked and kept on the device. Silent printing to a named printer, or raw ESC/POS (receipt rendered as a 203 dpi image + cut) to a USB/network thermal printer; cash drawer pulse through the printer; serial barcode scanners (plus keyboard scanners). Per-device hardware settings and a test page (Settings > Hardware). Installers: NSIS + DMG, signing/notarization and auto-update wired to env vars (docs/ELECTRON.md) |
 | **Security** | Schema-wide security tests (RLS everywhere, nothing for signed-out users but branding / setup status / the till's lock screen, definer internals closed, read-only views, hidden costs) and a role-by-role suite (Admin, Manager, Staff at two stores, Warehouse, Client, a signed-in stranger, custom roles). History (audit log) follows the rules of the table each row came from |
-| **Tests** | 965 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
+| **Tests** | 971 database tests (pgTAP, on the dev project), 274 unit tests (Vitest) |
 
 **Dev setup:** the app talks to a dedicated test Supabase project (`.env`); `yarn db:dev:push|test|query|functions`. Docker is only needed for the database test runner. See `supabase/README.md` and `scripts/tenants/README.md`.
 
@@ -203,10 +203,10 @@ Each tenant database has a single `business` row (name, logo, settings) instead 
    - **PIN sign-in only:** no email needed; the login uses an internal address they never see.
 4. **Tills:** a manager registers a device to a store (Settings → Tills). The device keeps a secret token (only its hash is stored).
 5. **Staff at the till:** "Who's working?" → tap your name → **4–6 digit PIN** → signed in. The `pin-login` Edge Function checks the device, the PIN and that the person works at that store, then returns a **real session for that person** (never a shared till account), so permissions and history always show who did what. **Lock** in the header switches user.
-   - PINs are **unique per business**, trivial PINs are refused, stored as bcrypt hashes in the private schema.
+   - PINs are per person (two people may share one: every PIN check picks the person first), trivial PINs are refused, stored as bcrypt hashes in the private schema.
    - **5 wrong PINs lock that person for 5 minutes.**
    - Everyone can set their own PIN (account menu); managers set PINs for staff.
-6. **Manager approval:** `useManagerApproval().ensure(permission, reason)` passes straight through if the person has the permission; otherwise it asks for a manager PIN and returns an approval that is **single-use, tied to the person who asked and the permission, and expires in 2 minutes**. Actions (refunds, discounts…) consume it and record the approver. 5 wrong approval PINs lock approvals on that till for 5 minutes.
+6. **Manager approval:** `useManagerApproval().ensure(permission, reason)` passes straight through if the person has the permission; otherwise the manager taps their name (`approval_staff`: who at this store has the permission and a PIN) and enters their PIN (`approve_with_pin`), which returns an approval that is **single-use, tied to the person who asked and the permission, and expires in 2 minutes**. Actions (refunds, discounts…) consume it and record the approver. Wrong approval PINs count against that manager (5 lock them for 5 minutes, shared with PIN sign-in) and the till (5 in a row lock its approvals for 5 minutes), and go to the sign-in log.
 7. **Sign-in log** (Staff → Sign-ins): every PIN attempt (success, wrong PIN, locked out, not allowed here) with till and store, plus email/password sign-ins. Append-only.
 8. Later: auto-lock after X minutes idle; staff badge/barcode login.
 
@@ -579,9 +579,10 @@ These are not built in v1, but the v1 schema leaves room for them so they slot i
 
 ## 18. Open questions ❓
 
-- **Manager PINs can be learned by a cashier.** PINs must be unique, so `set_staff_pin` answers "someone else already uses that PIN"; a cashier can try every PIN on their own account and collect the PINs in use, and `approve_with_pin` finds the manager by PIN alone (5 wrong tries lock a till for 5 minutes, no limit across tills). Options: approvals pick the manager's name first and PINs stop being unique, or limit and log "PIN taken" answers per person. Needs a decision.
+None right now. New questions go here as they come up.
 
 **Known limits to revisit (phase 10, security):**
+- ~~Manager PINs could be learned by a cashier~~ (PINs had to be unique, so setting your own PIN told you which PINs were taken, and approvals found the manager by PIN alone): fixed, approvals pick the manager first and PINs are no longer unique (`20261228020000_pin_approvals`). Checked in the browser: the picker and PIN pad (list stubbed in the page, since only the admin has an approval PIN on dev) and the empty-list message; approving with a real PIN is database-tested only.
 - Found and fixed by the suite: History (audit log) showed salaries and payslips to managers, hidden costs to people without cost rights and rows from every store; `set_staff_pin` let any signed-in user set the PIN of staff without a login; a delete-only right (custom roles) allowed editing any column; signed-out users kept table rights (RLS returned nothing, but one wrong policy would have leaked); signed-in users could run internal definer functions in `private` (not reachable through the API, which serves only `public`).
 - Someone signed in who isn't staff (sign-ups left open, or a removed person until their token expires) reads the business row, currencies and rates, role names, permissions and tax classes. Keep public sign-ups off on every tenant.
 - Role, store or status changes reach a person's permissions at their next token refresh (up to the JWT expiry, 1 hour by default). Shorten the JWT expiry in Supabase Auth settings if that's too long.
