@@ -13,6 +13,7 @@ import DialogContent from '@mui/material/DialogContent';
 
 import { hardware } from 'src/hardware';
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 import { voidSale, isTillDevice, getErrorMessage } from 'src/api';
 
 import { ApprovalCancelled } from 'src/sections/till/manager-approval';
@@ -39,6 +40,7 @@ export function cashBack(payments = [], change = []) {
 
 /** Void a sale (open till session only): everything is reversed. */
 export function SaleVoidDialog({ detail, approval, onClose, onDone }) {
+  const { t } = useTranslate('sales');
   const { sale, payments, change } = detail;
   const { format } = useCurrencies();
   const [reason, setReason] = useState('');
@@ -50,7 +52,10 @@ export function SaleVoidDialog({ detail, approval, onClose, onDone }) {
   const submit = useMutation({
     meta: { silent: true },
     mutationFn: async () => {
-      const { approvalId } = await approval.ensure('sales.void', `Void ${sale.number}.`);
+      const { approvalId } = await approval.ensure(
+        'sales.void',
+        t('Void {{number}}.', { number: sale.number })
+      );
       return voidSale({
         saleId: sale.id,
         reason: reason.trim(),
@@ -68,36 +73,40 @@ export function SaleVoidDialog({ detail, approval, onClose, onDone }) {
 
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={submit.isPending ? undefined : onClose}>
-      <DialogTitle>Void {sale.number}?</DialogTitle>
+      <DialogTitle>{t('Void {{number}}?', { number: sale.number })}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            The sale is cancelled as if it never happened: stock goes back, the client loses the
-            visit, and its cash leaves the till&apos;s expected cash.
+            {t(
+              'The sale is cancelled as if it never happened: stock goes back, the client loses the visit, and its cash leaves the till’s expected cash.'
+            )}
           </Typography>
           {back.length > 0 && (
             <Alert severity="info">
-              Hand back {back.map((b) => format(b.amount, b.currency)).join(' + ')} in cash.
+              {t('Hand back {{amount}} in cash.', {
+                amount: back.map((b) => format(b.amount, b.currency)).join(' + '),
+              })}
             </Alert>
           )}
           {other.length > 0 && (
             <Alert severity="warning">
-              Reverse{' '}
-              {other
-                .map(
-                  (p) => `${METHOD_LABELS[p.method] ?? p.method} ${format(p.amount, p.currency)}`
-                )
-                .join(', ')}{' '}
-              on the terminal or bank too: voiding here doesn&apos;t do it.
+              {t('Reverse {{payments}} on the terminal or bank too: voiding here doesn’t do it.', {
+                payments: other
+                  .map(
+                    (p) =>
+                      `${METHOD_LABELS[p.method] ? t(METHOD_LABELS[p.method]) : p.method} ${format(p.amount, p.currency)}`
+                  )
+                  .join(t(', ')),
+              })}
             </Alert>
           )}
           <TextField
             required
             autoFocus
-            label="Reason"
+            label={t('Reason')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Rang up the wrong items"
+            placeholder={t('e.g. Rang up the wrong items')}
             slotProps={{ htmlInput: { maxLength: 500 } }}
           />
           {error && <Alert severity="error">{error}</Alert>}
@@ -105,7 +114,7 @@ export function SaleVoidDialog({ detail, approval, onClose, onDone }) {
       </DialogContent>
       <DialogActions>
         <Button color="inherit" onClick={onClose} disabled={submit.isPending}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="contained"
@@ -117,7 +126,7 @@ export function SaleVoidDialog({ detail, approval, onClose, onDone }) {
             submit.mutate();
           }}
         >
-          Void sale
+          {t('Void sale')}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,3 +1,5 @@
+// i18n-namespace: sales
+import { tKey } from 'src/locales/t-key';
 import { getTillDevice } from 'src/tenant';
 
 import { applyListParams } from './list';
@@ -16,11 +18,12 @@ export const saleKeys = {
   staff: (locationId) => ['sales', 'staff', locationId ?? 'all'],
 };
 
+/** label: a translation key of the `sales` namespace (show it with t(label)). */
 export const SALE_STATUSES = {
-  completed: { label: 'Completed', color: 'success' },
-  partially_refunded: { label: 'Partly refunded', color: 'warning' },
-  refunded: { label: 'Refunded', color: 'warning' },
-  voided: { label: 'Voided', color: 'error' },
+  completed: { label: tKey('Completed'), color: 'success' },
+  partially_refunded: { label: tKey('Partly refunded'), color: 'warning' },
+  refunded: { label: tKey('Refunded'), color: 'warning' },
+  voided: { label: tKey('Voided'), color: 'error' },
 };
 
 const tillToken = () => getTillDevice()?.token ?? null;

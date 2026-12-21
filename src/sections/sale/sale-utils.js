@@ -1,16 +1,27 @@
+// i18n-namespace: sales
+import { tKey, fixedT } from 'src/locales/t-key';
+
 // ----------------------------------------------------------------------
 // Pure helpers for the sales screens (unit-tested in sale-utils.test.js).
+// Labels are translation keys: show them with t(label).
 // ----------------------------------------------------------------------
 
-export const METHOD_LABELS = { cash: 'Cash', card: 'Card', transfer: 'Transfer', other: 'Other' };
+const t = fixedT('sales');
+
+export const METHOD_LABELS = {
+  cash: tKey('Cash'),
+  card: tKey('Card'),
+  transfer: tKey('Transfer'),
+  other: tKey('Other'),
+};
 
 export const SALE_PERIODS = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  last7: 'Last 7 days',
-  last30: 'Last 30 days',
-  this_month: 'This month',
-  last_month: 'Last month',
+  today: tKey('Today'),
+  yesterday: tKey('Yesterday'),
+  last7: tKey('Last 7 days'),
+  last30: tKey('Last 30 days'),
+  this_month: tKey('This month'),
+  last_month: tKey('Last month'),
 };
 
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -39,27 +50,46 @@ export function periodRange(key, now = new Date()) {
   return range ? { from: range[0].toISOString(), to: range[1].toISOString() } : null;
 }
 
-const name = (value) => value?.name ?? 'nobody';
+const name = (value) => value?.name ?? t('nobody');
+const client = (value) => value?.name ?? t('walk-in');
+const method = (value) =>
+  METHOD_LABELS[value?.method] ? t(METHOD_LABELS[value.method]) : value?.method;
 
-/** One line of a revision's changes, in words. */
+/** One line of a revision's changes, in words (in the current language). */
 export function describeChange(change) {
   switch (change.field) {
     case 'client':
-      return `Client: ${change.from?.name ?? 'walk-in'} → ${change.to?.name ?? 'walk-in'}`;
+      return t('Client: {{from}} → {{to}}', { from: client(change.from), to: client(change.to) });
     case 'note':
-      return change.to ? `Note: “${change.to}”` : 'Note removed';
+      return change.to ? t('Note: “{{note}}”', { note: change.to }) : t('Note removed');
     case 'seller':
-      return `${change.item}: sold by ${name(change.from)} → ${name(change.to)}`;
+      return t('{{item}}: sold by {{from}} → {{to}}', {
+        item: change.item,
+        from: name(change.from),
+        to: name(change.to),
+      });
     case 'payment': {
-      const from = METHOD_LABELS[change.from?.method] ?? change.from?.method;
-      const to = METHOD_LABELS[change.to?.method] ?? change.to?.method;
-      const ref =
-        change.to?.reference && change.to.reference !== change.from?.reference
-          ? ` (ref ${change.to.reference})`
-          : '';
-      return from === to
-        ? `${change.currency} ${from} payment: reference ${change.to?.reference ?? 'removed'}`
-        : `${change.currency} payment: ${from} → ${to}${ref}`;
+      const from = method(change.from);
+      const to = method(change.to);
+      const { currency } = change;
+      const reference = change.to?.reference;
+      if (change.from?.method === change.to?.method) {
+        return reference
+          ? t('{{currency}} {{method}} payment: reference {{reference}}', {
+              currency,
+              method: to,
+              reference,
+            })
+          : t('{{currency}} {{method}} payment: reference removed', { currency, method: to });
+      }
+      return reference && reference !== change.from?.reference
+        ? t('{{currency}} payment: {{from}} → {{to}} (ref {{reference}})', {
+            currency,
+            from,
+            to,
+            reference,
+          })
+        : t('{{currency}} payment: {{from}} → {{to}}', { currency, from, to });
     }
     default:
       return change.field;

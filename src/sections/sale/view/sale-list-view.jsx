@@ -12,6 +12,7 @@ import { useRouter } from 'src/routes/hooks';
 import { fDateTime } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useCurrencies, useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   saleKeys,
@@ -27,6 +28,7 @@ import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 
 import {
   formatQty,
+  ALL_LOCATIONS,
   locationFilterDef,
   resolveLocationFilter,
 } from 'src/sections/inventory/stock-utils';
@@ -40,6 +42,7 @@ import { periodRange, SALE_PERIODS, METHOD_LABELS } from '../sale-utils';
 const DEFAULT_SORT = { field: 'completed_at', direction: 'desc' };
 
 export function SaleListView() {
+  const { t } = useTranslate('sales');
   const router = useRouter();
   const { can } = usePermissions();
   const { format, currencies } = useCurrencies();
@@ -82,39 +85,51 @@ export function SaleListView() {
 
   const firstRow = table.gridProps.rows?.[0];
 
+  const locationDef = locationFilterDef({
+    locations: working.locations,
+    working: working.location,
+    label: t('Location'),
+  });
+
   const filterDefs = [
     {
-      ...locationFilterDef({ locations: working.locations, working: working.location }),
+      ...locationDef,
       // a client's or a session's sales are looked up in every store unless one is picked
-      ...((table.filters.session || table.filters.client) && { allLabel: 'All locations' }),
+      allLabel:
+        working.location && !table.filters.session && !table.filters.client
+          ? t('Working location · {{name}}', { name: working.location.name })
+          : t('All locations'),
+      options: locationDef.options.map((o) =>
+        o.value === ALL_LOCATIONS ? { ...o, label: t('All locations') } : o
+      ),
     },
     {
       key: 'period',
-      label: 'When',
-      allLabel: 'Any time',
+      label: t('When'),
+      allLabel: t('Any time'),
       minWidth: 150,
-      options: Object.entries(SALE_PERIODS).map(([value, label]) => ({ value, label })),
+      options: Object.entries(SALE_PERIODS).map(([value, label]) => ({ value, label: t(label) })),
     },
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any status',
+      label: t('Status'),
+      allLabel: t('Any status'),
       minWidth: 150,
-      options: Object.entries(SALE_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+      options: Object.entries(SALE_STATUSES).map(([value, s]) => ({ value, label: t(s.label) })),
     },
     {
       key: 'method',
-      label: 'Paid by',
-      allLabel: 'Any method',
+      label: t('Paid by'),
+      allLabel: t('Any method'),
       minWidth: 140,
-      options: Object.entries(METHOD_LABELS).map(([value, label]) => ({ value, label })),
+      options: Object.entries(METHOD_LABELS).map(([value, label]) => ({ value, label: t(label) })),
     },
     ...(currencies.length > 1
       ? [
           {
             key: 'currency',
-            label: 'Paid in',
-            allLabel: 'Any currency',
+            label: t('Paid in'),
+            allLabel: t('Any currency'),
             minWidth: 140,
             options: currencies.map((c) => ({ value: c.code, label: c.code })),
           },
@@ -124,12 +139,15 @@ export function SaleListView() {
       ? [
           {
             key: 'seller',
-            label: 'Seller',
-            allLabel: 'Anyone',
+            label: t('Seller'),
+            allLabel: t('Anyone'),
             minWidth: 170,
             options: (staff.data ?? []).map((s) => ({
               value: s.id,
-              label: s.status === 'active' ? s.display_name : `${s.display_name} (inactive)`,
+              label:
+                s.status === 'active'
+                  ? s.display_name
+                  : t('{{name}} (inactive)', { name: s.display_name }),
             })),
           },
         ]
@@ -141,13 +159,13 @@ export function SaleListView() {
     ...filterDefs,
     {
       key: 'client',
-      label: 'Client',
-      formatValue: (v) => (firstRow?.client_id === v ? firstRow.client_name : 'One client'),
+      label: t('Client'),
+      formatValue: (v) => (firstRow?.client_id === v ? firstRow.client_name : t('One client')),
     },
     {
       key: 'session',
-      label: 'Till session',
-      formatValue: (v) => (firstRow?.session_id === v ? firstRow.session_number : 'One session'),
+      label: t('Till session'),
+      formatValue: (v) => (firstRow?.session_id === v ? firstRow.session_number : t('One session')),
     },
   ];
 
@@ -156,7 +174,7 @@ export function SaleListView() {
   const columns = [
     {
       field: 'number',
-      headerName: 'Receipt',
+      headerName: t('Receipt'),
       width: 170,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
@@ -169,7 +187,7 @@ export function SaleListView() {
     },
     {
       field: 'client_name',
-      headerName: 'Client',
+      headerName: t('Client'),
       flex: 1,
       minWidth: 160,
       renderCell: ({ row }) =>
@@ -179,13 +197,13 @@ export function SaleListView() {
           </Typography>
         ) : (
           <Typography variant="body2" sx={{ color: 'text.disabled' }}>
-            Walk-in
+            {t('Walk-in')}
           </Typography>
         ),
     },
     {
       field: 'staff_name',
-      headerName: 'Cashier',
+      headerName: t('Cashier'),
       flex: 0.8,
       minWidth: 130,
       renderCell: ({ row }) => (
@@ -201,29 +219,34 @@ export function SaleListView() {
     },
     {
       field: 'payment_methods',
-      headerName: 'Paid',
+      headerName: t('Paid'),
       width: 150,
       sortable: false,
       renderCell: ({ row }) => (
         <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
-          {(row.payment_methods ?? []).map((m) => METHOD_LABELS[m] ?? m).join(', ') || '—'}
+          {(row.payment_methods ?? [])
+            .map((m) => (METHOD_LABELS[m] ? t(METHOD_LABELS[m]) : m))
+            .join(t(', ')) || '—'}
           {row.payment_currencies?.length > 1 ? ` · ${row.payment_currencies.join(' + ')}` : ''}
         </Typography>
       ),
     },
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 140,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ gap: 0.5, display: 'flex', alignItems: 'center' }}>
           <Label variant="soft" color={SALE_STATUSES[row.status]?.color ?? 'default'}>
-            {SALE_STATUSES[row.status]?.label ?? row.status}
+            {SALE_STATUSES[row.status] ? t(SALE_STATUSES[row.status].label) : row.status}
           </Label>
           {row.revision_count > 0 && (
-            <Label variant="outlined" title={`Edited ${row.revision_count}×`}>
-              Edited
+            <Label
+              variant="outlined"
+              title={t('Edited {{count}} times', { count: row.revision_count })}
+            >
+              {t('Edited')}
             </Label>
           )}
         </Box>
@@ -231,7 +254,7 @@ export function SaleListView() {
     },
     {
       field: 'item_count',
-      headerName: 'Items',
+      headerName: t('Items'),
       width: 70,
       align: 'right',
       headerAlign: 'right',
@@ -240,7 +263,7 @@ export function SaleListView() {
     },
     {
       field: 'total',
-      headerName: 'Total',
+      headerName: t('Total'),
       width: 140,
       align: 'right',
       headerAlign: 'right',
@@ -258,7 +281,7 @@ export function SaleListView() {
           </Typography>
           {Number(row.refunded_total) > 0 && (
             <Typography variant="caption" sx={{ color: 'warning.main' }}>
-              −{format(row.refunded_total, row.currency)} refunded
+              {t('−{{amount}} refunded', { amount: format(row.refunded_total, row.currency) })}
             </Typography>
           )}
         </Box>
@@ -269,18 +292,18 @@ export function SaleListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Sales"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Sales' }]}
+        heading={t('Sales')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Sales') }]}
         sx={{ mb: 3 }}
       />
 
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search receipt number, client, phone or cashier…"
+          searchPlaceholder={t('Search receipt number, client, phone or cashier…')}
           filters={filterDefs}
         />
-        <ListFiltersResult table={table} filters={chipDefs} />
+        <ListFiltersResult table={table} filters={chipDefs} searchLabel={t('Search')} />
 
         {table.error && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>
@@ -298,10 +321,11 @@ export function SaleListView() {
           disableColumnMenu
           onRowClick={({ row }) => router.push(paths.dashboard.sales.detail(row.id))}
           localeText={{
+            ...gridLocaleText(),
             noRowsLabel:
               table.params.q || Object.keys(table.filters).length
-                ? 'Nothing matches these filters'
-                : 'No sales yet',
+                ? t('Nothing matches these filters')
+                : t('No sales yet'),
           }}
           sx={{
             border: 0,

@@ -15,6 +15,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
 import { useCurrencies } from 'src/hooks';
+import { useTranslate } from 'src/locales';
 import { saleKeys, editSale, getErrorMessage, fetchSaleStaffOptions } from 'src/api';
 
 import { formatQty } from 'src/sections/inventory/stock-utils';
@@ -32,6 +33,7 @@ import { saleChanges, METHOD_LABELS } from './sale-utils';
  * (only while its till session is open). Every save is a revision with a reason.
  */
 export function SaleEditDialog({ detail, approval, onClose, onDone }) {
+  const { t } = useTranslate('sales');
   const { sale, items, payments, rules } = detail;
   const { format } = useCurrencies();
   const { can } = usePermissions();
@@ -68,7 +70,10 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
     meta: { silent: true },
     mutationFn: async () => {
       const permission = rules.edit_permission;
-      const { approvalId } = await approval.ensure(permission, `Change ${sale.number}.`);
+      const { approvalId } = await approval.ensure(
+        permission,
+        t('Change {{number}}.', { number: sale.number })
+      );
       return editSale({
         saleId: sale.id,
         changes,
@@ -87,7 +92,11 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
     ...(staff.data ?? []),
     ...items
       .filter((i) => i.staff_id && !(staff.data ?? []).some((s) => s.id === i.staff_id))
-      .map((i) => ({ id: i.staff_id, display_name: i.staff_name ?? 'Someone', status: 'other' })),
+      .map((i) => ({
+        id: i.staff_id,
+        display_name: i.staff_name ?? t('Someone'),
+        status: 'other',
+      })),
   ].filter((s, index, list) => list.findIndex((x) => x.id === s.id) === index);
 
   if (picking) {
@@ -101,23 +110,24 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
 
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={submit.isPending ? undefined : onClose}>
-      <DialogTitle>Edit {sale.number}</DialogTitle>
+      <DialogTitle>{t('Edit {{number}}', { number: sale.number })}</DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ pt: 1 }}>
           {rules.edit_permission === 'sales.edit_after_close' && (
             <Alert severity="info">
-              This sale&apos;s till session is closed: changes are kept as a revision, and its
-              payments stay as they are.
+              {t(
+                'This sale’s till session is closed: changes are kept as a revision, and its payments stay as they are.'
+              )}
             </Alert>
           )}
 
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>
-              Client
+              {t('Client')}
             </Typography>
             <Box sx={{ gap: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
               <Typography sx={{ flex: 1 }}>
-                {client ? client.name : <span style={{ opacity: 0.6 }}>Walk-in</span>}
+                {client ? client.name : <span style={{ opacity: 0.6 }}>{t('Walk-in')}</span>}
               </Typography>
               <Button
                 size="small"
@@ -125,7 +135,7 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
                 disabled={hasRefunds || !can('clients.view')}
                 onClick={() => setPicking(true)}
               >
-                {client ? 'Change' : 'Add client'}
+                {client ? t('Change client') : t('Add client')}
               </Button>
               {client && (
                 <Button
@@ -134,19 +144,19 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
                   disabled={hasRefunds}
                   onClick={() => setClient(null)}
                 >
-                  Walk-in
+                  {t('Walk-in')}
                 </Button>
               )}
             </Box>
             {hasRefunds && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                This sale has refunds, so its client can&apos;t change.
+                {t('This sale has refunds, so its client can’t change.')}
               </Typography>
             )}
           </Box>
 
           <TextField
-            label="Note"
+            label={t('Note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             multiline
@@ -156,7 +166,7 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
 
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>
-              Who sold each item
+              {t('Who sold each item')}
             </Typography>
             <Stack spacing={1.5}>
               {items.map((item) => (
@@ -171,12 +181,15 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
                     value={sellers[item.id] ?? ''}
                     onChange={(e) => setSellers((s) => ({ ...s, [item.id]: e.target.value }))}
                     sx={{ width: 200 }}
-                    slotProps={{ htmlInput: { 'aria-label': `Seller of ${item.name}` } }}
+                    slotProps={{
+                      htmlInput: { 'aria-label': t('Seller of {{name}}', { name: item.name }) },
+                    }}
                   >
                     {staffOptions.map((s) => (
                       <MenuItem key={s.id} value={s.id}>
-                        {s.display_name}
-                        {s.status === 'inactive' ? ' (inactive)' : ''}
+                        {s.status === 'inactive'
+                          ? t('{{name}} (inactive)', { name: s.display_name })
+                          : s.display_name}
                       </MenuItem>
                     ))}
                   </TextField>
@@ -188,14 +201,15 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
           {rules.payments_editable && payments.length > 0 && (
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-                Payments
+                {t('Payments')}
               </Typography>
               <Typography
                 variant="caption"
                 sx={{ display: 'block', mb: 1, color: 'text.secondary' }}
               >
-                Fix a payment rung up with the wrong method (amounts can&apos;t change: refund
-                instead). The till&apos;s expected cash follows.
+                {t(
+                  'Fix a payment rung up with the wrong method (amounts can’t change: refund instead). The till’s expected cash follows.'
+                )}
               </Typography>
               <Stack spacing={1.5}>
                 {payments.map((p) => (
@@ -214,17 +228,17 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
                         }))
                       }
                       sx={{ width: 130 }}
-                      slotProps={{ htmlInput: { 'aria-label': 'Payment method' } }}
+                      slotProps={{ htmlInput: { 'aria-label': t('Payment method') } }}
                     >
                       {Object.entries(METHOD_LABELS).map(([value, label]) => (
                         <MenuItem key={value} value={value}>
-                          {label}
+                          {t(label)}
                         </MenuItem>
                       ))}
                     </TextField>
                     <TextField
                       size="small"
-                      placeholder="Reference"
+                      placeholder={t('Reference')}
                       value={methods[p.id]?.reference ?? ''}
                       onChange={(e) =>
                         setMethods((m) => ({
@@ -244,13 +258,15 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
 
           <TextField
             required
-            label="Reason for the change"
+            label={t('Reason for the change')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 200 } }}
           />
           <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
-            Items, quantities and prices can&apos;t be edited: refund them (and ring up a new sale).
+            {t(
+              'Items, quantities and prices can’t be edited: refund them (and ring up a new sale).'
+            )}
           </Typography>
 
           {error && <Alert severity="error">{error}</Alert>}
@@ -258,7 +274,7 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
       </DialogContent>
       <DialogActions>
         <Button color="inherit" onClick={onClose} disabled={submit.isPending}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           variant="contained"
@@ -269,7 +285,7 @@ export function SaleEditDialog({ detail, approval, onClose, onDone }) {
             submit.mutate();
           }}
         >
-          Save changes
+          {t('Save changes')}
         </Button>
       </DialogActions>
     </Dialog>

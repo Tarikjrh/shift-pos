@@ -25,6 +25,7 @@ import { fDateTime } from 'src/utils/format-time';
 
 import { roundToStep } from 'src/money';
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   posKeys,
@@ -73,18 +74,18 @@ function Line({ label, value, strong, color }) {
 }
 
 const HISTORY_LABELS = {
-  client_id: 'Client',
-  staff_id: 'Cashier',
-  location_id: 'Store',
-  register_id: 'Till',
-  session_id: 'Till session',
-  refunded_total: 'Refunded',
-  revision_count: 'Revisions',
-  void_reason: 'Void reason',
-  voided_by: 'Voided by',
-  void_approved_by: 'Void approved by',
-  discount_approved_by: 'Discount approved by',
-  approved_by: 'Approved by',
+  client_id: tKey('Client'),
+  staff_id: tKey('Cashier'),
+  location_id: tKey('Store'),
+  register_id: tKey('Till'),
+  session_id: tKey('Till session'),
+  refunded_total: tKey('Refunded'),
+  revision_count: tKey('Revisions'),
+  void_reason: tKey('Void reason'),
+  voided_by: tKey('Voided by'),
+  void_approved_by: tKey('Void approved by'),
+  discount_approved_by: tKey('Discount approved by'),
+  approved_by: tKey('Approved by'),
 };
 
 /** Names for the ids the sale's history shows (what this screen already knows). */
@@ -124,6 +125,7 @@ function historyLookups(d) {
 const itemLabel = (i) => (i.variant_title ? `${i.name} · ${i.variant_title}` : i.name);
 
 export function SaleDetailView({ id }) {
+  const { t } = useTranslate('sales');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const { format } = useCurrencies();
@@ -172,14 +174,54 @@ export function SaleDetailView({ id }) {
   const canEdit = !!rules.edit_permission && reachable(rules.edit_permission);
 
   const otherRates = Object.entries(sale.rates ?? {}).filter(([code]) => code !== sale.currency);
+  const methodLabel = (method) => (METHOD_LABELS[method] ? t(METHOD_LABELS[method]) : method);
+  const rateText = (code, rate) =>
+    t('1 {{base}} = {{rate}} {{code}}', { base: sale.currency, rate: formatQty(rate), code });
+  const fieldLabels = Object.fromEntries(
+    Object.entries(HISTORY_LABELS).map(([field, label]) => [field, t(label)])
+  );
+
+  const voidedText = () => {
+    const vars = {
+      date: fDateTime(sale.voided_at),
+      name: sale.voided_by_name,
+      manager: sale.void_approved_by_name,
+      reason: sale.void_reason,
+    };
+    if (sale.voided_by_name && sale.void_approved_by_name)
+      return t('Voided {{date}} by {{name}} (approved by {{manager}}): “{{reason}}”', vars);
+    if (sale.voided_by_name) return t('Voided {{date}} by {{name}}: “{{reason}}”', vars);
+    if (sale.void_approved_by_name)
+      return t('Voided {{date}} (approved by {{manager}}): “{{reason}}”', vars);
+    return t('Voided {{date}}: “{{reason}}”', vars);
+  };
+
+  const discountLabel = () => {
+    const vars = { reason: sale.discount_reason, manager: sale.discount_approved_by_name };
+    if (sale.discount_reason && sale.discount_approved_by_name)
+      return t('Discounts ({{reason}}) · approved by {{manager}}', vars);
+    if (sale.discount_reason) return t('Discounts ({{reason}})', vars);
+    if (sale.discount_approved_by_name) return t('Discounts · approved by {{manager}}', vars);
+    return t('Discounts');
+  };
+
+  const clientLink = d.client ? (
+    can('clients.view') ? (
+      <Link component={RouterLink} href={paths.dashboard.clients.detail(d.client.id)}>
+        {d.client.name}
+      </Link>
+    ) : (
+      d.client.name
+    )
+  ) : null;
 
   return (
     <DashboardContent maxWidth="lg">
       <CustomBreadcrumbs
-        heading={`Sale ${sale.number}`}
+        heading={t('Sale {{number}}', { number: sale.number })}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Sales', href: paths.dashboard.sales.root },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Sales'), href: paths.dashboard.sales.root },
           { name: sale.number },
         ]}
         action={
@@ -189,7 +231,7 @@ export function SaleDetailView({ id }) {
               startIcon={<Iconify icon="solar:printer-minimalistic-bold" />}
               onClick={() => print(printSaleCopy(sale.id))}
             >
-              Print receipt
+              {t('Print receipt')}
             </Button>
             {can('audit.view') && (
               <Button
@@ -197,7 +239,7 @@ export function SaleDetailView({ id }) {
                 startIcon={<Iconify icon="solar:clock-circle-bold" />}
                 onClick={() => setHistory(true)}
               >
-                History
+                {t('History')}
               </Button>
             )}
             {canEdit && (
@@ -206,12 +248,12 @@ export function SaleDetailView({ id }) {
                 startIcon={<Iconify icon="solar:pen-bold" />}
                 onClick={() => setDialog('edit')}
               >
-                Edit
+                {t('Edit')}
               </Button>
             )}
             {canVoid && (
               <Button variant="outlined" color="error" onClick={() => setDialog('void')}>
-                Void
+                {t('Void')}
               </Button>
             )}
             {canRefund && (
@@ -221,7 +263,7 @@ export function SaleDetailView({ id }) {
                 startIcon={<Iconify icon="solar:reply-bold" />}
                 onClick={() => setDialog('refund')}
               >
-                Refund
+                {t('Refund')}
               </Button>
             )}
           </Box>
@@ -231,10 +273,7 @@ export function SaleDetailView({ id }) {
 
       {sale.status === 'voided' && (
         <Alert severity="error" sx={{ mb: 3 }}>
-          Voided {fDateTime(sale.voided_at)}
-          {sale.voided_by_name ? ` by ${sale.voided_by_name}` : ''}
-          {sale.void_approved_by_name ? ` (approved by ${sale.void_approved_by_name})` : ''}: “
-          {sale.void_reason}”
+          {voidedText()}
         </Alert>
       )}
 
@@ -247,10 +286,12 @@ export function SaleDetailView({ id }) {
           <Box sx={{ flex: 1 }}>
             <Box sx={{ mb: 1.5, gap: 1, display: 'flex', alignItems: 'center' }}>
               <Label variant="soft" color={status?.color ?? 'default'}>
-                {status?.label ?? sale.status}
+                {status ? t(status.label) : sale.status}
               </Label>
               {sale.revision_count > 0 && (
-                <Label variant="outlined">Edited {sale.revision_count}×</Label>
+                <Label variant="outlined">
+                  {t('Edited {{count}} times', { count: sale.revision_count })}
+                </Label>
               )}
             </Box>
             <Typography variant="subtitle1">{fDateTime(sale.completed_at)}</Typography>
@@ -258,29 +299,20 @@ export function SaleDetailView({ id }) {
               {sale.location_name} · {sale.register_name}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Till session{' '}
+              {t('Till session')}{' '}
               <Link
                 component={RouterLink}
                 href={`${paths.dashboard.sales.root}?session=${sale.session_id}`}
               >
                 {sale.session_number}
               </Link>{' '}
-              ({sale.session_open ? 'open' : 'closed'}) · cashier {sale.staff_name ?? '—'}
+              {sale.session_open
+                ? t('(open) · cashier {{name}}', { name: sale.staff_name ?? '—' })
+                : t('(closed) · cashier {{name}}', { name: sale.staff_name ?? '—' })}
             </Typography>
             <Typography variant="body2" sx={{ mt: 1 }}>
-              Client:{' '}
-              {d.client ? (
-                can('clients.view') ? (
-                  <Link component={RouterLink} href={paths.dashboard.clients.detail(d.client.id)}>
-                    {d.client.name}
-                  </Link>
-                ) : (
-                  d.client.name
-                )
-              ) : (
-                'walk-in'
-              )}
-              {d.client?.deleted ? ' (deleted)' : ''}
+              {t('Client:')} {clientLink ?? t('walk-in')}
+              {d.client?.deleted ? ` ${t('(deleted)')}` : ''}
             </Typography>
             {sale.note && (
               <Typography variant="body2" sx={{ mt: 1 }}>
@@ -290,28 +322,25 @@ export function SaleDetailView({ id }) {
           </Box>
 
           <Box sx={{ flex: 1 }}>
-            <Line label="Subtotal" value={money(sale.subtotal)} />
+            <Line label={t('Subtotal')} value={money(sale.subtotal)} />
             {Number(sale.discount_total) > 0 && (
-              <Line
-                label={`Discounts${sale.discount_reason ? ` (${sale.discount_reason})` : ''}${
-                  sale.discount_approved_by_name
-                    ? ` · approved by ${sale.discount_approved_by_name}`
-                    : ''
-                }`}
-                value={`−${money(sale.discount_total)}`}
-              />
+              <Line label={discountLabel()} value={`−${money(sale.discount_total)}`} />
             )}
             {sale.tax_enabled && Number(sale.tax_total) > 0 && (
               <Line
-                label={sale.prices_include_tax ? 'Tax included' : 'Tax'}
+                label={sale.prices_include_tax ? t('Tax included') : t('Tax')}
                 value={money(sale.tax_total)}
               />
             )}
-            <Line label="Total" value={money(sale.total)} strong color="text.primary" />
+            <Line label={t('Total')} value={money(sale.total)} strong color="text.primary" />
             {otherRates.map(([code, rate]) => (
               <Line
                 key={code}
-                label={`in ${code} (1 ${sale.currency} = ${formatQty(rate)})`}
+                label={t('in {{code}} (1 {{base}} = {{rate}})', {
+                  code,
+                  base: sale.currency,
+                  rate: formatQty(rate),
+                })}
                 value={money(
                   roundToStep(Number(sale.total) * Number(rate), cashStep(code) || 1),
                   code
@@ -319,17 +348,17 @@ export function SaleDetailView({ id }) {
               />
             ))}
             {Number(sale.rounding) !== 0 && (
-              <Line label="Cash rounding" value={money(sale.rounding)} />
+              <Line label={t('Cash rounding')} value={money(sale.rounding)} />
             )}
             {Number(sale.refunded_total) > 0 && (
               <>
                 <Line
-                  label="Refunded"
+                  label={t('Refunded')}
                   value={`−${money(sale.refunded_total)}`}
                   color="warning.main"
                 />
                 <Line
-                  label="Net"
+                  label={t('Net')}
                   value={money(Number(sale.total) - Number(sale.refunded_total))}
                   strong
                   color="text.primary"
@@ -341,18 +370,18 @@ export function SaleDetailView({ id }) {
       </Card>
 
       <Card sx={{ mb: 3 }}>
-        <CardHeader title="Items" sx={{ mb: 1 }} />
+        <CardHeader title={t('Items')} sx={{ mb: 1 }} />
         <TableContainer>
           <Table size="small" sx={{ minWidth: 720 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Item</TableCell>
-                <TableCell align="right">Qty</TableCell>
-                <TableCell align="right">Price</TableCell>
-                <TableCell align="right">Discount</TableCell>
-                {sale.tax_enabled && <TableCell align="right">Tax</TableCell>}
-                <TableCell align="right">Total</TableCell>
-                <TableCell>Sold by</TableCell>
+                <TableCell>{t('Item')}</TableCell>
+                <TableCell align="right">{t('Qty')}</TableCell>
+                <TableCell align="right">{t('Price')}</TableCell>
+                <TableCell align="right">{t('Discount')}</TableCell>
+                {sale.tax_enabled && <TableCell align="right">{t('Tax')}</TableCell>}
+                <TableCell align="right">{t('Total')}</TableCell>
+                <TableCell>{t('Sold by')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -361,7 +390,7 @@ export function SaleDetailView({ id }) {
                   <TableCell>
                     <Typography variant="body2">{itemLabel(i)}</Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      {[i.sku, i.product_type === 'service' ? 'Service' : null, i.note]
+                      {[i.sku, i.product_type === 'service' ? t('Service') : null, i.note]
                         .filter(Boolean)
                         .join(' · ')}
                     </Typography>
@@ -373,7 +402,7 @@ export function SaleDetailView({ id }) {
                         variant="caption"
                         sx={{ display: 'block', color: 'warning.main' }}
                       >
-                        {formatQty(i.refunded_quantity)} refunded
+                        {t('{{quantity}} refunded', { quantity: formatQty(i.refunded_quantity) })}
                       </Typography>
                     )}
                   </TableCell>
@@ -384,10 +413,12 @@ export function SaleDetailView({ id }) {
                         variant="caption"
                         sx={{ display: 'block', color: 'text.secondary' }}
                         title={
-                          i.price_approved_by_name ? `Approved by ${i.price_approved_by_name}` : ''
+                          i.price_approved_by_name
+                            ? t('Approved by {{name}}', { name: i.price_approved_by_name })
+                            : ''
                         }
                       >
-                        list {money(i.list_price)}
+                        {t('list {{price}}', { price: money(i.list_price) })}
                       </Typography>
                     )}
                   </TableCell>
@@ -429,12 +460,12 @@ export function SaleDetailView({ id }) {
       >
         <Card sx={{ p: 3 }}>
           <Typography variant="h6" sx={{ mb: 2 }}>
-            Payments
+            {t('Payments')}
           </Typography>
           {d.payments.map((p) => (
             <Line
               key={p.id}
-              label={`${METHOD_LABELS[p.method] ?? p.method} ${p.currency}${p.reference ? ` · ${p.reference}` : ''}${
+              label={`${methodLabel(p.method)} ${p.currency}${p.reference ? ` · ${p.reference}` : ''}${
                 p.currency !== sale.currency ? ` (= ${money(p.amount_base)})` : ''
               }`}
               value={money(p.amount, p.currency)}
@@ -443,32 +474,31 @@ export function SaleDetailView({ id }) {
           {d.change.map((c, index) => (
             <Line
               key={index}
-              label={`Change ${c.currency}`}
+              label={t('Change {{currency}}', { currency: c.currency })}
               value={`−${money(c.amount, c.currency)}`}
             />
           ))}
           <Divider sx={{ my: 1, borderStyle: 'dashed' }} />
-          <Line label="Paid" value={money(sale.paid_total)} />
+          <Line label={t('Paid')} value={money(sale.paid_total)} />
           {Number(sale.change_total) > 0 && (
-            <Line label="Change" value={`−${money(sale.change_total)}`} />
+            <Line label={t('Change')} value={`−${money(sale.change_total)}`} />
           )}
           {otherRates.length > 0 && (
             <Typography variant="caption" sx={{ mt: 1, display: 'block', color: 'text.secondary' }}>
-              Rates at the sale:{' '}
-              {otherRates
-                .map(([code, rate]) => `1 ${sale.currency} = ${formatQty(rate)} ${code}`)
-                .join(' · ')}
+              {t('Rates at the sale: {{rates}}', {
+                rates: otherRates.map(([code, rate]) => rateText(code, rate)).join(' · '),
+              })}
             </Typography>
           )}
         </Card>
 
         <Card sx={{ p: 3 }}>
           <Typography variant="h6" sx={{ mb: 2 }}>
-            Revisions
+            {t('Revisions')}
           </Typography>
           {d.revisions.length === 0 ? (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Never edited.
+              {t('Never edited.')}
             </Typography>
           ) : (
             <Stack spacing={2} divider={<Divider flexItem sx={{ borderStyle: 'dashed' }} />}>
@@ -479,7 +509,12 @@ export function SaleDetailView({ id }) {
                     {r.staff_name ? ` · ${r.staff_name}` : ''}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    “{r.reason}”{r.approved_by_name ? ` · approved by ${r.approved_by_name}` : ''}
+                    {r.approved_by_name
+                      ? t('“{{reason}}” · approved by {{name}}', {
+                          reason: r.reason,
+                          name: r.approved_by_name,
+                        })
+                      : t('“{{reason}}”', { reason: r.reason })}
                   </Typography>
                   {r.changes.map((c, index) => (
                     <Typography key={index} variant="body2">
@@ -495,7 +530,7 @@ export function SaleDetailView({ id }) {
 
       {d.refunds.length > 0 && (
         <Card sx={{ mb: 3 }}>
-          <CardHeader title="Refunds" sx={{ mb: 2 }} />
+          <CardHeader title={t('Refunds')} sx={{ mb: 2 }} />
           <Stack divider={<Divider sx={{ borderStyle: 'dashed' }} />}>
             {d.refunds.map((f) => (
               <Box key={f.id} sx={{ px: 3, pb: 2.5, pt: 0.5 }}>
@@ -506,10 +541,13 @@ export function SaleDetailView({ id }) {
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {[f.location_name, f.register_name, f.staff_name].filter(Boolean).join(' · ')}
-                      {f.approved_by_name ? ` · approved by ${f.approved_by_name}` : ''}
+                      {f.approved_by_name
+                        ? ` · ${t('approved by {{name}}', { name: f.approved_by_name })}`
+                        : ''}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 0.5 }}>
-                      “{f.reason}”{f.note ? ` ${f.note}` : ''}
+                      {t('“{{reason}}”', { reason: f.reason })}
+                      {f.note ? ` ${f.note}` : ''}
                     </Typography>
                   </Box>
                   <Typography variant="subtitle1">−{money(f.total)}</Typography>
@@ -519,7 +557,7 @@ export function SaleDetailView({ id }) {
                     startIcon={<Iconify icon="solar:printer-minimalistic-bold" width={16} />}
                     onClick={() => print(printRefundSlip(sale.id, f.id))}
                   >
-                    Slip
+                    {t('Slip')}
                   </Button>
                 </Box>
                 <Box sx={{ mt: 1, gap: 3, display: 'flex', flexWrap: 'wrap' }}>
@@ -527,25 +565,28 @@ export function SaleDetailView({ id }) {
                     {f.items.map((i) => (
                       <Typography key={i.sale_item_id} variant="body2">
                         {formatQty(i.quantity)} × {itemLabel(i)} · {money(i.amount)}
-                        {i.restock ? ' · back in stock' : ''}
+                        {i.restock ? ` · ${t('back in stock')}` : ''}
                       </Typography>
                     ))}
                   </Box>
                   <Box sx={{ minWidth: 200 }}>
                     {f.payments.length === 0 && (
                       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                        Nothing given back
+                        {t('Nothing given back')}
                       </Typography>
                     )}
                     {f.payments.map((p, index) => (
                       <Typography key={index} variant="body2">
-                        {METHOD_LABELS[p.method] ?? p.method}: {money(p.amount, p.currency)}
+                        {t('{{method}}: {{amount}}', {
+                          method: methodLabel(p.method),
+                          amount: money(p.amount, p.currency),
+                        })}
                         {p.reference ? ` · ${p.reference}` : ''}
                       </Typography>
                     ))}
                     {Number(f.rounding) !== 0 && (
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        Cash rounding {money(f.rounding)}
+                        {t('Cash rounding {{amount}}', { amount: money(f.rounding) })}
                       </Typography>
                     )}
                   </Box>
@@ -564,12 +605,18 @@ export function SaleDetailView({ id }) {
           onDone={(summary) => {
             setDialog(null);
             refresh();
-            toast.success(`Refund ${summary.number}: ${money(summary.total)}`, {
-              action: {
-                label: 'Print slip',
-                onClick: () => print(printRefundSlip(sale.id, summary.id)),
-              },
-            });
+            toast.success(
+              t('Refund {{number}}: {{amount}}', {
+                number: summary.number,
+                amount: money(summary.total),
+              }),
+              {
+                action: {
+                  label: t('Print slip'),
+                  onClick: () => print(printRefundSlip(sale.id, summary.id)),
+                },
+              }
+            );
           }}
         />
       )}
@@ -581,7 +628,7 @@ export function SaleDetailView({ id }) {
           onDone={() => {
             setDialog(null);
             refresh();
-            toast.success(`${sale.number} voided`);
+            toast.success(t('{{number}} voided', { number: sale.number }));
           }}
         />
       )}
@@ -593,7 +640,7 @@ export function SaleDetailView({ id }) {
           onDone={(result) => {
             setDialog(null);
             refresh();
-            toast.success(`Saved as revision ${result.revision_no}`);
+            toast.success(t('Saved as revision {{number}}', { number: result.revision_no }));
           }}
         />
       )}
@@ -602,15 +649,17 @@ export function SaleDetailView({ id }) {
       <HistoryDialog
         open={history}
         onClose={() => setHistory(false)}
-        title={`History of ${sale.number}`}
+        title={t('History of {{number}}', { number: sale.number })}
       >
         <RecordHistory
           table="sales"
           id={sale.id}
           related={[{ table: 'refunds', column: 'sale_id', values: [sale.id] }]}
-          recordLabels={{ refunds: (data) => `Refund ${data.number ?? ''}` }}
+          recordLabels={{
+            refunds: (data) => t('Refund {{number}}', { number: data.number ?? '' }),
+          }}
           hiddenFields={['rates', 'held_cart']}
-          fieldLabels={HISTORY_LABELS}
+          fieldLabels={fieldLabels}
           lookups={historyLookups(d)}
         />
       </HistoryDialog>
