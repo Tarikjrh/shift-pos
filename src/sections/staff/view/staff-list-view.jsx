@@ -13,6 +13,7 @@ import { paths } from 'src/routes/paths';
 
 import { useServerTable } from 'src/hooks';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import {
   roleKeys,
   staffKeys,
@@ -45,6 +46,7 @@ import { StaffFormDialog } from '../staff-form-dialog';
 const DEFAULT_SORT = { field: 'display_name', direction: 'asc' };
 
 export function StaffListView() {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { can, staffId: myStaffId } = usePermissions();
 
@@ -73,8 +75,8 @@ export function StaffListView() {
       queryClient.invalidateQueries({ queryKey: staffKeys.all });
       toast.success(
         mode === 'invite'
-          ? `Invite sent to ${staff.email}`
-          : `${staff.display_name} can now sign in at tills with their PIN`
+          ? t('Invite sent to {{email}}', { email: staff.email })
+          : t('{{name}} can now sign in at tills with their PIN', { name: staff.display_name })
       );
     },
   });
@@ -84,7 +86,7 @@ export function StaffListView() {
     onSuccess: (_d, staff) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.all });
       queryClient.invalidateQueries({ queryKey: roleKeys.all });
-      toast.success(`${staff.display_name} deleted`);
+      toast.success(t('{{name}} deleted', { name: staff.display_name }));
       setDeleting(null);
     },
   });
@@ -92,18 +94,18 @@ export function StaffListView() {
   const filterDefs = [
     {
       key: 'role',
-      label: 'Role',
-      allLabel: 'All roles',
+      label: t('Role'),
+      allLabel: t('All roles'),
       options: (roles.data ?? []).map((r) => ({ value: r.id, label: r.name })),
     },
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any status',
+      label: t('Status'),
+      allLabel: t('Any status'),
       minWidth: 140,
       options: [
-        { value: 'active', label: 'Active' },
-        { value: 'inactive', label: 'Inactive' },
+        { value: 'active', label: t('Active') },
+        { value: 'inactive', label: t('Inactive') },
       ],
     },
   ];
@@ -111,7 +113,7 @@ export function StaffListView() {
   const columns = [
     {
       field: 'display_name',
-      headerName: 'Name',
+      headerName: t('Name'),
       flex: 1.4,
       minWidth: 220,
       renderCell: ({ row }) => (
@@ -130,7 +132,7 @@ export function StaffListView() {
                   variant="caption"
                   sx={{ ml: 1, color: 'text.secondary' }}
                 >
-                  (you)
+                  {t('(you)')}
                 </Typography>
               )}
             </Typography>
@@ -143,7 +145,7 @@ export function StaffListView() {
     },
     {
       field: 'role',
-      headerName: 'Role',
+      headerName: t('Role'),
       flex: 0.8,
       minWidth: 120,
       sortable: false,
@@ -151,39 +153,39 @@ export function StaffListView() {
     },
     {
       field: 'locations',
-      headerName: 'Locations',
+      headerName: t('Locations'),
       flex: 1,
       minWidth: 160,
       sortable: false,
       valueGetter: (_v, row) =>
         row.all_locations || row.role?.permissions?.includes('*')
-          ? 'All locations'
+          ? t('All locations')
           : row.location_ids.map((id) => locationName[id] ?? '…').join(', '),
     },
     {
       field: 'access',
-      headerName: 'Sign-in',
+      headerName: t('Sign-in'),
       flex: 0.9,
       minWidth: 150,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ gap: 0.5, display: 'flex', alignItems: 'center', height: 1, flexWrap: 'wrap' }}>
           <Label variant="soft" color={row.user_id ? 'success' : 'default'}>
-            {row.user_id ? 'Login' : 'No login'}
+            {row.user_id ? t('Login') : t('No login')}
           </Label>
           <Label variant="soft" color={row.pin_set_at ? 'info' : 'default'}>
-            {row.pin_set_at ? 'PIN' : 'No PIN'}
+            {row.pin_set_at ? t('PIN') : t('No PIN')}
           </Label>
         </Box>
       ),
     },
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 110,
       renderCell: ({ row }) => (
         <Label variant="soft" color={row.status === 'active' ? 'success' : 'default'}>
-          {row.status === 'active' ? 'Active' : 'Inactive'}
+          {row.status === 'active' ? t('Active') : t('Inactive')}
         </Label>
       ),
     },
@@ -198,7 +200,7 @@ export function StaffListView() {
               key="edit"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label="Edit"
+              label={t('Edit')}
               onClick={() => setEditing(row)}
             />
           ),
@@ -207,7 +209,7 @@ export function StaffListView() {
               key="pin"
               showInMenu
               icon={<Iconify icon="solar:lock-password-bold" />}
-              label={row.pin_set_at ? 'Change PIN' : 'Set PIN'}
+              label={row.pin_set_at ? t('Change PIN') : t('Set PIN')}
               onClick={() => setPinFor(row)}
             />
           ),
@@ -216,7 +218,7 @@ export function StaffListView() {
               key="pay"
               showInMenu
               icon={<Iconify icon="solar:wad-of-money-bold" />}
-              label="Pay & commission"
+              label={t('Pay & commission')}
               onClick={() => setPayFor(row)}
             />
           ),
@@ -225,7 +227,7 @@ export function StaffListView() {
               key="invite"
               showInMenu
               icon={<Iconify icon="solar:letter-bold" />}
-              label="Invite by email"
+              label={t('Invite by email')}
               onClick={() => createLogin.mutate({ staffId: row.id, mode: 'invite', staff: row })}
             />
           ),
@@ -234,7 +236,7 @@ export function StaffListView() {
               key="pin-login"
               showInMenu
               icon={<Iconify icon="solar:monitor-smartphone-bold" />}
-              label="Allow PIN sign-in only"
+              label={t('Allow PIN sign-in only')}
               onClick={() => createLogin.mutate({ staffId: row.id, mode: 'pin', staff: row })}
             />
           ),
@@ -243,7 +245,7 @@ export function StaffListView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -255,8 +257,8 @@ export function StaffListView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Staff"
-        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Staff' }]}
+        heading={t('Staff')}
+        links={[{ name: t('Dashboard'), href: paths.dashboard.root }, { name: t('Staff') }]}
         action={
           can('staff.manage') && (
             <Button
@@ -264,7 +266,7 @@ export function StaffListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setEditing('new')}
             >
-              Add staff
+              {t('Add staff')}
             </Button>
           )
         }
@@ -276,7 +278,7 @@ export function StaffListView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, email or phone…"
+          searchPlaceholder={t('Search name, email or phone…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -296,7 +298,8 @@ export function StaffListView() {
           disableColumnMenu
           onRowDoubleClick={({ row }) => can('staff.manage') && setEditing(row)}
           localeText={{
-            noRowsLabel: table.params.q ? 'No staff match your search' : 'No staff yet',
+            ...gridLocaleText(),
+            noRowsLabel: table.params.q ? t('No staff match your search') : t('No staff yet'),
           }}
           sx={{ border: 0 }}
         />
@@ -325,8 +328,10 @@ export function StaffListView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`Delete ${deleting?.display_name}?`}
-        content="They can no longer sign in. Their sales and history stay, and an admin can restore them."
+        title={t('Delete {{name}}?', { name: deleting?.display_name })}
+        content={t(
+          'They can no longer sign in. Their sales and history stay, and an admin can restore them.'
+        )}
         action={
           <Button
             variant="contained"
@@ -334,7 +339,7 @@ export function StaffListView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />

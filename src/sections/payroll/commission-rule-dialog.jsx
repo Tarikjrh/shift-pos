@@ -16,6 +16,7 @@ import DialogContent from '@mui/material/DialogContent';
 import InputAdornment from '@mui/material/InputAdornment';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
+import { useTranslate } from 'src/locales';
 import { useBaseCurrency } from 'src/hooks';
 import { lineCommission } from 'src/payroll';
 import {
@@ -36,6 +37,7 @@ import { staffOptionLabel } from './payroll-shared';
 
 /** Add or edit a commission rule. rule: a commission_rule_list row, or null. */
 export function CommissionRuleDialog({ rule, staff = [], onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { currency: base, format: formatBase } = useBaseCurrency();
   const isNew = !rule;
@@ -87,7 +89,7 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
     meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: commissionKeys.all });
-      toast.success('Rule saved. It applies to sales from now on.');
+      toast.success(t('Rule saved. It applies to sales from now on.'));
       onClose();
     },
   });
@@ -107,22 +109,24 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
           if (ready) save.mutate();
         }}
       >
-        <DialogTitle>{isNew ? 'New commission rule' : 'Edit commission rule'}</DialogTitle>
+        <DialogTitle>{isNew ? t('New commission rule') : t('Edit commission rule')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {save.error && <Alert severity="error">{getErrorMessage(save.error)}</Alert>}
 
             <TextField
               select
-              label="Applies to"
+              label={t('Applies to')}
               value={scope}
               disabled={!isNew}
               onChange={(e) => setScope(e.target.value)}
-              helperText="The most specific rule wins: product, then category (or a parent category), then the seller’s default, then the business default."
+              helperText={t(
+                'The most specific rule wins: product, then category (or a parent category), then the seller’s default, then the business default.'
+              )}
             >
               {Object.entries(RULE_SCOPES).map(([key, label]) => (
                 <MenuItem key={key} value={key}>
-                  {label}
+                  {t(label)}
                 </MenuItem>
               ))}
             </TextField>
@@ -139,7 +143,7 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
                 onChange={(_e, v) => setProduct(v)}
                 onInputChange={(_e, v, reason) => reason === 'input' && setProductQuery(v)}
                 renderInput={(params) => (
-                  <TextField {...params} required label="Product or service" />
+                  <TextField {...params} required label={t('Product or service')} />
                 )}
               />
             )}
@@ -149,10 +153,10 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
                 select
                 required
                 disabled={!isNew}
-                label="Category"
+                label={t('Category')}
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                helperText="Also covers its subcategories, unless they have their own rule."
+                helperText={t('Also covers its subcategories, unless they have their own rule.')}
               >
                 {(categories.data ?? []).map((c) => (
                   <MenuItem key={c.id} value={c.id} sx={{ pl: 2 + c.depth * 2 }}>
@@ -167,10 +171,10 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
                 select
                 required
                 disabled={!isNew}
-                label="Staff member"
+                label={t('Staff member')}
                 value={staffId}
                 onChange={(e) => setStaffId(e.target.value)}
-                helperText="Used when nothing more specific applies to what they sold."
+                helperText={t('Used when nothing more specific applies to what they sold.')}
               >
                 {staff.map((s) => (
                   <MenuItem key={s.id} value={s.id}>
@@ -188,13 +192,13 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
                 onChange={(_e, v) => v && setRateType(v)}
                 sx={{ mt: 0.5 }}
               >
-                <ToggleButton value="percent">% of price</ToggleButton>
-                <ToggleButton value="fixed">Per item</ToggleButton>
+                <ToggleButton value="percent">{t('% of price')}</ToggleButton>
+                <ToggleButton value="fixed">{t('Per item')}</ToggleButton>
               </ToggleButtonGroup>
               <TextField
                 required
                 type="number"
-                label={rateType === 'percent' ? 'Percent' : 'Amount per item'}
+                label={rateType === 'percent' ? t('Percent') : t('Amount per item')}
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
                 sx={{ flex: 1 }}
@@ -212,27 +216,30 @@ export function CommissionRuleDialog({ rule, staff = [], onClose }) {
             </Stack>
             {example !== false && rateType === 'percent' && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                A line of {formatBase(100)} before tax earns {formatBase(example)}.
+                {t('A line of {{amount}} before tax earns {{commission}}.', {
+                  amount: formatBase(100),
+                  commission: formatBase(example),
+                })}
               </Typography>
             )}
 
             <TextField
-              label="Note"
+              label={t('Note')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
             {!isNew && (
               <Alert severity="info">
-                Changes apply to sales from now on. Commission already earned keeps its rate.
+                {t('Changes apply to sales from now on. Commission already earned keeps its rate.')}
               </Alert>
             )}
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={save.isPending} disabled={!ready}>
-            Save
+            {t('Save')}
           </Button>
         </DialogActions>
       </form>

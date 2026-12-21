@@ -13,6 +13,7 @@ import { fFromNow, fDateTime } from 'src/utils/format-time';
 
 import { useServerTable } from 'src/hooks';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { tKey, useTranslate, gridLocaleText } from 'src/locales';
 import { staffKeys, signInKeys, fetchSignIns, fetchStaffList, getErrorMessage } from 'src/api';
 
 import { Label } from 'src/components/label';
@@ -24,19 +25,19 @@ import { StaffTabs } from '../staff-tabs';
 // ----------------------------------------------------------------------
 
 const OUTCOMES = {
-  success: { label: 'Signed in', color: 'success' },
-  wrong_pin: { label: 'Wrong PIN', color: 'warning' },
-  locked_out: { label: 'Locked out', color: 'error' },
-  not_allowed: { label: 'Not allowed', color: 'error' },
+  success: { label: tKey('Signed in'), color: 'success' },
+  wrong_pin: { label: tKey('Wrong PIN'), color: 'warning' },
+  locked_out: { label: tKey('Locked out'), color: 'error' },
+  not_allowed: { label: tKey('Not allowed'), color: 'error' },
 };
 
 const METHODS = {
-  pin: 'PIN at till',
-  password: 'Email & password',
-  invite: 'Accepted invite',
-  recovery: 'Password reset',
-  magic_link: 'Email link',
-  other: 'Other',
+  pin: tKey('PIN at till'),
+  password: tKey('Email & password'),
+  invite: tKey('Accepted invite'),
+  recovery: tKey('Password reset'),
+  magic_link: tKey('Email link'),
+  other: tKey('Other'),
 };
 
 const DEFAULT_SORT = { field: 'created_at', direction: 'desc' };
@@ -50,6 +51,7 @@ const STAFF_FOR_FILTER = {
 };
 
 export function StaffSignInsView() {
+  const { t } = useTranslate('staff');
   const table = useServerTable({
     queryKey: signInKeys.list,
     fetcher: fetchSignIns,
@@ -66,7 +68,7 @@ export function StaffSignInsView() {
   const columns = [
     {
       field: 'created_at',
-      headerName: 'When',
+      headerName: t('When'),
       width: 190,
       renderCell: ({ row }) => (
         <Box sx={{ height: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -79,7 +81,7 @@ export function StaffSignInsView() {
     },
     {
       field: 'staff',
-      headerName: 'Who',
+      headerName: t('Who'),
       flex: 1,
       minWidth: 180,
       sortable: false,
@@ -97,41 +99,43 @@ export function StaffSignInsView() {
             {row.staff?.display_name?.[0]?.toUpperCase() ?? '?'}
           </Avatar>
           <Typography variant="body2" noWrap>
-            {row.staff?.display_name ?? 'Unknown login'}
+            {row.staff?.display_name ?? t('Unknown login')}
           </Typography>
         </Box>
       ),
     },
     {
       field: 'outcome',
-      headerName: 'Result',
+      headerName: t('Result'),
       width: 130,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={OUTCOMES[row.outcome]?.color ?? 'default'}>
-          {OUTCOMES[row.outcome]?.label ?? row.outcome}
+          {OUTCOMES[row.outcome] ? t(OUTCOMES[row.outcome].label) : row.outcome}
         </Label>
       ),
     },
     {
       field: 'method',
-      headerName: 'How',
+      headerName: t('How'),
       width: 150,
       sortable: false,
-      valueGetter: (_v, row) => METHODS[row.method] ?? row.method,
+      valueGetter: (_v, row) => (METHODS[row.method] ? t(METHODS[row.method]) : row.method),
     },
     {
       field: 'where',
-      headerName: 'Where',
+      headerName: t('Where'),
       flex: 1,
       minWidth: 160,
       sortable: false,
       valueGetter: (_v, row) =>
-        row.register ? `${row.register.name} · ${row.location?.name ?? ''}` : 'Web / back office',
+        row.register
+          ? `${row.register.name} · ${row.location?.name ?? ''}`
+          : t('Web / back office'),
     },
     {
       field: 'detail',
-      headerName: 'Details',
+      headerName: t('Details'),
       flex: 1,
       minWidth: 160,
       sortable: false,
@@ -142,23 +146,23 @@ export function StaffSignInsView() {
   const filterDefs = [
     {
       key: 'staff',
-      label: 'Person',
-      allLabel: 'Everyone',
+      label: t('Person'),
+      allLabel: t('Everyone'),
       minWidth: 200,
       options: (staff.data?.rows ?? []).map((s) => ({ value: s.id, label: s.display_name })),
     },
     {
       key: 'outcome',
-      label: 'Result',
-      allLabel: 'Any result',
-      options: Object.entries(OUTCOMES).map(([value, { label }]) => ({ value, label })),
+      label: t('Result'),
+      allLabel: t('Any result'),
+      options: Object.entries(OUTCOMES).map(([value, { label }]) => ({ value, label: t(label) })),
     },
     {
       key: 'method',
-      label: 'How',
-      allLabel: 'Any way',
+      label: t('How'),
+      allLabel: t('Any way'),
       minWidth: 170,
-      options: Object.entries(METHODS).map(([value, label]) => ({ value, label })),
+      options: Object.entries(METHODS).map(([value, label]) => ({ value, label: t(label) })),
     },
   ];
 
@@ -167,11 +171,11 @@ export function StaffSignInsView() {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Staff"
+        heading={t('Staff')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Staff', href: paths.dashboard.staff },
-          { name: 'Sign-ins' },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Staff'), href: paths.dashboard.staff },
+          { name: t('Sign-ins') },
         ]}
         sx={{ mb: 3 }}
       />
@@ -196,7 +200,8 @@ export function StaffSignInsView() {
           disableRowSelectionOnClick
           disableColumnMenu
           localeText={{
-            noRowsLabel: hasFilters ? 'No sign-ins match these filters' : 'No sign-ins yet',
+            ...gridLocaleText(),
+            noRowsLabel: hasFilters ? t('No sign-ins match these filters') : t('No sign-ins yet'),
           }}
           sx={{ border: 0 }}
         />

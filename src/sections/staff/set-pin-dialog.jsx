@@ -10,6 +10,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { useTranslate } from 'src/locales';
 import { staffKeys, setStaffPin, getErrorMessage } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
@@ -20,6 +21,7 @@ const digitsOnly = (value) => value.replace(/\D/g, '').slice(0, 6);
 
 /** Set a staff member's till PIN (or your own). The PIN is never shown again. */
 export function SetPinDialog({ staff, isSelf = false, onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const [pin, setPin] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -32,7 +34,9 @@ export function SetPinDialog({ staff, isSelf = false, onClose }) {
     meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      toast.success(isSelf ? 'Your PIN is set' : `PIN set for ${staff.display_name}`);
+      toast.success(
+        isSelf ? t('Your PIN is set') : t('PIN set for {{name}}', { name: staff.display_name })
+      );
       onClose();
     },
     onError: () => {},
@@ -47,40 +51,42 @@ export function SetPinDialog({ staff, isSelf = false, onClose }) {
         }}
       >
         <DialogTitle>
-          {isSelf ? 'Set your till PIN' : `Set PIN for ${staff.display_name}`}
+          {isSelf
+            ? t('Set your till PIN')
+            : t('Set PIN for {{name}}', { name: staff.display_name })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {save.error && <Alert severity="error">{getErrorMessage(save.error)}</Alert>}
             <TextField
               autoFocus
-              label="New PIN"
+              label={t('New PIN')}
               type="password"
               value={pin}
               onChange={(e) => setPin(digitsOnly(e.target.value))}
-              helperText="4 to 6 digits, used to sign in at the till and to approve actions"
+              helperText={t('4 to 6 digits, used to sign in at the till and to approve actions')}
               slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off' } }}
             />
             <TextField
-              label="Repeat PIN"
+              label={t('Repeat PIN')}
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(digitsOnly(e.target.value))}
               error={confirm.length > 0 && !matches}
-              helperText={confirm.length > 0 && !matches ? "PINs don't match" : ' '}
+              helperText={confirm.length > 0 && !matches ? t('PINs don’t match') : ' '}
               slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off' } }}
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button
             type="submit"
             variant="contained"
             disabled={!valid || !matches}
             loading={save.isPending}
           >
-            Set PIN
+            {t('Set PIN')}
           </Button>
         </DialogActions>
       </form>

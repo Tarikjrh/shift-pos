@@ -14,6 +14,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { useTranslate } from 'src/locales';
 import { formatMinutes } from 'src/payroll';
 import { timeKeys, payrollKeys, saveTimeEntry, getErrorMessage } from 'src/api';
 
@@ -30,6 +31,7 @@ import { shiftErrors, toLocalInput, shiftMinutes, fromLocalInput } from './payro
  * entry: a time_entry_list row, or null for a new shift.
  */
 export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLocationId, onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const isNew = !entry;
 
@@ -68,7 +70,7 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: timeKeys.all });
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success(isNew ? 'Shift added' : 'Shift corrected');
+      toast.success(isNew ? t('Shift added') : t('Shift corrected'));
       onClose();
     },
   });
@@ -84,7 +86,9 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
           if (ready) save.mutate();
         }}
       >
-        <DialogTitle>{isNew ? 'Add a shift' : `Correct ${entry.staff_name}’s shift`}</DialogTitle>
+        <DialogTitle>
+          {isNew ? t('Add a shift') : t('Correct {{name}}’s shift', { name: entry.staff_name })}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {save.error && <Alert severity="error">{getErrorMessage(save.error)}</Alert>}
@@ -93,7 +97,7 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
               <TextField
                 select
                 required
-                label="Who"
+                label={t('Who')}
                 value={staffId}
                 onChange={(e) => setStaffId(e.target.value)}
               >
@@ -108,7 +112,7 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
             <TextField
               select
               required
-              label="Where"
+              label={t('Where')}
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
             >
@@ -123,24 +127,24 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
               <TextField
                 required
                 type="datetime-local"
-                label="Clock in"
+                label={t('Clock in')}
                 value={clockIn}
                 onChange={(e) => setClockIn(e.target.value)}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
               <TextField
                 type="datetime-local"
-                label="Clock out"
+                label={t('Clock out')}
                 value={clockOut}
                 onChange={(e) => setClockOut(e.target.value)}
-                helperText={clockOut ? ' ' : 'Blank: still clocked in'}
+                helperText={clockOut ? ' ' : t('Blank: still clocked in')}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
             </Box>
 
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                Breaks
+                {t('Breaks')}
               </Typography>
               <Stack spacing={1.5}>
                 {breaks.map((b, i) => (
@@ -148,7 +152,7 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
                     <TextField
                       size="small"
                       type="datetime-local"
-                      label="From"
+                      label={t('From')}
                       value={b.start}
                       onChange={(e) => setBreak(i, 'start', e.target.value)}
                       slotProps={{ inputLabel: { shrink: true } }}
@@ -157,14 +161,14 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
                     <TextField
                       size="small"
                       type="datetime-local"
-                      label="To"
+                      label={t('To')}
                       value={b.end}
                       onChange={(e) => setBreak(i, 'end', e.target.value)}
                       slotProps={{ inputLabel: { shrink: true } }}
                       sx={{ flex: 1 }}
                     />
                     <IconButton
-                      aria-label="Remove break"
+                      aria-label={t('Remove break')}
                       onClick={() => setBreaks((list) => list.filter((_, j) => j !== i))}
                     >
                       <Iconify icon="solar:trash-bin-trash-bold" />
@@ -180,39 +184,40 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
                   }
                   sx={{ alignSelf: 'flex-start' }}
                 >
-                  Add a break
+                  {t('Add a break')}
                 </Button>
               </Stack>
             </Box>
 
             {clockIn && errors.length === 0 && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Worked: {formatMinutes(shiftMinutes(shift))}
-                {!clockOut && ' so far'}
+                {clockOut
+                  ? t('Worked: {{time}}', { time: formatMinutes(shiftMinutes(shift)) })
+                  : t('Worked: {{time}} so far', { time: formatMinutes(shiftMinutes(shift)) })}
               </Typography>
             )}
             {clockIn && errors.length > 0 && <Alert severity="warning">{errors[0]}</Alert>}
 
             <TextField
-              label="Note"
+              label={t('Note')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 300 } }}
             />
             <TextField
               required
-              label={isNew ? 'Why is it added by hand?' : 'Why is it corrected?'}
+              label={isNew ? t('Why is it added by hand?') : t('Why is it corrected?')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              helperText="Kept with the shift and in its history"
+              helperText={t('Kept with the shift and in its history')}
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={save.isPending} disabled={!ready}>
-            Save
+            {t('Save')}
           </Button>
         </DialogActions>
       </form>

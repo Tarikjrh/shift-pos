@@ -19,6 +19,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import { useCurrencies } from 'src/hooks';
 import { splitErrors } from 'src/payroll';
+import { useTranslate } from 'src/locales';
 import {
   PAY_TYPES,
   payrollKeys,
@@ -39,6 +40,7 @@ const str = (v) => (v === null || v === undefined ? '' : String(Number(v)));
 
 /** Pay setup + default commission of one staff member (payroll.run). */
 export function StaffPayDialog({ staff, onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { currencies, base } = useCurrencies();
 
@@ -79,15 +81,19 @@ export function StaffPayDialog({ staff, onClose }) {
   }));
   const errors = form
     ? [
-        ...(form.pay_type === 'salary' && form.salary === '' ? ['Enter the monthly salary.'] : []),
+        ...(form.pay_type === 'salary' && form.salary === ''
+          ? [t('Enter the monthly salary.')]
+          : []),
         ...(form.pay_type === 'hourly' && form.hourly_rate === ''
-          ? ['Enter the hourly rate.']
+          ? [t('Enter the hourly rate.')]
           : []),
         ...splitErrors(split),
         ...(form.commission_type === 'percent' && Number(form.commission_rate) > 100
-          ? ['A commission is at most 100%.']
+          ? [t('A commission is at most 100%.')]
           : []),
-        ...(form.commission_type && form.commission_rate === '' ? ['Enter the commission.'] : []),
+        ...(form.commission_type && form.commission_rate === ''
+          ? [t('Enter the commission.')]
+          : []),
       ]
     : [];
 
@@ -113,7 +119,7 @@ export function StaffPayDialog({ staff, onClose }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
       queryClient.invalidateQueries({ queryKey: commissionKeys.all });
-      toast.success(`Pay saved for ${staff.display_name}`);
+      toast.success(t('Pay saved for {{name}}', { name: staff.display_name }));
       onClose();
     },
   });
@@ -131,7 +137,7 @@ export function StaffPayDialog({ staff, onClose }) {
           if (form && errors.length === 0) save.mutate();
         }}
       >
-        <DialogTitle>Pay & commission · {staff.display_name}</DialogTitle>
+        <DialogTitle>{t('Pay & commission · {{name}}', { name: staff.display_name })}</DialogTitle>
         <DialogContent>
           {!form ? (
             <Box sx={{ py: 6, textAlign: 'center' }}>
@@ -147,13 +153,13 @@ export function StaffPayDialog({ staff, onClose }) {
 
               <TextField
                 select
-                label="Pay"
+                label={t('Pay')}
                 value={form.pay_type}
                 onChange={(e) => set('pay_type', e.target.value)}
               >
                 {Object.entries(PAY_TYPES).map(([key, label]) => (
                   <MenuItem key={key} value={key}>
-                    {label}
+                    {t(label)}
                   </MenuItem>
                 ))}
               </TextField>
@@ -162,10 +168,10 @@ export function StaffPayDialog({ staff, onClose }) {
                 <TextField
                   required
                   type="number"
-                  label="Salary per month"
+                  label={t('Salary per month')}
                   value={form.salary}
                   onChange={(e) => set('salary', e.target.value)}
-                  helperText="A run shorter than a month pays its share of the month."
+                  helperText={t('A run shorter than a month pays its share of the month.')}
                   slotProps={{ ...money, htmlInput: { min: 0, step: 'any' } }}
                 />
               )}
@@ -173,44 +179,48 @@ export function StaffPayDialog({ staff, onClose }) {
                 <TextField
                   required
                   type="number"
-                  label="Per hour"
+                  label={t('Per hour')}
                   value={form.hourly_rate}
                   onChange={(e) => set('hourly_rate', e.target.value)}
-                  helperText="Hours come from the time clock."
+                  helperText={t('Hours come from the time clock.')}
                   slotProps={{ ...money, htmlInput: { min: 0, step: 'any' } }}
                 />
               )}
               {form.pay_type !== 'none' && (
                 <TextField
                   type="number"
-                  label="Per overtime hour"
+                  label={t('Per overtime hour')}
                   value={form.overtime_rate}
                   onChange={(e) => set('overtime_rate', e.target.value)}
                   helperText={
                     form.pay_type === 'hourly'
-                      ? 'Blank: the hourly rate × the overtime multiplier (Settings › Business).'
-                      : 'Blank: overtime isn’t paid on top of the salary.'
+                      ? t('Blank: the hourly rate × the overtime multiplier (Settings › Business).')
+                      : t('Blank: overtime isn’t paid on top of the salary.')
                   }
                   slotProps={{ ...money, htmlInput: { min: 0, step: 'any' } }}
                 />
               )}
 
               <Box>
-                <Typography variant="subtitle2">Paid in</Typography>
+                <Typography variant="subtitle2">{t('Paid in')}</Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Pay is worked out in {baseCode}; the net can be paid in parts in other currencies
-                  at the rate on the day the run is approved.
+                  {t(
+                    'Pay is worked out in {{currency}}; the net can be paid in parts in other currencies at the rate on the day the run is approved.',
+                    { currency: baseCode }
+                  )}
                 </Typography>
                 <Stack spacing={1.5} sx={{ mt: 1.5 }}>
                   {form.split.length === 0 && (
-                    <Typography variant="body2">All in {baseCode}</Typography>
+                    <Typography variant="body2">
+                      {t('All in {{currency}}', { currency: baseCode })}
+                    </Typography>
                   )}
                   {form.split.map((part, i) => (
                     <Stack key={i} direction="row" spacing={1} alignItems="center">
                       <TextField
                         select
                         size="small"
-                        label="Currency"
+                        label={t('Currency')}
                         value={part.currency}
                         onChange={(e) =>
                           set(
@@ -231,7 +241,7 @@ export function StaffPayDialog({ staff, onClose }) {
                       <TextField
                         size="small"
                         type="number"
-                        label="Share"
+                        label={t('Share')}
                         value={part.percent}
                         onChange={(e) =>
                           set(
@@ -250,7 +260,7 @@ export function StaffPayDialog({ staff, onClose }) {
                         sx={{ width: 130 }}
                       />
                       <IconButton
-                        aria-label="Remove"
+                        aria-label={t('Remove')}
                         onClick={() =>
                           set(
                             'split',
@@ -282,7 +292,7 @@ export function StaffPayDialog({ staff, onClose }) {
                       )
                     }
                   >
-                    {form.split.length === 0 ? 'Split across currencies' : 'Add a currency'}
+                    {form.split.length === 0 ? t('Split across currencies') : t('Add a currency')}
                   </Button>
                 </Stack>
               </Box>
@@ -291,26 +301,26 @@ export function StaffPayDialog({ staff, onClose }) {
 
               <Box>
                 <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
-                  Default commission
+                  {t('Default commission')}
                 </Typography>
                 <Stack direction="row" spacing={1}>
                   <TextField
                     select
-                    label="Commission"
+                    label={t('Commission')}
                     value={form.commission_type}
                     onChange={(e) => set('commission_type', e.target.value)}
                     sx={{ width: 200 }}
                     slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
                   >
-                    <MenuItem value="">None of their own</MenuItem>
-                    <MenuItem value="percent">% of price</MenuItem>
-                    <MenuItem value="fixed">Per item</MenuItem>
+                    <MenuItem value="">{t('None of their own')}</MenuItem>
+                    <MenuItem value="percent">{t('% of price')}</MenuItem>
+                    <MenuItem value="fixed">{t('Per item')}</MenuItem>
                   </TextField>
                   {form.commission_type && (
                     <TextField
                       required
                       type="number"
-                      label={form.commission_type === 'percent' ? 'Percent' : 'Per item'}
+                      label={form.commission_type === 'percent' ? t('Percent') : t('Per item')}
                       value={form.commission_rate}
                       onChange={(e) => set('commission_rate', e.target.value)}
                       sx={{ flex: 1 }}
@@ -331,13 +341,14 @@ export function StaffPayDialog({ staff, onClose }) {
                   variant="caption"
                   sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}
                 >
-                  Used for what they sell when no product or category rule applies (Staff ›
-                  Commissions › Rules).
+                  {t(
+                    'Used for what they sell when no product or category rule applies (Staff › Commissions › Rules).'
+                  )}
                 </Typography>
               </Box>
 
               <TextField
-                label="Note"
+                label={t('Note')}
                 value={form.note}
                 onChange={(e) => set('note', e.target.value)}
                 slotProps={{ htmlInput: { maxLength: 300 } }}
@@ -348,14 +359,14 @@ export function StaffPayDialog({ staff, onClose }) {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button
             type="submit"
             variant="contained"
             loading={save.isPending}
             disabled={!form || errors.length > 0}
           >
-            Save
+            {t('Save')}
           </Button>
         </DialogActions>
       </form>

@@ -20,6 +20,7 @@ import { RouterLink } from 'src/routes/components';
 import { fDate } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useCurrencies, useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   businessKeys,
@@ -56,6 +57,7 @@ import {
 const DEFAULT_SORT = { field: 'earned_at', direction: 'desc' };
 
 export function CommissionsView() {
+  const { t } = useTranslate('staff');
   const { can, canAny } = usePermissions();
   const { format, base } = useCurrencies();
   const seeAll = canAny(['commissions.view_all', 'payroll.view', 'payroll.run']);
@@ -123,12 +125,12 @@ export function CommissionsView() {
       ? [
           {
             ...locationFilterDef({ locations: working.locations, working: null }),
-            allLabel: 'All locations',
+            allLabel: t('All locations'),
           },
           {
             key: 'staff',
-            label: 'Who',
-            allLabel: 'Everyone',
+            label: t('Who'),
+            allLabel: t('Everyone'),
             minWidth: 170,
             options: (staff.data ?? []).map((s) => ({ value: s.id, label: staffOptionLabel(s) })),
           },
@@ -136,30 +138,37 @@ export function CommissionsView() {
       : []),
     {
       key: 'kind',
-      label: 'What',
-      allLabel: 'Everything',
+      label: t('What'),
+      allLabel: t('Everything'),
       minWidth: 150,
-      options: Object.entries(COMMISSION_KINDS).map(([value, label]) => ({ value, label })),
+      options: Object.entries(COMMISSION_KINDS).map(([value, label]) => ({
+        value,
+        label: t(label),
+      })),
     },
   ];
-  const chipDefs = [...filterDefs, { key: 'from', label: 'From' }, { key: 'to', label: 'To' }];
+  const chipDefs = [
+    ...filterDefs,
+    { key: 'from', label: t('From') },
+    { key: 'to', label: t('To') },
+  ];
 
   const columns = [
     {
       field: 'earned_at',
-      headerName: 'When',
+      headerName: t('When'),
       width: 120,
       renderCell: ({ row }) => fDate(row.earned_at),
     },
     {
       field: 'staff_name',
-      headerName: 'Who',
+      headerName: t('Who'),
       flex: 0.8,
       minWidth: 130,
     },
     {
       field: 'sale_number',
-      headerName: 'Receipt',
+      headerName: t('Receipt'),
       width: 150,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
@@ -181,7 +190,7 @@ export function CommissionsView() {
     },
     {
       field: 'item_name',
-      headerName: 'Item',
+      headerName: t('Item'),
       flex: 1.2,
       minWidth: 180,
       sortable: false,
@@ -191,16 +200,23 @@ export function CommissionsView() {
             {Number(row.quantity)} × {row.item_name}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {COMMISSION_KINDS[row.kind]}
+            {COMMISSION_KINDS[row.kind] ? t(COMMISSION_KINDS[row.kind]) : row.kind}
             {row.rate_type &&
-              ` · ${row.rate_type === 'percent' ? `${Number(row.rate)}% of ${format(row.base_amount, row.currency)}` : `${format(row.rate, row.currency)} per item`}`}
+              ` · ${
+                row.rate_type === 'percent'
+                  ? t('{{rate}}% of {{amount}}', {
+                      rate: Number(row.rate),
+                      amount: format(row.base_amount, row.currency),
+                    })
+                  : t('{{amount}} per item', { amount: format(row.rate, row.currency) })
+              }`}
           </Typography>
         </Box>
       ),
     },
     {
       field: 'payroll_number',
-      headerName: 'Payroll',
+      headerName: t('Payroll'),
       width: 130,
       sortable: false,
       renderCell: ({ row }) =>
@@ -210,13 +226,13 @@ export function CommissionsView() {
           </Label>
         ) : (
           <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-            Not in a run yet
+            {t('Not in a run yet')}
           </Typography>
         ),
     },
     {
       field: 'amount',
-      headerName: 'Commission',
+      headerName: t('Commission'),
       width: 120,
       align: 'right',
       headerAlign: 'right',
@@ -236,7 +252,7 @@ export function CommissionsView() {
   return (
     <DashboardContent>
       <StaffHeader
-        links={[{ name: 'Commissions' }]}
+        links={[{ name: t('Commissions') }]}
         action={
           <Button
             component={RouterLink}
@@ -244,7 +260,7 @@ export function CommissionsView() {
             variant="outlined"
             startIcon={<Iconify icon="solar:settings-bold" />}
           >
-            Rules
+            {t('Rules')}
           </Button>
         }
       />
@@ -256,8 +272,10 @@ export function CommissionsView() {
         <ListFiltersResult table={table} filters={chipDefs} />
 
         <CardHeader
-          title="Statements"
-          subheader="Commission is on the price before tax. Refunds and voids take it back; a seller change moves it."
+          title={t('Statements')}
+          subheader={t(
+            'Commission is on the price before tax. Refunds and voids take it back; a seller change moves it.'
+          )}
           sx={{ pt: 0 }}
         />
         {summary.error && (
@@ -269,13 +287,13 @@ export function CommissionsView() {
           <Table size="small" sx={{ mt: 2 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Who</TableCell>
-                <TableCell align="right">Lines</TableCell>
-                <TableCell align="right">Sold (before tax)</TableCell>
-                <TableCell align="right">Earned</TableCell>
-                <TableCell align="right">Taken back</TableCell>
-                <TableCell align="right">Net</TableCell>
-                <TableCell align="right">Not paid yet</TableCell>
+                <TableCell>{t('Who')}</TableCell>
+                <TableCell align="right">{t('Lines')}</TableCell>
+                <TableCell align="right">{t('Sold (before tax)')}</TableCell>
+                <TableCell align="right">{t('Earned')}</TableCell>
+                <TableCell align="right">{t('Taken back')}</TableCell>
+                <TableCell align="right">{t('Net')}</TableCell>
+                <TableCell align="right">{t('Not paid yet')}</TableCell>
                 <TableCell />
               </TableRow>
             </TableHead>
@@ -301,7 +319,7 @@ export function CommissionsView() {
                       startIcon={<Iconify icon="solar:download-bold" />}
                       onClick={() => printStatement(row)}
                     >
-                      Statement
+                      {t('Statement')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -309,8 +327,9 @@ export function CommissionsView() {
               {summary.data?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} sx={{ color: 'text.secondary', py: 3 }}>
-                    No commission in this period. Commission comes from the rules (Rules button) on
-                    sales made since commissions started.
+                    {t(
+                      'No commission in this period. Commission comes from the rules (Rules button) on sales made since commissions started.'
+                    )}
                   </TableCell>
                 </TableRow>
               )}
@@ -320,7 +339,7 @@ export function CommissionsView() {
       </Card>
 
       <Card>
-        <CardHeader title="Ledger" sx={{ mb: 1 }} />
+        <CardHeader title={t('Ledger')} sx={{ mb: 1 }} />
         {table.error && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>
             {getErrorMessage(table.error)}
@@ -333,7 +352,7 @@ export function CommissionsView() {
           getRowHeight={() => 'auto'}
           disableRowSelectionOnClick
           disableColumnMenu
-          localeText={{ noRowsLabel: 'No commission in this period' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No commission in this period') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', minHeight: 52 },

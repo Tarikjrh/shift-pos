@@ -1,3 +1,6 @@
+// i18n-namespace: staff
+import { tKey } from 'src/locales/t-key';
+
 import { applyListParams } from './list';
 import { activeOnly, softDelete } from './records';
 import { rpc, unwrap, supabase, unwrapList } from './client';
@@ -32,42 +35,42 @@ export const payrollKeys = {
 };
 
 export const TIME_STATUSES = {
-  open: { label: 'Clocked in', color: 'success' },
-  break: { label: 'On a break', color: 'warning' },
-  closed: { label: 'Closed', color: 'default' },
+  open: { label: tKey('Clocked in'), color: 'success' },
+  break: { label: tKey('On a break'), color: 'warning' },
+  closed: { label: tKey('Closed'), color: 'default' },
 };
 
 export const COMMISSION_KINDS = {
-  sale: 'Sale',
-  refund: 'Refund',
-  void: 'Void',
-  reassign_out: 'Seller changed (out)',
-  reassign_in: 'Seller changed (in)',
+  sale: tKey('Sale'),
+  refund: tKey('Refund'),
+  void: tKey('Void'),
+  reassign_out: tKey('Seller changed (out)'),
+  reassign_in: tKey('Seller changed (in)'),
 };
 
 export const RULE_SCOPES = {
-  product: 'Product or service',
-  category: 'Category',
-  staff: 'Staff member (default)',
-  default: 'Everyone (business default)',
+  product: tKey('Product or service'),
+  category: tKey('Category'),
+  staff: tKey('Staff member (default)'),
+  default: tKey('Everyone (business default)'),
 };
 
 export const PAY_TYPES = {
-  none: 'No base pay (commission only)',
-  salary: 'Monthly salary',
-  hourly: 'Hourly',
+  none: tKey('No base pay (commission only)'),
+  salary: tKey('Monthly salary'),
+  hourly: tKey('Hourly'),
 };
 
 export const ADJUSTMENT_KINDS = {
-  bonus: { label: 'Bonus', color: 'success' },
-  deduction: { label: 'Deduction', color: 'error' },
-  advance: { label: 'Advance', color: 'warning' },
+  bonus: { label: tKey('Bonus'), color: 'success' },
+  deduction: { label: tKey('Deduction'), color: 'error' },
+  advance: { label: tKey('Advance'), color: 'warning' },
 };
 
 export const PAYROLL_STATUSES = {
-  draft: { label: 'Draft', color: 'default' },
-  approved: { label: 'Approved', color: 'info' },
-  paid: { label: 'Paid', color: 'success' },
+  draft: { label: tKey('Draft'), color: 'default' },
+  approved: { label: tKey('Approved'), color: 'info' },
+  paid: { label: tKey('Paid'), color: 'success' },
 };
 
 // Time -----------------------------------------------------------------

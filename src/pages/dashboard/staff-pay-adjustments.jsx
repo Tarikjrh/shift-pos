@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/global-config';
+import { useTranslate } from 'src/locales';
 
 import { PayAdjustmentsView } from 'src/sections/payroll/view';
 
@@ -6,12 +7,11 @@ import { PermissionGuard } from 'src/auth/guard';
 
 // ----------------------------------------------------------------------
 
-const metadata = { title: `Bonuses, deductions & advances | Staff - ${CONFIG.appName}` };
-
 export default function Page() {
+  const { t } = useTranslate('staff');
   return (
     <>
-      <title>{metadata.title}</title>
+      <title>{`${t('Bonuses, deductions & advances')} | ${t('Staff')} - ${CONFIG.appName}`}</title>
 
       <PermissionGuard permission={['payroll.view', 'payroll.run']} hasContent>
         <PayAdjustmentsView />

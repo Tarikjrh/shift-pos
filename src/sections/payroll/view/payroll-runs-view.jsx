@@ -20,6 +20,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useServerTable } from 'src/hooks';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import {
   payrollKeys,
   getErrorMessage,
@@ -36,13 +37,15 @@ import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 import { usePermissions } from 'src/auth/hooks';
 
 import { StaffHeader } from '../payroll-shared';
-import { formatPeriod, nextRunPeriod } from '../payroll-utils';
+import { periodLocale, formatPeriod, nextRunPeriod } from '../payroll-utils';
 
 // ----------------------------------------------------------------------
 
 const DEFAULT_SORT = { field: 'period_start', direction: 'desc' };
 
 export function PayrollRunsView() {
+  const { t, currentLang } = useTranslate('staff');
+  const dateLocale = periodLocale(currentLang);
   const router = useRouter();
   const { can } = usePermissions();
   const { format } = useCurrencies();
@@ -60,28 +63,30 @@ export function PayrollRunsView() {
   const filterDefs = [
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any',
+      label: t('Status'),
+      allLabel: t('Any'),
       minWidth: 150,
-      options: Object.entries(PAYROLL_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+      options: Object.entries(PAYROLL_STATUSES).map(([value, s]) => ({ value, label: t(s.label) })),
     },
   ];
 
   const columns = [
     {
       field: 'number',
-      headerName: 'Run',
+      headerName: t('Run'),
       width: 140,
       renderCell: ({ row }) => <Typography variant="subtitle2">{row.number}</Typography>,
     },
     {
       field: 'period_start',
-      headerName: 'Period',
+      headerName: t('Period'),
       flex: 1,
       minWidth: 200,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
-          <Typography variant="body2">{formatPeriod(row.period_start, row.period_end)}</Typography>
+          <Typography variant="body2">
+            {formatPeriod(row.period_start, row.period_end, dateLocale)}
+          </Typography>
           {row.note && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               {row.note}
@@ -92,18 +97,18 @@ export function PayrollRunsView() {
     },
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 120,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={PAYROLL_STATUSES[row.status]?.color}>
-          {PAYROLL_STATUSES[row.status]?.label}
+          {PAYROLL_STATUSES[row.status] ? t(PAYROLL_STATUSES[row.status].label) : row.status}
         </Label>
       ),
     },
     {
       field: 'staff_count',
-      headerName: 'People',
+      headerName: t('People'),
       width: 90,
       align: 'right',
       headerAlign: 'right',
@@ -111,16 +116,16 @@ export function PayrollRunsView() {
     },
     {
       field: 'net_total',
-      headerName: 'Net pay',
+      headerName: t('Net pay'),
       width: 220,
       align: 'right',
       headerAlign: 'right',
       renderCell: ({ row }) => (
         <Box sx={{ py: 1, textAlign: 'right' }}>
           <Typography variant="body2">{format(row.net_total, row.currency)}</Typography>
-          {(row.totals ?? []).some((t) => t.currency !== row.currency) && (
+          {(row.totals ?? []).some((total) => total.currency !== row.currency) && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {row.totals.map((t) => format(t.amount, t.currency)).join(' + ')}
+              {row.totals.map((total) => format(total.amount, total.currency)).join(' + ')}
             </Typography>
           )}
         </Box>
@@ -131,7 +136,7 @@ export function PayrollRunsView() {
   return (
     <DashboardContent>
       <StaffHeader
-        links={[{ name: 'Payroll' }]}
+        links={[{ name: t('Payroll') }]}
         action={
           <Stack direction="row" spacing={1}>
             <Button
@@ -140,7 +145,7 @@ export function PayrollRunsView() {
               variant="outlined"
               startIcon={<Iconify icon="solar:wad-of-money-bold" />}
             >
-              Bonuses & advances
+              {t('Bonuses & advances')}
             </Button>
             {can('payroll.run') && (
               <Button
@@ -148,7 +153,7 @@ export function PayrollRunsView() {
                 startIcon={<Iconify icon="mingcute:add-line" />}
                 onClick={() => setCreating(true)}
               >
-                New payroll run
+                {t('New payroll run')}
               </Button>
             )}
           </Stack>
@@ -158,7 +163,7 @@ export function PayrollRunsView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search run number or note…"
+          searchPlaceholder={t('Search run number or note…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -175,7 +180,7 @@ export function PayrollRunsView() {
           disableRowSelectionOnClick
           disableColumnMenu
           onRowClick={({ row }) => router.push(paths.dashboard.staffPayrollRun(row.id))}
-          localeText={{ noRowsLabel: 'No payroll runs yet' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No payroll runs yet') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-row': { cursor: 'pointer' },
@@ -198,6 +203,7 @@ export function PayrollRunsView() {
 // ----------------------------------------------------------------------
 
 function NewRunDialog({ suggested, onCreated, onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const [start, setStart] = useState(suggested.start);
   const [end, setEnd] = useState(suggested.end);
@@ -208,7 +214,7 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
     meta: { silent: true },
     onSuccess: (id) => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success('Draft payroll run created');
+      toast.success(t('Draft payroll run created'));
       onCreated(id);
     },
   });
@@ -223,7 +229,7 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
           if (ready) create.mutate();
         }}
       >
-        <DialogTitle>New payroll run</DialogTitle>
+        <DialogTitle>{t('New payroll run')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {create.error && <Alert severity="error">{getErrorMessage(create.error)}</Alert>}
@@ -231,7 +237,7 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
               <TextField
                 required
                 type="date"
-                label="From"
+                label={t('From')}
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
                 slotProps={{ inputLabel: { shrink: true } }}
@@ -240,7 +246,7 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
               <TextField
                 required
                 type="date"
-                label="To"
+                label={t('To')}
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}
                 slotProps={{ inputLabel: { shrink: true } }}
@@ -248,12 +254,12 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
               />
             </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              The draft takes everyone with pay set up, their hours in the period, and the
-              commissions, bonuses, deductions and advances not paid yet up to the last day.
-              Salaries are paid for the share of each month the period covers.
+              {t(
+                'The draft takes everyone with pay set up, their hours in the period, and the commissions, bonuses, deductions and advances not paid yet up to the last day. Salaries are paid for the share of each month the period covers.'
+              )}
             </Typography>
             <TextField
-              label="Note"
+              label={t('Note')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 500 } }}
@@ -261,9 +267,9 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={create.isPending} disabled={!ready}>
-            Create draft
+            {t('Create draft')}
           </Button>
         </DialogActions>
       </form>

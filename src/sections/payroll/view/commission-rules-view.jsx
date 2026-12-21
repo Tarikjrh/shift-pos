@@ -15,6 +15,7 @@ import { fDate } from 'src/utils/format-time';
 import { describeRate } from 'src/payroll';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useServerTable, useBaseCurrency } from 'src/hooks';
+import { tKey, useTranslate, gridLocaleText } from 'src/locales';
 import {
   RULE_SCOPES,
   commissionKeys,
@@ -46,7 +47,15 @@ const SCOPE_COLORS = {
   default: 'default',
 };
 
+const SCOPE_LABELS = {
+  product: tKey('Product'),
+  category: tKey('Category'),
+  staff: tKey('Staff default'),
+  default: tKey('Default'),
+};
+
 export function CommissionRulesView() {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const { format } = useBaseCurrency();
@@ -68,7 +77,7 @@ export function CommissionRulesView() {
     mutationFn: (rule) => deleteCommissionRule(rule.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: commissionKeys.all });
-      toast.success('Rule deleted. Commission already earned stays.');
+      toast.success(t('Rule deleted. Commission already earned stays.'));
       setDeleting(null);
     },
   });
@@ -76,10 +85,10 @@ export function CommissionRulesView() {
   const filterDefs = [
     {
       key: 'scope',
-      label: 'Applies to',
-      allLabel: 'Any',
+      label: t('Applies to'),
+      allLabel: t('Any'),
       minWidth: 200,
-      options: Object.entries(RULE_SCOPES).map(([value, label]) => ({ value, label })),
+      options: Object.entries(RULE_SCOPES).map(([value, label]) => ({ value, label: t(label) })),
     },
   ];
 
@@ -88,19 +97,19 @@ export function CommissionRulesView() {
       product: row.product_name,
       category: row.category_name,
       staff: row.staff_name,
-      default: 'Everyone, everything',
+      default: t('Everyone, everything'),
     })[row.scope];
 
   const columns = [
     {
       field: 'scope_order',
-      headerName: 'Applies to',
+      headerName: t('Applies to'),
       flex: 1,
       minWidth: 240,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1, gap: 1, display: 'flex', alignItems: 'center', minWidth: 0 }}>
           <Label variant="soft" color={SCOPE_COLORS[row.scope]}>
-            {row.scope === 'staff' ? 'Staff default' : row.scope}
+            {SCOPE_LABELS[row.scope] ? t(SCOPE_LABELS[row.scope]) : row.scope}
           </Label>
           <Typography variant="body2" noWrap>
             {target(row)}
@@ -110,14 +119,14 @@ export function CommissionRulesView() {
     },
     {
       field: 'rate',
-      headerName: 'Commission',
+      headerName: t('Commission'),
       width: 160,
       renderCell: ({ row }) => describeRate(row, format),
     },
-    { field: 'note', headerName: 'Note', flex: 1, minWidth: 160, sortable: false },
+    { field: 'note', headerName: t('Note'), flex: 1, minWidth: 160, sortable: false },
     {
       field: 'updated_at',
-      headerName: 'Changed',
+      headerName: t('Changed'),
       width: 120,
       renderCell: ({ row }) => fDate(row.updated_at),
     },
@@ -132,7 +141,7 @@ export function CommissionRulesView() {
               key="edit"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label="Edit"
+              label={t('Edit')}
               onClick={() => setEditing(row)}
             />
           ),
@@ -141,7 +150,7 @@ export function CommissionRulesView() {
               key="history"
               showInMenu
               icon={<Iconify icon="solar:clock-circle-bold" />}
-              label="History"
+              label={t('History')}
               onClick={() => setHistory(row)}
             />
           ),
@@ -150,7 +159,7 @@ export function CommissionRulesView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -162,8 +171,11 @@ export function CommissionRulesView() {
   return (
     <DashboardContent>
       <StaffHeader
-        title="Commission rules"
-        links={[{ name: 'Commissions', href: paths.dashboard.staffCommissions }, { name: 'Rules' }]}
+        title={t('Commission rules')}
+        links={[
+          { name: t('Commissions'), href: paths.dashboard.staffCommissions },
+          { name: t('Rules') },
+        ]}
         action={
           manage && (
             <Button
@@ -171,23 +183,22 @@ export function CommissionRulesView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setEditing('new')}
             >
-              New rule
+              {t('New rule')}
             </Button>
           )
         }
       />
 
       <Alert severity="info" sx={{ mb: 3 }}>
-        Each sale line earns its seller a commission from the most specific rule: the product, then
-        its category (or the nearest parent category with a rule), then the seller’s own default,
-        then the business default. Percentages are of the line after discounts and before tax. Rules
-        apply to sales made after they’re saved.
+        {t(
+          'Each sale line earns its seller a commission from the most specific rule: the product, then its category (or the nearest parent category with a rule), then the seller’s own default, then the business default. Percentages are of the line after discounts and before tax. Rules apply to sales made after they’re saved.'
+        )}
       </Alert>
 
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search product, category or staff…"
+          searchPlaceholder={t('Search product, category or staff…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -203,7 +214,10 @@ export function CommissionRulesView() {
           disableRowSelectionOnClick
           disableColumnMenu
           onRowDoubleClick={({ row }) => manage && setEditing(row)}
-          localeText={{ noRowsLabel: 'No commission rules yet: nobody earns commission' }}
+          localeText={{
+            ...gridLocaleText(),
+            noRowsLabel: t('No commission rules yet: nobody earns commission'),
+          }}
           sx={{ border: 0 }}
         />
       </Card>
@@ -219,10 +233,13 @@ export function CommissionRulesView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title="Delete this rule?"
+        title={t('Delete this rule?')}
         content={
           deleting &&
-          `${target(deleting)}: ${describeRate(deleting, format)}. Later sales fall back to the next rule; commission already earned stays.`
+          t(
+            '{{target}}: {{rate}}. Later sales fall back to the next rule; commission already earned stays.',
+            { target: target(deleting), rate: describeRate(deleting, format) }
+          )
         }
         action={
           <Button
@@ -231,7 +248,7 @@ export function CommissionRulesView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />
@@ -239,7 +256,7 @@ export function CommissionRulesView() {
       <HistoryDialog
         open={!!history}
         onClose={() => setHistory(null)}
-        title={history ? `Rule: ${target(history)}` : ''}
+        title={history ? t('Rule: {{target}}', { target: target(history) }) : ''}
         table="commission_rules"
         id={history?.id}
       />

@@ -14,6 +14,7 @@ import { fDate } from 'src/utils/format-time';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrencies, useServerTable } from 'src/hooks';
+import { tKey, useTranslate, gridLocaleText } from 'src/locales';
 import {
   payrollKeys,
   getErrorMessage,
@@ -39,7 +40,14 @@ import { StaffHeader, useStaffOptions, staffOptionLabel } from '../payroll-share
 
 const DEFAULT_SORT = { field: 'effective_on', direction: 'desc' };
 
+const DELETE_TEXT = {
+  bonus: tKey('Bonus for {{name}}: {{amount}}.'),
+  deduction: tKey('Deduction for {{name}}: {{amount}}.'),
+  advance: tKey('Advance for {{name}}: {{amount}}.'),
+};
+
 export function PayAdjustmentsView() {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const { format, base } = useCurrencies();
@@ -69,7 +77,7 @@ export function PayAdjustmentsView() {
     mutationFn: (row) => deletePayAdjustment(row.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success('Deleted');
+      toast.success(t('Deleted'));
       setDeleting(null);
     },
   });
@@ -79,50 +87,50 @@ export function PayAdjustmentsView() {
   const filterDefs = [
     {
       key: 'staff',
-      label: 'Who',
-      allLabel: 'Everyone',
+      label: t('Who'),
+      allLabel: t('Everyone'),
       minWidth: 170,
       options: (staff.data ?? []).map((s) => ({ value: s.id, label: staffOptionLabel(s) })),
     },
     {
       key: 'kind',
-      label: 'What',
-      allLabel: 'Everything',
+      label: t('What'),
+      allLabel: t('Everything'),
       minWidth: 150,
-      options: Object.entries(ADJUSTMENT_KINDS).map(([value, k]) => ({ value, label: k.label })),
+      options: Object.entries(ADJUSTMENT_KINDS).map(([value, k]) => ({ value, label: t(k.label) })),
     },
     {
       key: 'run',
-      label: 'Payroll',
-      allLabel: 'Any',
+      label: t('Payroll'),
+      allLabel: t('Any'),
       minWidth: 170,
-      options: [{ value: 'waiting', label: 'Not in a run yet' }],
+      options: [{ value: 'waiting', label: t('Not in a run yet') }],
     },
   ];
 
   const columns = [
     {
       field: 'effective_on',
-      headerName: 'Date',
+      headerName: t('Date'),
       width: 120,
       renderCell: ({ row }) => fDate(row.effective_on),
     },
-    { field: 'staff_name', headerName: 'Who', flex: 1, minWidth: 150 },
+    { field: 'staff_name', headerName: t('Who'), flex: 1, minWidth: 150 },
     {
       field: 'kind',
-      headerName: 'What',
+      headerName: t('What'),
       width: 120,
       sortable: false,
       renderCell: ({ row }) => (
         <Label variant="soft" color={ADJUSTMENT_KINDS[row.kind]?.color}>
-          {ADJUSTMENT_KINDS[row.kind]?.label}
+          {ADJUSTMENT_KINDS[row.kind] ? t(ADJUSTMENT_KINDS[row.kind].label) : row.kind}
         </Label>
       ),
     },
-    { field: 'note', headerName: 'Note', flex: 1, minWidth: 160, sortable: false },
+    { field: 'note', headerName: t('Note'), flex: 1, minWidth: 160, sortable: false },
     {
       field: 'amount_base',
-      headerName: 'Amount',
+      headerName: t('Amount'),
       width: 170,
       align: 'right',
       headerAlign: 'right',
@@ -143,7 +151,7 @@ export function PayAdjustmentsView() {
     },
     {
       field: 'payroll_number',
-      headerName: 'Payroll',
+      headerName: t('Payroll'),
       width: 140,
       sortable: false,
       renderCell: ({ row }) =>
@@ -159,7 +167,7 @@ export function PayAdjustmentsView() {
           </Label>
         ) : (
           <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-            Next run
+            {t('Next run')}
           </Typography>
         ),
     },
@@ -174,7 +182,7 @@ export function PayAdjustmentsView() {
               key="edit"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label="Edit"
+              label={t('Edit')}
               onClick={() => setEditing(row)}
             />
           ),
@@ -183,7 +191,7 @@ export function PayAdjustmentsView() {
               key="history"
               showInMenu
               icon={<Iconify icon="solar:clock-circle-bold" />}
-              label="History"
+              label={t('History')}
               onClick={() => setHistory(row)}
             />
           ),
@@ -192,7 +200,7 @@ export function PayAdjustmentsView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -204,8 +212,11 @@ export function PayAdjustmentsView() {
   return (
     <DashboardContent>
       <StaffHeader
-        title="Bonuses, deductions & advances"
-        links={[{ name: 'Payroll', href: paths.dashboard.staffPayroll }, { name: 'Adjustments' }]}
+        title={t('Bonuses, deductions & advances')}
+        links={[
+          { name: t('Payroll'), href: paths.dashboard.staffPayroll },
+          { name: t('Adjustments') },
+        ]}
         action={
           manage && (
             <Button
@@ -213,7 +224,7 @@ export function PayAdjustmentsView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setEditing('new')}
             >
-              Add
+              {t('Add')}
             </Button>
           )
         }
@@ -222,7 +233,7 @@ export function PayAdjustmentsView() {
       <Card>
         <ListFilters
           table={table}
-          searchPlaceholder="Search name, note or run…"
+          searchPlaceholder={t('Search name, note or run…')}
           filters={filterDefs}
         />
         <ListFiltersResult table={table} filters={filterDefs} />
@@ -238,7 +249,7 @@ export function PayAdjustmentsView() {
           getRowHeight={() => 'auto'}
           disableRowSelectionOnClick
           disableColumnMenu
-          localeText={{ noRowsLabel: 'Nothing recorded' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('Nothing recorded') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', minHeight: 52 },
@@ -257,10 +268,13 @@ export function PayAdjustmentsView() {
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title="Delete this?"
+        title={t('Delete this?')}
         content={
           deleting &&
-          `${ADJUSTMENT_KINDS[deleting.kind].label} for ${deleting.staff_name}: ${format(deleting.amount, deleting.currency)}.`
+          t(DELETE_TEXT[deleting.kind], {
+            name: deleting.staff_name,
+            amount: format(deleting.amount, deleting.currency),
+          })
         }
         action={
           <Button
@@ -269,7 +283,7 @@ export function PayAdjustmentsView() {
             loading={remove.isPending}
             onClick={() => remove.mutate(deleting)}
           >
-            Delete
+            {t('Delete')}
           </Button>
         }
       />
@@ -277,7 +291,7 @@ export function PayAdjustmentsView() {
       <HistoryDialog
         open={!!history}
         onClose={() => setHistory(null)}
-        title={history ? `${history.staff_name} · ${ADJUSTMENT_KINDS[history.kind].label}` : ''}
+        title={history ? `${history.staff_name} · ${t(ADJUSTMENT_KINDS[history.kind].label)}` : ''}
         table="pay_adjustments"
         id={history?.id}
       />

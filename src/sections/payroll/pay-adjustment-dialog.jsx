@@ -16,6 +16,7 @@ import DialogContent from '@mui/material/DialogContent';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { useCurrencies } from 'src/hooks';
+import { tKey, useTranslate } from 'src/locales';
 import { payrollKeys, getErrorMessage, ADJUSTMENT_KINDS, savePayAdjustment } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
@@ -26,9 +27,15 @@ import { staffOptionLabel } from './payroll-shared';
 // ----------------------------------------------------------------------
 
 const HELP = {
-  bonus: 'Added to the next pay.',
-  deduction: 'Taken off the next pay.',
-  advance: 'Money already handed over: taken off the next pay.',
+  bonus: tKey('Added to the next pay.'),
+  deduction: tKey('Taken off the next pay.'),
+  advance: tKey('Money already handed over: taken off the next pay.'),
+};
+
+const SAVED = {
+  bonus: tKey('Bonus saved'),
+  deduction: tKey('Deduction saved'),
+  advance: tKey('Advance saved'),
 };
 
 /**
@@ -36,6 +43,7 @@ const HELP = {
  * adjustment), or null. staffId fixes the person (from a payroll line).
  */
 export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDate, onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { currencies, base, format } = useCurrencies();
   const isNew = !adjustment?.id;
@@ -68,7 +76,7 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
     meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success(`${ADJUSTMENT_KINDS[kind].label} saved`);
+      toast.success(t(SAVED[kind]));
       onClose();
     },
   });
@@ -81,7 +89,7 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
           if (ready) save.mutate();
         }}
       >
-        <DialogTitle>{isNew ? 'Bonus, deduction or advance' : 'Edit'}</DialogTitle>
+        <DialogTitle>{isNew ? t('Bonus, deduction or advance') : t('Edit')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {save.error && <Alert severity="error">{getErrorMessage(save.error)}</Alert>}
@@ -90,7 +98,7 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
               <TextField
                 select
                 required
-                label="Who"
+                label={t('Who')}
                 value={person}
                 onChange={(e) => setPerson(e.target.value)}
               >
@@ -112,7 +120,7 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
               >
                 {Object.entries(ADJUSTMENT_KINDS).map(([key, k]) => (
                   <ToggleButton key={key} value={key}>
-                    {k.label}
+                    {t(k.label)}
                   </ToggleButton>
                 ))}
               </ToggleButtonGroup>
@@ -120,24 +128,26 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
                 variant="caption"
                 sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}
               >
-                {HELP[kind]}
+                {t(HELP[kind])}
               </Typography>
             </Box>
 
             <TextField
               required
               type="date"
-              label="Date"
+              label={t('Date')}
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              helperText="Paid by the first payroll run whose period ends on or after this date"
+              helperText={t(
+                'Paid by the first payroll run whose period ends on or after this date'
+              )}
               slotProps={{ inputLabel: { shrink: true } }}
             />
 
             <Stack direction="row" spacing={2}>
               <TextField
                 select
-                label="Currency"
+                label={t('Currency')}
                 value={code ?? ''}
                 onChange={(e) => setCurrency(e.target.value)}
                 sx={{ width: 120 }}
@@ -151,7 +161,7 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
               <TextField
                 required
                 type="number"
-                label="Amount"
+                label={t('Amount')}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 sx={{ flex: 1 }}
@@ -160,23 +170,25 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
             </Stack>
             {code && base && code !== base.code && value > 0 && rate && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                ≈ {format(value / rate, base.code)} at today’s rate (kept when saved)
+                {t('≈ {{amount}} at today’s rate (kept when saved)', {
+                  amount: format(value / rate, base.code),
+                })}
               </Typography>
             )}
 
             <TextField
-              label="Note"
+              label={t('Note')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              helperText="Shown on the payslip"
+              helperText={t('Shown on the payslip')}
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="contained" loading={save.isPending} disabled={!ready}>
-            Save
+            {t('Save')}
           </Button>
         </DialogActions>
       </form>

@@ -19,6 +19,7 @@ import { fDate, fTime } from 'src/utils/format-time';
 
 import { formatMinutes } from 'src/payroll';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useTranslate, gridLocaleText } from 'src/locales';
 import { useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   timeKeys,
@@ -57,6 +58,7 @@ import {
 const DEFAULT_SORT = { field: 'clock_in', direction: 'desc' };
 
 export function TimeView() {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const manage = can('time.manage');
@@ -111,7 +113,7 @@ export function TimeView() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: timeKeys.all });
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success('Shift deleted');
+      toast.success(t('Shift deleted'));
       setDeleting(null);
     },
   });
@@ -123,8 +125,8 @@ export function TimeView() {
           locationFilterDef({ locations: working.locations, working: working.location }),
           {
             key: 'staff',
-            label: 'Who',
-            allLabel: 'Everyone',
+            label: t('Who'),
+            allLabel: t('Everyone'),
             minWidth: 170,
             options: (staff.data ?? []).map((s) => ({ value: s.id, label: staffOptionLabel(s) })),
           },
@@ -132,20 +134,24 @@ export function TimeView() {
       : []),
     {
       key: 'status',
-      label: 'Status',
-      allLabel: 'Any',
+      label: t('Status'),
+      allLabel: t('Any'),
       minWidth: 140,
-      options: Object.entries(TIME_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+      options: Object.entries(TIME_STATUSES).map(([value, s]) => ({ value, label: t(s.label) })),
     },
   ];
-  const chipDefs = [...filterDefs, { key: 'from', label: 'From' }, { key: 'to', label: 'To' }];
+  const chipDefs = [
+    ...filterDefs,
+    { key: 'from', label: t('From') },
+    { key: 'to', label: t('To') },
+  ];
 
   const rule = sheet.data?.rule;
 
   const columns = [
     {
       field: 'staff_name',
-      headerName: 'Who',
+      headerName: t('Who'),
       flex: 1,
       minWidth: 150,
       renderCell: ({ row }) => (
@@ -161,22 +167,23 @@ export function TimeView() {
     },
     {
       field: 'clock_in',
-      headerName: 'Shift',
+      headerName: t('Shift'),
       minWidth: 200,
       flex: 1,
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
           <Typography variant="body2">{fDate(row.clock_in)}</Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {fTime(row.clock_in)} – {row.clock_out ? fTime(row.clock_out) : 'now'}
-            {row.break_minutes > 0 && ` · ${formatMinutes(row.break_minutes)} break`}
+            {fTime(row.clock_in)} – {row.clock_out ? fTime(row.clock_out) : t('now')}
+            {row.break_minutes > 0 &&
+              ` · ${t('{{time}} break', { time: formatMinutes(row.break_minutes) })}`}
           </Typography>
         </Box>
       ),
     },
     {
       field: 'worked_minutes',
-      headerName: 'Worked',
+      headerName: t('Worked'),
       width: 100,
       align: 'right',
       headerAlign: 'right',
@@ -184,27 +191,30 @@ export function TimeView() {
     },
     {
       field: 'status',
-      headerName: 'Status',
+      headerName: t('Status'),
       width: 190,
       sortable: false,
       renderCell: ({ row }) => (
         <Box sx={{ gap: 0.5, display: 'flex', flexWrap: 'wrap', py: 1 }}>
           {row.status !== 'closed' && (
             <Label variant="soft" color={TIME_STATUSES[row.status]?.color}>
-              {TIME_STATUSES[row.status]?.label}
+              {TIME_STATUSES[row.status] ? t(TIME_STATUSES[row.status].label) : row.status}
             </Label>
           )}
           {row.corrected_at && (
             <Tooltip
-              title={`${row.corrected_by_name ?? 'A manager'}: ${row.correction_reason ?? ''}`}
+              title={t('{{name}}: {{reason}}', {
+                name: row.corrected_by_name ?? t('A manager'),
+                reason: row.correction_reason ?? '',
+              })}
             >
               <Label variant="outlined" color="warning">
-                {row.source === 'manager' ? 'Added by hand' : 'Corrected'}
+                {row.source === 'manager' ? t('Added by hand') : t('Corrected')}
               </Label>
             </Tooltip>
           )}
           {row.payroll_number && (
-            <Tooltip title="In an approved or paid payroll run: locked">
+            <Tooltip title={t('In an approved or paid payroll run: locked')}>
               <Label variant="soft" color="info">
                 {row.payroll_number}
               </Label>
@@ -224,7 +234,7 @@ export function TimeView() {
               key="edit"
               showInMenu
               icon={<Iconify icon="solar:pen-bold" />}
-              label={row.status === 'closed' ? 'Correct' : 'Correct / clock out'}
+              label={row.status === 'closed' ? t('Correct') : t('Correct / clock out')}
               onClick={() => setEditing(row)}
             />
           ),
@@ -233,7 +243,7 @@ export function TimeView() {
               key="history"
               showInMenu
               icon={<Iconify icon="solar:clock-circle-bold" />}
-              label="History"
+              label={t('History')}
               onClick={() => setHistory(row)}
             />
           ),
@@ -242,7 +252,7 @@ export function TimeView() {
               key="delete"
               showInMenu
               icon={<Iconify icon="solar:trash-bin-trash-bold" />}
-              label="Delete"
+              label={t('Delete')}
               sx={{ color: 'error.main' }}
               onClick={() => setDeleting(row)}
             />
@@ -254,7 +264,7 @@ export function TimeView() {
   return (
     <DashboardContent>
       <StaffHeader
-        links={[{ name: 'Time' }]}
+        links={[{ name: t('Time') }]}
         action={
           manage && (
             <Button
@@ -262,7 +272,7 @@ export function TimeView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => setEditing('new')}
             >
-              Add a shift
+              {t('Add a shift')}
             </Button>
           )
         }
@@ -275,10 +285,18 @@ export function TimeView() {
         <ListFiltersResult table={table} filters={chipDefs} />
 
         <CardHeader
-          title="Timesheet"
+          title={t('Timesheet')}
           subheader={
             rule &&
-            `Overtime after ${Number(rule.after_hours)}h per ${rule.period === 'day' ? 'day' : 'week (Monday to Sunday)'}. Open shifts aren’t counted until they’re closed.`
+            (rule.period === 'day'
+              ? t(
+                  'Overtime after {{hours}} h per day. Open shifts aren’t counted until they’re closed.',
+                  { hours: Number(rule.after_hours) }
+                )
+              : t(
+                  'Overtime after {{hours}} h per week (Monday to Sunday). Open shifts aren’t counted until they’re closed.',
+                  { hours: Number(rule.after_hours) }
+                ))
           }
           sx={{ pt: 0 }}
         />
@@ -289,19 +307,19 @@ export function TimeView() {
         )}
         {!dates && (
           <Alert severity="info" sx={{ m: 2.5 }}>
-            Pick both dates.
+            {t('Pick both dates.')}
           </Alert>
         )}
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ mt: 2 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Who</TableCell>
-                <TableCell align="right">Days</TableCell>
-                <TableCell align="right">Worked</TableCell>
-                <TableCell align="right">Regular</TableCell>
-                <TableCell align="right">Overtime</TableCell>
-                <TableCell align="right">Open shifts</TableCell>
+                <TableCell>{t('Who')}</TableCell>
+                <TableCell align="right">{t('Days')}</TableCell>
+                <TableCell align="right">{t('Worked')}</TableCell>
+                <TableCell align="right">{t('Regular')}</TableCell>
+                <TableCell align="right">{t('Overtime')}</TableCell>
+                <TableCell align="right">{t('Open shifts')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -328,7 +346,7 @@ export function TimeView() {
               {sheet.data && sheet.data.staff.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} sx={{ color: 'text.secondary', py: 3 }}>
-                    No time in this period.
+                    {t('No time in this period.')}
                   </TableCell>
                 </TableRow>
               )}
@@ -338,7 +356,7 @@ export function TimeView() {
       </Card>
 
       <Card>
-        <CardHeader title="Shifts" sx={{ mb: 1 }} />
+        <CardHeader title={t('Shifts')} sx={{ mb: 1 }} />
         {table.error && (
           <Alert severity="error" sx={{ mx: 2.5, mb: 2 }}>
             {getErrorMessage(table.error)}
@@ -352,7 +370,7 @@ export function TimeView() {
           getRowHeight={() => 'auto'}
           disableRowSelectionOnClick
           disableColumnMenu
-          localeText={{ noRowsLabel: 'No shifts in this period' }}
+          localeText={{ ...gridLocaleText(), noRowsLabel: t('No shifts in this period') }}
           sx={{
             border: 0,
             '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', minHeight: 56 },
@@ -372,15 +390,18 @@ export function TimeView() {
 
       {deleting && (
         <ReasonDialog
-          title={`Delete ${deleting.staff_name}’s shift?`}
+          title={t('Delete {{name}}’s shift?', { name: deleting.staff_name })}
           description={
             <Typography variant="body2">
-              {fDate(deleting.clock_in)}, {fTime(deleting.clock_in)} –{' '}
-              {deleting.clock_out ? fTime(deleting.clock_out) : 'now'} (
-              {formatMinutes(deleting.worked_minutes)}). It stays in the history.
+              {t('{{date}}, {{start}} – {{end}} ({{worked}}). It stays in the history.', {
+                date: fDate(deleting.clock_in),
+                start: fTime(deleting.clock_in),
+                end: deleting.clock_out ? fTime(deleting.clock_out) : t('now'),
+                worked: formatMinutes(deleting.worked_minutes),
+              })}
             </Typography>
           }
-          confirmLabel="Delete"
+          confirmLabel={t('Delete')}
           pending={remove.isPending}
           error={remove.error}
           onConfirm={(reason) => remove.mutate({ id: deleting.id, reason })}

@@ -30,6 +30,7 @@ import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { useCurrencies } from 'src/hooks';
 import { formatMinutes } from 'src/payroll';
+import { tKey, useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   payrollKeys,
@@ -57,48 +58,61 @@ import { usePermissions } from 'src/auth/hooks';
 
 import { StaffHeader } from '../payroll-shared';
 import { PayAdjustmentDialog } from '../pay-adjustment-dialog';
-import { formatPeriod, payrollCsvRows, PAYROLL_CSV_COLUMNS } from '../payroll-utils';
+import { periodLocale, formatPeriod, payrollCsvRows, PAYROLL_CSV_COLUMNS } from '../payroll-utils';
 
 // ----------------------------------------------------------------------
 
-const PAY_TYPE_LABELS = { salary: 'Salary', hourly: 'Hourly', none: 'Commission only' };
+const PAY_TYPE_LABELS = {
+  salary: tKey('Salary'),
+  hourly: tKey('Hourly'),
+  none: tKey('Commission only'),
+};
 
 const ACTIONS = {
   approve: {
-    title: 'Approve this payroll run?',
-    text: 'It is calculated once more with today’s rates, then its numbers, the time in its period and its adjustments are locked. You can reopen it until it’s marked paid.',
-    label: 'Approve',
+    title: tKey('Approve this payroll run?'),
+    text: tKey(
+      'It is calculated once more with today’s rates, then its numbers, the time in its period and its adjustments are locked. You can reopen it until it’s marked paid.'
+    ),
+    label: tKey('Approve'),
     color: 'primary',
     fn: approvePayrollRun,
-    done: 'Approved',
+    done: tKey('Approved'),
   },
   reopen: {
-    title: 'Reopen this run?',
-    text: 'It goes back to draft: time and adjustments can change again, and it will be recalculated when approved.',
-    label: 'Reopen',
+    title: tKey('Reopen this run?'),
+    text: tKey(
+      'It goes back to draft: time and adjustments can change again, and it will be recalculated when approved.'
+    ),
+    label: tKey('Reopen'),
     color: 'warning',
     fn: reopenPayrollRun,
-    done: 'Back to draft',
+    done: tKey('Back to draft'),
   },
   paid: {
-    title: 'Mark this run as paid?',
-    text: 'Do this once everyone has been paid. A paid run can’t change any more, and staff can see their payslip.',
-    label: 'Mark as paid',
+    title: tKey('Mark this run as paid?'),
+    text: tKey(
+      'Do this once everyone has been paid. A paid run can’t change any more, and staff can see their payslip.'
+    ),
+    label: tKey('Mark as paid'),
     color: 'success',
     fn: markPayrollRunPaid,
-    done: 'Marked as paid',
+    done: tKey('Marked as paid'),
   },
   delete: {
-    title: 'Delete this draft?',
-    text: 'Its commissions, bonuses, deductions and advances go back to waiting for the next run.',
-    label: 'Delete',
+    title: tKey('Delete this draft?'),
+    text: tKey(
+      'Its commissions, bonuses, deductions and advances go back to waiting for the next run.'
+    ),
+    label: tKey('Delete'),
     color: 'error',
     fn: deletePayrollRun,
-    done: 'Draft deleted',
+    done: tKey('Draft deleted'),
   },
 };
 
 export function PayrollRunView() {
+  const { t, currentLang } = useTranslate('staff');
   const { id } = useParams();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -121,7 +135,7 @@ export function PayrollRunView() {
     mutationFn: () => recalculatePayrollRun(id),
     onSuccess: () => {
       invalidate();
-      toast.success('Recalculated');
+      toast.success(t('Recalculated'));
     },
   });
 
@@ -130,7 +144,7 @@ export function PayrollRunView() {
     meta: { silent: true },
     onSuccess: (_d, key) => {
       invalidate();
-      toast.success(ACTIONS[key].done);
+      toast.success(t(ACTIONS[key].done));
       setConfirming(null);
       if (key === 'delete') router.push(paths.dashboard.staffPayroll);
     },
@@ -176,8 +190,8 @@ export function PayrollRunView() {
   return (
     <DashboardContent>
       <StaffHeader
-        title={`${run.number} · ${formatPeriod(run.period_start, run.period_end)}`}
-        links={[{ name: 'Payroll', href: paths.dashboard.staffPayroll }, { name: run.number }]}
+        title={`${run.number} · ${formatPeriod(run.period_start, run.period_end, periodLocale(currentLang))}`}
+        links={[{ name: t('Payroll'), href: paths.dashboard.staffPayroll }, { name: run.number }]}
         action={
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             <Button
@@ -187,7 +201,7 @@ export function PayrollRunView() {
               onClick={exportCsv}
               disabled={lines.length === 0}
             >
-              Export
+              {t('Export')}
             </Button>
             <Button
               color="inherit"
@@ -197,7 +211,7 @@ export function PayrollRunView() {
               onClick={() => printPayslips()}
               disabled={lines.length === 0}
             >
-              Payslips
+              {t('Payslips')}
             </Button>
             {manage && isDraft && (
               <>
@@ -208,23 +222,23 @@ export function PayrollRunView() {
                   startIcon={<Iconify icon="solar:restart-bold" />}
                   onClick={() => recalc.mutate()}
                 >
-                  Recalculate
+                  {t('Recalculate')}
                 </Button>
                 <Button color="error" onClick={() => setConfirming('delete')}>
-                  Delete
+                  {t('Delete')}
                 </Button>
                 <Button variant="contained" onClick={() => setConfirming('approve')}>
-                  Approve
+                  {t('Approve')}
                 </Button>
               </>
             )}
             {manage && run.status === 'approved' && (
               <>
                 <Button color="warning" variant="outlined" onClick={() => setConfirming('reopen')}>
-                  Reopen
+                  {t('Reopen')}
                 </Button>
                 <Button variant="contained" color="success" onClick={() => setConfirming('paid')}>
-                  Mark as paid
+                  {t('Mark as paid')}
                 </Button>
               </>
             )}
@@ -235,23 +249,35 @@ export function PayrollRunView() {
       <Stack spacing={2} sx={{ mb: 3 }}>
         {warnings.open_shifts.length > 0 && (
           <Alert severity="warning">
-            Still clocked in during this period:{' '}
-            {warnings.open_shifts
-              .map((s) => `${s.staff_name} (since ${fDateTime(s.clock_in)})`)
-              .join(', ')}
-            . Their open shifts aren’t counted; clock them out in Staff › Time before approving.
+            {t(
+              'Still clocked in during this period: {{list}}. Their open shifts aren’t counted; clock them out in Staff › Time before approving.',
+              {
+                list: warnings.open_shifts
+                  .map((s) =>
+                    t('{{name}} (since {{time}})', {
+                      name: s.staff_name,
+                      time: fDateTime(s.clock_in),
+                    })
+                  )
+                  .join(', '),
+              }
+            )}
           </Alert>
         )}
         {warnings.no_pay_setup.length > 0 && (
           <Alert severity="info">
-            Hours without an hourly rate or salary (not paid): {warnings.no_pay_setup.join(', ')}.
-            Set their pay in Staff › Team › Pay & commission.
+            {t(
+              'Hours without an hourly rate or salary (not paid): {{names}}. Set their pay in Staff › Team › Pay & commission.',
+              { names: warnings.no_pay_setup.join(', ') }
+            )}
           </Alert>
         )}
         {isDraft && (
           <Alert severity="info">
-            Draft, calculated {fDateTime(run.calculated_at)}. New sales, refunds, shifts and rates
-            show after Recalculate (approving recalculates too).
+            {t(
+              'Draft, calculated {{date}}. New sales, refunds, shifts and rates show after Recalculate (approving recalculates too).',
+              { date: fDateTime(run.calculated_at) }
+            )}
           </Alert>
         )}
       </Stack>
@@ -264,18 +290,20 @@ export function PayrollRunView() {
             gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' },
           }}
         >
-          <Summary label="Status">
+          <Summary label={t('Status')}>
             <Label variant="soft" color={PAYROLL_STATUSES[run.status]?.color}>
-              {PAYROLL_STATUSES[run.status]?.label}
+              {PAYROLL_STATUSES[run.status] ? t(PAYROLL_STATUSES[run.status].label) : run.status}
             </Label>
           </Summary>
-          <Summary label="People">{run.staff_count}</Summary>
-          <Summary label="Gross">{run$(run.gross_total)}</Summary>
-          <Summary label="Net to pay">
+          <Summary label={t('People')}>{run.staff_count}</Summary>
+          <Summary label={t('Gross')}>{run$(run.gross_total)}</Summary>
+          <Summary label={t('Net to pay')}>
             <strong>{run$(run.net_total)}</strong>
             {(run.totals ?? []).length > 1 || run.totals?.[0]?.currency !== cur ? (
               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                {(run.totals ?? []).map((t) => format(t.amount, t.currency)).join(' + ')}
+                {(run.totals ?? [])
+                  .map((total) => format(total.amount, total.currency))
+                  .join(' + ')}
               </Typography>
             ) : null}
           </Summary>
@@ -287,15 +315,30 @@ export function PayrollRunView() {
             .map(([code, rate]) => `1 ${cur} = ${Number(rate).toLocaleString()} ${code}`)
             .join(' · ')}
           {run.overtime_rule?.after_hours &&
-            ` · Overtime after ${Number(run.overtime_rule.after_hours)}h per ${run.overtime_rule.period}`}
+            ` · ${
+              run.overtime_rule.period === 'day'
+                ? t('Overtime after {{hours}} h per day', {
+                    hours: Number(run.overtime_rule.after_hours),
+                  })
+                : t('Overtime after {{hours}} h per week', {
+                    hours: Number(run.overtime_rule.after_hours),
+                  })
+            }`}
           {run.approved_at &&
-            ` · Approved ${fDateTime(run.approved_at)} by ${run.approved_by_name ?? '—'}`}
-          {run.paid_at && ` · Paid ${fDateTime(run.paid_at)} by ${run.paid_by_name ?? '—'}`}
+            ` · ${t('Approved {{date}} by {{name}}', {
+              date: fDateTime(run.approved_at),
+              name: run.approved_by_name ?? '—',
+            })}`}
+          {run.paid_at &&
+            ` · ${t('Paid {{date}} by {{name}}', {
+              date: fDateTime(run.paid_at),
+              name: run.paid_by_name ?? '—',
+            })}`}
           {run.note && ` · ${run.note}`}
         </Typography>
         {can('audit.view') && (
           <Button size="small" color="inherit" sx={{ ml: 1 }} onClick={() => setHistory(true)}>
-            History
+            {t('History')}
           </Button>
         )}
       </Card>
@@ -305,15 +348,15 @@ export function PayrollRunView() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Who</TableCell>
-                <TableCell align="right">Hours</TableCell>
-                <TableCell align="right">Base</TableCell>
-                <TableCell align="right">Hours & overtime</TableCell>
-                <TableCell align="right">Commissions</TableCell>
-                <TableCell align="right">Bonuses</TableCell>
-                <TableCell align="right">Deductions & advances</TableCell>
-                <TableCell align="right">Net</TableCell>
-                <TableCell align="right">Paid in</TableCell>
+                <TableCell>{t('Who')}</TableCell>
+                <TableCell align="right">{t('Hours')}</TableCell>
+                <TableCell align="right">{t('Base')}</TableCell>
+                <TableCell align="right">{t('Hours & overtime')}</TableCell>
+                <TableCell align="right">{t('Commissions')}</TableCell>
+                <TableCell align="right">{t('Bonuses')}</TableCell>
+                <TableCell align="right">{t('Deductions & advances')}</TableCell>
+                <TableCell align="right">{t('Net')}</TableCell>
+                <TableCell align="right">{t('Paid in')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -327,8 +370,8 @@ export function PayrollRunView() {
                   <TableCell>
                     <Typography variant="subtitle2">{l.staff_name}</Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      {PAY_TYPE_LABELS[l.pay_type]}
-                      {l.base_pay_manual != null && ' · base set by hand'}
+                      {PAY_TYPE_LABELS[l.pay_type] ? t(PAY_TYPE_LABELS[l.pay_type]) : l.pay_type}
+                      {l.base_pay_manual != null && ` · ${t('base set by hand')}`}
                     </Typography>
                   </TableCell>
                   <TableCell align="right">
@@ -338,7 +381,7 @@ export function PayrollRunView() {
                         variant="caption"
                         sx={{ display: 'block', color: 'warning.main' }}
                       >
-                        {formatMinutes(l.overtime_minutes)} overtime
+                        {t('{{time}} overtime', { time: formatMinutes(l.overtime_minutes) })}
                       </Typography>
                     )}
                   </TableCell>
@@ -377,7 +420,9 @@ export function PayrollRunView() {
               {lines.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={9} sx={{ py: 4, color: 'text.secondary' }}>
-                    Nobody to pay: set up pay in Staff › Team › Pay & commission, then recalculate.
+                    {t(
+                      'Nobody to pay: set up pay in Staff › Team › Pay & commission, then recalculate.'
+                    )}
                   </TableCell>
                 </TableRow>
               )}
@@ -404,10 +449,10 @@ export function PayrollRunView() {
             action.reset();
             setConfirming(null);
           }}
-          title={ACTIONS[confirming].title}
+          title={t(ACTIONS[confirming].title)}
           content={
             <Stack spacing={2}>
-              <Typography variant="body2">{ACTIONS[confirming].text}</Typography>
+              <Typography variant="body2">{t(ACTIONS[confirming].text)}</Typography>
               {action.error && <Alert severity="error">{getErrorMessage(action.error)}</Alert>}
             </Stack>
           }
@@ -418,7 +463,7 @@ export function PayrollRunView() {
               loading={action.isPending}
               onClick={() => action.mutate(confirming)}
             >
-              {ACTIONS[confirming].label}
+              {t(ACTIONS[confirming].label)}
             </Button>
           }
         />
@@ -427,7 +472,7 @@ export function PayrollRunView() {
       <HistoryDialog
         open={history}
         onClose={() => setHistory(false)}
-        title={`History · ${run.number}`}
+        title={`${t('History')} · ${run.number}`}
         table="payroll_runs"
         id={run.id}
         related={[{ table: 'payroll_lines', column: 'run_id', values: [run.id] }]}
@@ -452,6 +497,7 @@ function Summary({ label, children }) {
 // ----------------------------------------------------------------------
 
 function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
+  const { t } = useTranslate('staff');
   const queryClient = useQueryClient();
   const { format } = useCurrencies();
   const cur = run.currency;
@@ -471,7 +517,7 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success('Saved');
+      toast.success(t('Saved'));
     },
   });
 
@@ -479,9 +525,24 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
     mutationFn: (adjustmentId) => deletePayAdjustment(adjustmentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toast.success('Removed');
+      toast.success(t('Removed'));
     },
   });
+
+  const paidInLabel = (a) => {
+    const vars = {
+      currency: a.currency,
+      percent: Number(a.percent),
+      rate: Number(a.rate).toLocaleString(),
+    };
+    const split = Number(a.percent) !== 100;
+    if (a.currency !== cur) {
+      return split
+        ? t('Paid in {{currency}} ({{percent}}%) at {{rate}}', vars)
+        : t('Paid in {{currency}} at {{rate}}', vars);
+    }
+    return split ? t('Paid in {{currency}} ({{percent}}%)', vars) : t('Paid in {{currency}}', vars);
+  };
 
   const changed =
     basePay !== (line.base_pay_manual != null ? String(Number(line.base_pay_manual)) : '') ||
@@ -490,25 +551,37 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
   const rows = [
     [
       line.base_pay_manual != null
-        ? 'Base pay (set by hand)'
+        ? t('Base pay (set by hand)')
         : line.pay_type === 'salary'
-          ? `Salary ${run$(line.salary)} × ${Number(line.month_fraction)} month`
-          : 'Base pay',
+          ? t('Salary {{salary}} × {{months}} month', {
+              salary: run$(line.salary),
+              months: Number(line.month_fraction),
+            })
+          : t('Base pay'),
       line.base_pay,
     ],
     line.pay_type === 'hourly' && [
-      `${formatMinutes(line.regular_minutes)} × ${run$(line.hourly_rate)} an hour`,
+      t('{{time}} × {{rate}} an hour', {
+        time: formatMinutes(line.regular_minutes),
+        rate: run$(line.hourly_rate),
+      }),
       line.hours_pay,
     ],
     Number(line.overtime_minutes) > 0 && [
-      `Overtime ${formatMinutes(line.overtime_minutes)} × ${run$(line.overtime_rate)}`,
+      t('Overtime {{time}} × {{rate}}', {
+        time: formatMinutes(line.overtime_minutes),
+        rate: run$(line.overtime_rate),
+      }),
       line.overtime_pay,
     ],
-    [`Commissions (${line.commission_lines} entries)`, line.commissions],
-    ['Bonuses', line.bonuses],
+    [
+      t('Commissions ({{count}} entries)', { count: Number(line.commission_lines) }),
+      line.commissions,
+    ],
+    [t('Bonuses'), line.bonuses],
     // `|| 0`: no "-$0.00"
-    ['Deductions', -Number(line.deductions) || 0],
-    ['Advances', -Number(line.advances) || 0],
+    [t('Deductions'), -Number(line.deductions) || 0],
+    [t('Advances'), -Number(line.advances) || 0],
   ].filter(Boolean);
 
   return (
@@ -529,18 +602,14 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
                 </TableRow>
               ))}
               <TableRow>
-                <TableCell sx={{ pl: 0, fontWeight: 700 }}>Net</TableCell>
+                <TableCell sx={{ pl: 0, fontWeight: 700 }}>{t('Net')}</TableCell>
                 <TableCell align="right" sx={{ pr: 0, fontWeight: 700 }}>
                   {run$(line.net)}
                 </TableCell>
               </TableRow>
               {(line.amounts ?? []).map((a) => (
                 <TableRow key={a.currency}>
-                  <TableCell sx={{ pl: 0, color: 'text.secondary' }}>
-                    Paid in {a.currency}
-                    {Number(a.percent) !== 100 && ` (${Number(a.percent)}%)`}
-                    {a.currency !== cur && ` at ${Number(a.rate).toLocaleString()}`}
-                  </TableCell>
+                  <TableCell sx={{ pl: 0, color: 'text.secondary' }}>{paidInLabel(a)}</TableCell>
                   <TableCell align="right" sx={{ pr: 0, color: 'text.secondary' }}>
                     {format(a.amount, a.currency)}
                   </TableCell>
@@ -551,26 +620,26 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
 
           <Box>
             <Stack direction="row" alignItems="center" justifyContent="space-between">
-              <Typography variant="subtitle2">Bonuses, deductions & advances</Typography>
+              <Typography variant="subtitle2">{t('Bonuses, deductions & advances')}</Typography>
               {editable && (
                 <Button
                   size="small"
                   startIcon={<Iconify icon="mingcute:add-line" />}
                   onClick={() => setAdjusting('new')}
                 >
-                  Add
+                  {t('Add')}
                 </Button>
               )}
             </Stack>
             {line.adjustments.length === 0 && (
               <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-                None.
+                {t('None.')}
               </Typography>
             )}
             {line.adjustments.map((a) => (
               <Stack key={a.id} direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
                 <Label variant="soft" color={ADJUSTMENT_KINDS[a.kind].color}>
-                  {ADJUSTMENT_KINDS[a.kind].label}
+                  {t(ADJUSTMENT_KINDS[a.kind].label)}
                 </Label>
                 <Typography variant="body2" sx={{ flex: 1 }} noWrap>
                   {fDate(a.effective_on)}
@@ -606,14 +675,20 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
             <>
               <TextField
                 type="number"
-                label="Base pay set by hand"
+                label={t('Base pay set by hand')}
                 value={basePay}
                 onChange={(e) => setBasePay(e.target.value)}
-                helperText={`Blank: calculated (${line.pay_type === 'salary' ? 'salary × share of the month' : 'none'}). E.g. someone who started mid-month.`}
+                helperText={
+                  line.pay_type === 'salary'
+                    ? t(
+                        'Blank: calculated (salary × share of the month). E.g. someone who started mid-month.'
+                      )
+                    : t('Blank: calculated (none). E.g. someone who started mid-month.')
+                }
                 slotProps={{ htmlInput: { min: 0, step: 'any' } }}
               />
               <TextField
-                label="Note on the payslip"
+                label={t('Note on the payslip')}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 slotProps={{ htmlInput: { maxLength: 300 } }}
@@ -622,7 +697,7 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
           )}
           {!editable && line.note && (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Note: {line.note}
+              {t('Note: {{note}}', { note: line.note })}
             </Typography>
           )}
         </Stack>
@@ -635,9 +710,9 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
           onClick={onPrint}
           sx={{ mr: 'auto' }}
         >
-          Payslip
+          {t('Payslip')}
         </Button>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t('Close')}</Button>
         {editable && (
           <Button
             variant="contained"
@@ -645,7 +720,7 @@ function LineDialog({ run, line, editable, printing, onPrint, onClose }) {
             disabled={!changed}
             onClick={() => save.mutate()}
           >
-            Save
+            {t('Save')}
           </Button>
         )}
       </DialogActions>

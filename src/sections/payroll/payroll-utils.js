@@ -1,14 +1,17 @@
+// i18n-namespace: staff
+import { tKey, fixedT } from 'src/locales/t-key';
+
 // ----------------------------------------------------------------------
 // Pure helpers for the time, commission and payroll screens (unit-tested in
 // payroll-utils.test.js). Dates are 'YYYY-MM-DD' in the device's time zone.
 // ----------------------------------------------------------------------
 
 export const TIME_PERIODS = {
-  this_week: 'This week',
-  last_week: 'Last week',
-  this_month: 'This month',
-  last_month: 'Last month',
-  custom: 'Pick dates',
+  this_week: tKey('This week'),
+  last_week: tKey('Last week'),
+  this_month: tKey('This month'),
+  last_month: tKey('Last month'),
+  custom: tKey('Pick dates'),
 };
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -79,23 +82,28 @@ export function fromLocalInput(value) {
  * entry: { clockIn, clockOut, breaks: [{ start, end }] } as datetime-local strings
  */
 export function shiftErrors({ clockIn, clockOut, breaks = [] }) {
+  const t = fixedT('staff');
   const errors = [];
-  const t = (v) => (v ? new Date(v).getTime() : null);
-  const start = t(clockIn);
-  const end = t(clockOut);
-  if (!start) errors.push('When did the shift start?');
-  if (start && end && end <= start) errors.push('Clock-out must be after clock-in.');
+  const ms = (v) => (v ? new Date(v).getTime() : null);
+  const start = ms(clockIn);
+  const end = ms(clockOut);
+  if (!start) errors.push(t('When did the shift start?'));
+  if (start && end && end <= start) errors.push(t('Clock-out must be after clock-in.'));
   if (start && end && end - start > 24 * 3600 * 1000)
-    errors.push('A shift can’t be longer than 24 hours.');
+    errors.push(t('A shift can’t be longer than 24 hours.'));
   let previousEnd = null;
   breaks.forEach((b, i) => {
-    const bs = t(b.start);
-    const be = t(b.end);
-    if (!bs) errors.push(`Break ${i + 1}: when did it start?`);
-    else if (!be && (end || i < breaks.length - 1)) errors.push(`Break ${i + 1}: when did it end?`);
+    const bs = ms(b.start);
+    const be = ms(b.end);
+    const number = i + 1;
+    if (!bs) errors.push(t('Break {{number}}: when did it start?', { number }));
+    else if (!be && (end || i < breaks.length - 1))
+      errors.push(t('Break {{number}}: when did it end?', { number }));
     else if ((start && bs < start) || (end && be > end) || (be && be <= bs))
-      errors.push(`Break ${i + 1} must be within the shift and end after it starts.`);
-    else if (previousEnd && bs < previousEnd) errors.push('Breaks can’t overlap.');
+      errors.push(
+        t('Break {{number}} must be within the shift and end after it starts.', { number })
+      );
+    else if (previousEnd && bs < previousEnd) errors.push(t('Breaks can’t overlap.'));
     previousEnd = be;
   });
   return errors;
@@ -128,12 +136,16 @@ export function nextRunPeriod(lastRun, now = new Date()) {
   return { start: range.from, end: range.to };
 }
 
-/** "1 – 31 Dec 2026" */
-export function formatPeriod(start, end) {
+/** The locale for month names in formatPeriod: en-GB ("Dec") in English, else the language's. */
+export const periodLocale = (lang) =>
+  !lang || lang.value === 'en' ? 'en-GB' : (lang.numberFormat?.code ?? lang.value);
+
+/** "1 – 31 Dec 2026" (month names in `locale`; PDFs keep English). */
+export function formatPeriod(start, end, locale = 'en-GB') {
   if (!start || !end) return '';
   const s = fromDateString(start);
   const e = fromDateString(end);
-  const month = (d) => d.toLocaleString('en-GB', { month: 'short' });
+  const month = (d) => d.toLocaleString(locale, { month: 'short' });
   if (s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth()) {
     return `${s.getDate()} – ${e.getDate()} ${month(e)} ${e.getFullYear()}`;
   }

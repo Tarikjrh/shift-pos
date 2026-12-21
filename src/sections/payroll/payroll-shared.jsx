@@ -12,6 +12,8 @@ import DialogContent from '@mui/material/DialogContent';
 
 import { paths } from 'src/routes/paths';
 
+import { useTranslate } from 'src/locales';
+import { fixedT } from 'src/locales/t-key';
 import { payrollKeys, getErrorMessage, fetchStaffOptions } from 'src/api';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
@@ -26,13 +28,14 @@ import { periodDates, TIME_PERIODS } from './payroll-utils';
 
 /** "Staff" heading + tabs, shared by the time, commission and payroll screens. */
 export function StaffHeader({ title, links = [], action }) {
+  const { t } = useTranslate('staff');
   return (
     <>
       <CustomBreadcrumbs
-        heading={title ?? 'Staff'}
+        heading={title ?? t('Staff')}
         links={[
-          { name: 'Dashboard', href: paths.dashboard.root },
-          { name: 'Staff', href: paths.dashboard.staff },
+          { name: t('Dashboard'), href: paths.dashboard.root },
+          { name: t('Staff'), href: paths.dashboard.staff },
           ...links,
         ]}
         action={action}
@@ -54,20 +57,25 @@ export function useStaffOptions(enabled = true) {
   });
 }
 
-export const staffOptionLabel = (s) =>
-  s.status === 'active' ? s.display_name : `${s.display_name} (inactive)`;
+export function staffOptionLabel(s) {
+  const t = fixedT('staff');
+  return s.status === 'active'
+    ? s.display_name
+    : t('{{name}} (inactive)', { name: s.display_name });
+}
 
 /** A <ListFilters> period select; blank = `fallback`. */
 export function periodFilterDef(fallback = 'this_week') {
+  const t = fixedT('staff');
   return {
     key: 'period',
-    label: 'Period',
-    allLabel: TIME_PERIODS[fallback],
+    label: t('Period'),
+    allLabel: t(TIME_PERIODS[fallback]),
     showAllLabel: true,
     minWidth: 150,
     options: Object.entries(TIME_PERIODS)
       .filter(([value]) => value !== fallback)
-      .map(([value, label]) => ({ value, label })),
+      .map(([value, label]) => ({ value, label: t(label) })),
   };
 }
 
@@ -81,12 +89,13 @@ export function tablePeriod(table, fallback = 'this_week') {
 
 /** From / to date fields, shown when the period is "Pick dates". */
 export function CustomPeriodFields({ table }) {
+  const { t } = useTranslate('staff');
   if (table.filters.period !== 'custom') return null;
   return (
     <>
       <TextField
         type="date"
-        label="From"
+        label={t('From')}
         value={table.filters.from ?? ''}
         onChange={(e) => table.setFilter('from', e.target.value)}
         slotProps={{ inputLabel: { shrink: true } }}
@@ -94,7 +103,7 @@ export function CustomPeriodFields({ table }) {
       />
       <TextField
         type="date"
-        label="To"
+        label={t('To')}
         value={table.filters.to ?? ''}
         onChange={(e) => table.setFilter('to', e.target.value)}
         slotProps={{ inputLabel: { shrink: true } }}
@@ -108,14 +117,15 @@ export function CustomPeriodFields({ table }) {
 export function ReasonDialog({
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   color = 'error',
-  label = 'Reason',
+  label,
   pending,
   error,
   onConfirm,
   onClose,
 }) {
+  const { t } = useTranslate('staff');
   const [reason, setReason] = useState('');
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
@@ -133,7 +143,7 @@ export function ReasonDialog({
             <TextField
               autoFocus
               required
-              label={label}
+              label={label ?? t('Reason')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 200 } }}
@@ -141,7 +151,7 @@ export function ReasonDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button
             type="submit"
             variant="contained"
@@ -149,7 +159,7 @@ export function ReasonDialog({
             loading={pending}
             disabled={!reason.trim()}
           >
-            {confirmLabel}
+            {confirmLabel ?? t('Confirm')}
           </Button>
         </DialogActions>
       </form>
