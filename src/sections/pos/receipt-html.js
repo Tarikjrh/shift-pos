@@ -77,17 +77,8 @@ function row(label, value, cls = '') {
   return `<tr class="${cls}"><td>${label}</td><td class="n">${value}</td></tr>`;
 }
 
-/**
- * receipt: what public.sale_receipt() returns.
- * options: { logoUrl, width: 80 | 58 }
- */
-export function buildReceiptHtml(receipt, { logoUrl = null, width = 80 } = {}) {
-  const { sale, business = {}, location = {}, register, cashier, client } = receipt;
-  const currencies = receipt.currencies ?? [];
-  const base = sale.currency;
-  const m = (amount, code = base) => money(amount, code, currencies);
-
-  const header = [
+function receiptHeader({ business = {}, location = {} }, logoUrl) {
+  return [
     logoUrl ? `<img class="logo" src="${escapeHtml(logoUrl)}" alt="">` : '',
     `<div class="c big">${escapeHtml(business.name)}</div>`,
     location.name && location.name !== business.name
@@ -102,6 +93,34 @@ export function buildReceiptHtml(receipt, { logoUrl = null, width = 80 } = {}) {
     business.tax_number ? `<div class="c s">Tax no. ${escapeHtml(business.tax_number)}</div>` : '',
     location.receipt_header ? `<div class="c s">${nl2br(location.receipt_header)}</div>` : '',
   ].join('');
+}
+
+/**
+ * receipt: what public.sale_receipt() returns.
+ * options: { logoUrl, width: 80 | 58, copy: a reprint (says COPY, shows refunds / the void) }
+ */
+export function buildReceiptHtml(receipt, { logoUrl = null, width = 80, copy = false } = {}) {
+  const { sale, location = {}, register, cashier, client } = receipt;
+  const currencies = receipt.currencies ?? [];
+  const base = sale.currency;
+  const m = (amount, code = base) => money(amount, code, currencies);
+
+  const header = receiptHeader(receipt, logoUrl);
+
+  const banner = [
+    copy ? '<div class="c b">COPY</div>' : '',
+    sale.status === 'voided'
+      ? `<div class="c big">VOIDED</div>${sale.void_reason ? `<div class="c s">${escapeHtml(sale.void_reason)}</div>` : ''}`
+      : '',
+  ].join('');
+
+  const refunds = copy
+    ? (receipt.refunds ?? [])
+        .map((f) =>
+          row(`Refund ${escapeHtml(f.number)} · ${dateTime(f.created_at)}`, `-${m(f.total)}`, 's')
+        )
+        .join('')
+    : '';
 
   const meta = `<table class="s">
     ${row(`Receipt <span class="b">${escapeHtml(sale.number)}</span>`, dateTime(sale.completed_at))}
@@ -169,16 +188,65 @@ export function buildReceiptHtml(receipt, { logoUrl = null, width = 80 } = {}) {
     .map(([code, rate]) => `1 ${escapeHtml(base)} = ${m(rate, code)}`)
     .join(' · ');
 
-  const body = `${header}<hr>${meta}<hr>
+  const body = `${header}<hr>${banner}${meta}<hr>
     <table>${items}</table><hr>
     <table>${totals}${others}</table><hr>
     <table>${payments}${change}</table>
+    ${refunds ? `<hr><table>${refunds}${row('Refunded', `-${m(sale.refunded_total)}`, 'b')}</table>` : ''}
     ${rates ? `<div class="c s" style="margin-top:2mm">Rate: ${rates}</div>` : ''}
     ${sale.note ? `<div class="s" style="margin-top:2mm">${nl2br(sale.note)}</div>` : ''}
     ${location.receipt_footer ? `<hr><div class="c s">${nl2br(location.receipt_footer)}</div>` : ''}
     <div class="c s" style="margin-top:3mm">Thank you!</div>`;
 
   return page(body, { width, title: `Receipt ${sale.number}` });
+}
+
+/**
+ * A refund slip: receipt = what public.sale_receipt() returns, refundId = one of its refunds.
+ * options: { logoUrl, width: 80 | 58 }
+ */
+export function buildRefundReceiptHtml(receipt, refundId, { logoUrl = null, width = 80 } = {}) {
+  const { sale, location = {}, client } = receipt;
+  const refund = (receipt.refunds ?? []).find((f) => f.id === refundId);
+  if (!refund) throw new Error('That refund is not on this sale.');
+  const currencies = receipt.currencies ?? [];
+  const base = sale.currency;
+  const m = (amount, code = base) => money(amount, code, currencies);
+
+  const meta = `<table class="s">
+    ${row(`Refund <span class="b">${escapeHtml(refund.number)}</span>`, dateTime(refund.created_at))}
+    ${row('Sale', escapeHtml(sale.number))}
+    ${refund.staff_name ? row('By', escapeHtml(refund.staff_name)) : ''}
+    ${client ? row('Client', escapeHtml(client.name)) : ''}
+  </table>`;
+
+  const items = (refund.items ?? [])
+    .map((i) => {
+      const name = i.variant_title ? `${i.name} · ${i.variant_title}` : i.name;
+      return `<tr><td colspan="2">${escapeHtml(name)}</td></tr>
+        <tr class="s"><td>&nbsp;&nbsp;${qty(i.quantity)} returned</td><td class="n">-${m(i.amount)}</td></tr>`;
+    })
+    .join('');
+
+  const paid = (refund.payments ?? [])
+    .map((p) =>
+      row(
+        `${METHOD_LABELS[p.method] ?? p.method} ${escapeHtml(p.currency)} back`,
+        m(p.amount, p.currency),
+        'b'
+      )
+    )
+    .join('');
+
+  const body = `${receiptHeader(receipt, logoUrl)}<hr>
+    <div class="c big">REFUND</div>${meta}<hr>
+    <table>${items}</table><hr>
+    <table>${row('TOTAL REFUNDED', `-${m(refund.total)}`, 'big')}</table><hr>
+    <table>${paid || row('Nothing given back', '')}</table>
+    ${refund.reason ? `<div class="s" style="margin-top:2mm">Reason: ${escapeHtml(refund.reason)}</div>` : ''}
+    ${location.receipt_footer ? `<hr><div class="c s">${nl2br(location.receipt_footer)}</div>` : ''}`;
+
+  return page(body, { width, title: `Refund ${refund.number}` });
 }
 
 /** report: what register_session_report() / close_register_session() return. */
@@ -202,6 +270,7 @@ export function buildSessionReportHtml(report, { currencies = [], width = 80 } =
       ${row('&nbsp;&nbsp;Float', m(c.opening_float, c.currency))}
       ${row('&nbsp;&nbsp;Cash sales', m(c.cash_sales, c.currency))}
       ${Number(c.change_given) ? row('&nbsp;&nbsp;Change given', `-${m(c.change_given, c.currency)}`) : ''}
+      ${Number(c.cash_refunds) ? row('&nbsp;&nbsp;Cash refunds', `-${m(c.cash_refunds, c.currency)}`) : ''}
       ${Number(c.cash_in) ? row('&nbsp;&nbsp;Cash in', m(c.cash_in, c.currency)) : ''}
       ${Number(c.cash_out) ? row('&nbsp;&nbsp;Cash out', `-${m(c.cash_out, c.currency)}`) : ''}
       ${row('&nbsp;&nbsp;Expected', m(c.expected, c.currency), 'b')}
@@ -217,6 +286,17 @@ export function buildSessionReportHtml(report, { currencies = [], width = 80 } =
       }`
     )
     .join('');
+
+  const refundPayments = (report.refund_payments ?? [])
+    .map((p) =>
+      row(
+        `${METHOD_LABELS[p.method] ?? p.method} ${escapeHtml(p.currency)} (${p.count})`,
+        `-${m(p.amount, p.currency)}`
+      )
+    )
+    .join('');
+  const refunds = report.refunds ?? { count: 0, total: 0 };
+  const voids = report.voids ?? { count: 0, total: 0 };
 
   const moves = (report.cash_moves ?? [])
     .map((mv) =>
@@ -241,8 +321,12 @@ export function buildSessionReportHtml(report, { currencies = [], width = 80 } =
       ${Number(sales.tax) ? row('Tax', m(sales.tax)) : ''}
       ${row('Total sales', m(sales.total), 'b')}
       ${Number(sales.rounding) ? row('Cash rounding', m(sales.rounding)) : ''}
+      ${Number(refunds.count) ? row(`Refunds (${refunds.count})`, `-${m(refunds.total)}`) : ''}
+      ${Number(refunds.count) ? row('Net sales', m(Number(sales.total) - Number(refunds.total)), 'b') : ''}
+      ${Number(voids.count) ? row(`Voided sales (${voids.count})`, m(voids.total), 's') : ''}
     </table><hr>
     <div class="b">Payments</div><table>${payments || row('None', '')}</table><hr>
+    ${refundPayments ? `<div class="b">Refunds paid out</div><table>${refundPayments}</table><hr>` : ''}
     <div class="b">Cash drawer</div><table>${cash}</table>
     ${moves ? `<hr><div class="b">Cash in / out</div><table class="s">${moves}</table>` : ''}
     ${session.closing_note ? `<hr><div class="s">${nl2br(session.closing_note)}</div>` : ''}`;

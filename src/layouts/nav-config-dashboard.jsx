@@ -20,6 +20,7 @@ const ICONS = {
   purchasing: icon('ic-invoice'),
   clients: icon('ic-booking'),
   till: icon('ic-ecommerce'),
+  sales: icon('ic-order'),
 };
 
 // ----------------------------------------------------------------------
@@ -64,6 +65,13 @@ export const navData = [
         path: paths.pos,
         icon: ICONS.till,
         permission: ['pos.sell', 'pos.register.open_close'],
+      },
+      {
+        title: 'Sales',
+        path: paths.dashboard.sales.root,
+        icon: ICONS.sales,
+        permission: ['sales.view_all', 'sales.view_own'],
+        deepMatch: true,
       },
       {
         title: 'Clients',

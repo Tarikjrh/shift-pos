@@ -4,6 +4,7 @@ import {
   escapeHtml,
   buildReceiptHtml,
   buildTestReceiptHtml,
+  buildRefundReceiptHtml,
   buildSessionReportHtml,
 } from './receipt-html';
 
@@ -79,6 +80,56 @@ describe('buildReceiptHtml', () => {
   it('fits 58 mm paper when asked', () => {
     expect(buildReceiptHtml(RECEIPT, { width: 58 })).toContain('size: 58mm');
   });
+
+  it('marks a reprint as a copy, with its refunds', () => {
+    expect(html).not.toContain('COPY');
+    const copy = buildReceiptHtml(
+      { ...RECEIPT, sale: { ...RECEIPT.sale, refunded_total: 10 }, refunds: [REFUND] },
+      { copy: true }
+    );
+    expect(copy).toContain('COPY');
+    expect(copy).toContain('Refund RF-HAMR-000001');
+    expect(copy).toContain('-$10.00');
+  });
+
+  it('says when a sale was voided', () => {
+    const voided = buildReceiptHtml(
+      { ...RECEIPT, sale: { ...RECEIPT.sale, status: 'voided', void_reason: 'Wrong <item>' } },
+      { copy: true }
+    );
+    expect(voided).toContain('VOIDED');
+    expect(voided).toContain('Wrong &lt;item&gt;');
+  });
+});
+
+const REFUND = {
+  id: 'r1',
+  number: 'RF-HAMR-000001',
+  created_at: '2026-12-21T11:00:00Z',
+  total: 10,
+  reason: 'Allergic',
+  staff_name: 'Rita',
+  items: [{ name: 'Shampoo', variant_title: '250ml', quantity: 1, amount: 10 }],
+  payments: [{ method: 'cash', currency: 'LBP', amount: 895000 }],
+};
+
+describe('buildRefundReceiptHtml', () => {
+  const html = buildRefundReceiptHtml({ ...RECEIPT, refunds: [REFUND] }, 'r1');
+
+  it('shows what came back and what was given back', () => {
+    expect(html).toContain('REFUND');
+    expect(html).toContain('RF-HAMR-000001');
+    expect(html).toContain('HAMR-000012');
+    expect(html).toContain('Shampoo · 250ml');
+    expect(html).toContain('-$10.00');
+    expect(html).toMatch(/Cash LBP back/);
+    expect(html).toMatch(/895,000/);
+    expect(html).toContain('Allergic');
+  });
+
+  it("refuses a refund that isn't on the sale", () => {
+    expect(() => buildRefundReceiptHtml(RECEIPT, 'nope')).toThrow();
+  });
 });
 
 describe('buildSessionReportHtml', () => {
@@ -116,6 +167,40 @@ describe('buildSessionReportHtml', () => {
     expect(html).toContain('Z report');
     expect(html).toContain('Short');
     expect(html).toContain('-$2.00');
+    expect(html).not.toContain('Refunds');
+  });
+
+  it('lists refunds, cash refunds and voids', () => {
+    const html = buildSessionReportHtml(
+      {
+        base_currency: 'USD',
+        session: { number: 'Z-2', status: 'closed', location_name: 'A', register_name: 'B' },
+        sales: { count: 3, items: 5, total: 100 },
+        refunds: { count: 2, total: 30 },
+        voids: { count: 1, total: 50 },
+        payments: [],
+        refund_payments: [{ method: 'card', currency: 'USD', amount: 20, count: 1 }],
+        cash: [
+          {
+            currency: 'USD',
+            opening_float: 0,
+            cash_sales: 100,
+            change_given: 0,
+            cash_refunds: 10,
+            cash_in: 0,
+            cash_out: 0,
+            expected: 90,
+          },
+        ],
+      },
+      { currencies: CURRENCIES }
+    );
+    expect(html).toContain('Refunds (2)');
+    expect(html).toContain('Net sales');
+    expect(html).toContain('$70.00');
+    expect(html).toContain('Voided sales (1)');
+    expect(html).toContain('Refunds paid out');
+    expect(html).toContain('Cash refunds');
   });
 
   it('marks an open till as an X report', () => {

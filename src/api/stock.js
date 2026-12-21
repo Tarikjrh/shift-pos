@@ -33,6 +33,7 @@ export const MOVEMENT_TYPES = {
   transfer_in: 'Transfer in',
   count_correction: 'Count correction',
   sale: 'Sale',
+  sale_void: 'Sale voided',
   refund: 'Refund',
   service_consumption: 'Used by a service',
   purchase_receipt: 'Purchase received',

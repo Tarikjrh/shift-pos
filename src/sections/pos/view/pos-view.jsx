@@ -313,6 +313,17 @@ function PosScreen({ context, canSell }) {
           </MenuItem>
         )}
         <Divider />
+        {session && (can('sales.view_all') || can('sales.view_own')) && (
+          <MenuItem
+            component={RouterLink}
+            href={`${paths.dashboard.sales.root}?session=${session.session.id}`}
+          >
+            <ListItemIcon>
+              <Iconify icon="solar:bill-list-bold" />
+            </ListItemIcon>
+            Sales this session (refund, void)
+          </MenuItem>
+        )}
         <MenuItem component={RouterLink} href={paths.dashboard.root}>
           <ListItemIcon>
             <Iconify icon="solar:home-angle-bold-duotone" />

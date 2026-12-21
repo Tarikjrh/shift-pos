@@ -4,6 +4,8 @@ export * from './audit';
 
 export * from './roles';
 
+export * from './sales';
+
 export * from './staff';
 
 export * from './setup';

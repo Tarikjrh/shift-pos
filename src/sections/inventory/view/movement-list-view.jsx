@@ -56,6 +56,7 @@ export function referenceUrl(row) {
     return paths.dashboard.inventory.count(row.reference_id);
   if (row.reference_type === 'stock_adjustment')
     return `${paths.dashboard.inventory.adjustments}?location=all&open=${row.reference_id}`;
+  if (row.reference_type === 'sale') return paths.dashboard.sales.detail(row.reference_id);
   return null;
 }
 
