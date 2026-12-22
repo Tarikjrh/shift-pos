@@ -1,6 +1,6 @@
-// eslint-disable-next-line import/no-unresolved
-import { readFileSync } from 'node:fs';
 import { it, expect, describe } from 'vitest';
+// eslint-disable-next-line import/no-unresolved
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { REPORTS, REPORT_GROUPS, REPORTS_BY_KEY } from './report-defs';
 import {
@@ -20,22 +20,27 @@ import {
 const NOW = new Date(2026, 11, 21, 15, 30); // Monday 21 Dec 2026
 
 describe('the catalogue', () => {
-  it('lists the 35 reports the database runs, each in a known group', () => {
-    expect(REPORTS).toHaveLength(35);
+  it('lists the 41 reports the database runs, each in a known group', () => {
+    expect(REPORTS).toHaveLength(41);
     const groups = new Set(REPORT_GROUPS.map((g) => g.key));
     REPORTS.forEach((r) => {
       expect(groups.has(r.group)).toBe(true);
       expect(r.columns.length).toBeGreaterThan(0);
     });
-    expect(new Set(REPORTS.map((r) => r.key)).size).toBe(35);
+    expect(new Set(REPORTS.map((r) => r.key)).size).toBe(41);
   });
 
   it('matches the reports in private.report_permissions()', () => {
-    const sql = readFileSync('supabase/migrations/20261227000000_reports.sql', 'utf8');
-    const body = sql.slice(
-      sql.indexOf('private.report_permissions()'),
-      sql.indexOf('private.can_run_report')
-    );
+    // the latest definition of private.report_permissions() in the migrations
+    const dir = 'supabase/migrations';
+    const sql = readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()
+      .map((f) => readFileSync(`${dir}/${f}`, 'utf8'))
+      .filter((text) => text.includes('function private.report_permissions()'))
+      .pop();
+    const start = sql.indexOf('function private.report_permissions()');
+    const body = sql.slice(start, sql.indexOf('$$;', start));
     const keys = [...body.matchAll(/^\s+'([a-z_]+)',\s+'\[/gm)].map((m) => m[1]);
     expect(keys.sort()).toEqual(REPORTS.map((r) => r.key).sort());
   });

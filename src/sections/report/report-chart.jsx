@@ -27,9 +27,10 @@ export function ReportChart({ def, query, group, formatY }) {
   const chart = def.chart;
   // x values shown as the table shows them (payment methods, statuses translated)
   const xColumn = def.columns.find((c) => c.key === (chart.x ?? 'label'));
-  const formatX = ['method', 'status'].includes(xColumn?.type)
-    ? (x) => formatValue(xColumn, null, x)
-    : undefined;
+  const formatX =
+    ['method', 'status', 'expense_category'].includes(xColumn?.type) || xColumn?.empty
+      ? (x) => formatValue(xColumn, null, x)
+      : undefined;
   const data = chartData(def, query.data?.rows ?? [], { group, t, formatX });
   const horizontal = !!chart.horizontal;
   const empty = !data.series.some((s) => s.data.some((v) => (Array.isArray(v) ? v[1] : v)));

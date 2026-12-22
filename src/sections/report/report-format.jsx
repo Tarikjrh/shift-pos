@@ -31,6 +31,8 @@ const STATUS_COLORS = {
   partially_received: 'warning',
   received: 'success',
   closed_po: 'default',
+  unpaid: 'warning',
+  overdue: 'error',
 };
 
 const STATUS_LABELS = {
@@ -42,6 +44,8 @@ const STATUS_LABELS = {
   ordered: tKey('Ordered'),
   partially_received: tKey('Partly received'),
   received: tKey('Received'),
+  unpaid: tKey('Unpaid'),
+  overdue: tKey('Overdue'),
 };
 
 const METHOD_LABELS = {
@@ -65,6 +69,9 @@ const LINKS = {
   transfer: (row) => row.transfer_id && paths.dashboard.inventory.transfer(row.transfer_id),
   count: (row) => row.count_id && paths.dashboard.inventory.count(row.count_id),
   payroll_run: (row) => row.run_id && paths.dashboard.staffPayrollRun(row.run_id),
+  expense: (row) =>
+    row.number &&
+    `${paths.dashboard.expenses.root}?location=all&q=${encodeURIComponent(row.number)}`,
 };
 
 /**
@@ -89,6 +96,8 @@ export function useReportFormat({ group = 'day', english: inEnglish = false } = 
   const formatValue = useCallback(
     (column, row, value = row?.[column.key]) => {
       if (value === null || value === undefined || value === '') {
+        // e.g. the location of business-wide expenses: "Whole business"
+        if (column.empty) return t(column.empty);
         return column.type === 'bool' ? '' : '—';
       }
       switch (column.type) {
@@ -113,6 +122,12 @@ export function useReportFormat({ group = 'day', english: inEnglish = false } = 
           return formatPeriodLabel(value, group, inEnglish ? undefined : t);
         case 'bool':
           return value ? t('Yes') : '';
+        case 'expense_category':
+          // "Utilities › Generator": the seeded names in the reader's language
+          return String(value)
+            .split(' › ')
+            .map((name) => (inEnglish ? name : translate(name, { ns: 'expenses' })))
+            .join(' › ');
         case 'method':
         case 'status': {
           // the server sometimes sends 'Cash' (initcap) rather than 'cash'
@@ -124,7 +139,7 @@ export function useReportFormat({ group = 'day', english: inEnglish = false } = 
           return String(value);
       }
     },
-    [format, base?.code, group, t, inEnglish]
+    [format, base?.code, group, t, translate, inEnglish]
   );
 
   const renderValue = useCallback(

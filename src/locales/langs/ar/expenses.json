@@ -183,5 +183,21 @@
   "Unpaid bills ({{n}})": "فواتير غير مدفوعة ({{n}})",
   "No unpaid bills for this store.": "لا فواتير غير مدفوعة لهذا المتجر.",
   "Cash out of the drawer": "النقد الخارج من الدرج",
-  "Pay from the drawer": "ادفع من الدرج"
+  "Pay from the drawer": "ادفع من الدرج",
+  "Expenses this month": "مصاريف هذا الشهر",
+  "{{amount}} · last month {{last}}": "{{amount}} · الشهر الماضي {{last}}",
+  "Expense reports": "تقارير المصاريف",
+  "No expenses this month.": "لا مصاريف هذا الشهر.",
+  "{{count}} expenses past their due date_zero": "لا مصاريف متأخرة",
+  "{{count}} expenses past their due date_one": "مصروف واحد تجاوز استحقاقه",
+  "{{count}} expenses past their due date_two": "مصروفان تجاوزا استحقاقهما",
+  "{{count}} expenses past their due date_few": "{{count}} مصاريف تجاوزت استحقاقها",
+  "{{count}} expenses past their due date_many": "{{count}} مصروفًا تجاوزت استحقاقها",
+  "{{count}} expenses past their due date_other": "{{count}} مصروف تجاوزت استحقاقها",
+  "{{count}} expenses to pay_zero": "لا مصاريف للدفع",
+  "{{count}} expenses to pay_one": "مصروف واحد للدفع",
+  "{{count}} expenses to pay_two": "مصروفان للدفع",
+  "{{count}} expenses to pay_few": "{{count}} مصاريف للدفع",
+  "{{count}} expenses to pay_many": "{{count}} مصروفًا للدفع",
+  "{{count}} expenses to pay_other": "{{count}} مصروف للدفع"
 }

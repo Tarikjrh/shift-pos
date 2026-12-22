@@ -257,7 +257,7 @@ select throws_ok(
   '22023', 'Group by day, week or month.', 'groups are day, week or month');
 
 select pg_temp.as_finance();
-select is(cardinality(public.available_reports()), 35, 'reports.financial runs every report');
+select is(cardinality(public.available_reports()), 41, 'reports.financial runs every report');
 
 -- ---------------------------------------------------------------------------
 -- Sales

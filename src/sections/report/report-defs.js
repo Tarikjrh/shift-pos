@@ -7,10 +7,11 @@ import { tKey } from 'src/locales/t-key';
 // labels are marked with tKey (English): translate them where they're shown, with t(value).
 //
 // filters: which filters apply: period, group (day/week/month), location, staff,
-//   category, currency, days
+//   category, expense_category, currency, days
 // columns: { key, label, type, total, cost, purchaseCost, link, sortable, width, flex }
 //   type: text | period | datetime | date | money (base) | amount (in row[currencyKey])
-//         | qty | count | percent | hours | bool | method
+//         | qty | count | percent | hours | bool | method | status | expense_category
+//   empty: the text for an empty value (e.g. "Whole business")
 //   total: add it up in the totals line; cost / purchaseCost: only for people who see costs
 // chart: { kind: 'time' | 'top' | 'donut', type: bar | area | line, series: [{ key, label }],
 //          stacked, horizontal }
@@ -26,6 +27,7 @@ export const REPORT_GROUPS = [
   { key: 'staff', title: tKey('Staff'), icon: 'solar:user-id-bold' },
   { key: 'cash', title: tKey('Cash'), icon: 'solar:wad-of-money-bold' },
   { key: 'tax', title: tKey('Tax'), icon: 'solar:file-text-bold' },
+  { key: 'expenses', title: tKey('Expenses & profit'), icon: 'solar:bill-list-bold' },
 ];
 
 const SALES_FILTERS = ['period', 'location', 'staff', 'category'];
@@ -800,6 +802,129 @@ export const REPORTS = [
   },
 ];
 
+// Expenses (phase 9b) ------------------------------------------------------
+const EXPENSE_FILTERS = ['period', 'location', 'expense_category', 'currency'];
+const WHOLE_BUSINESS = tKey('Whole business');
+
+REPORTS.push(
+  {
+    key: 'expenses_by_category',
+    group: 'expenses',
+    title: tKey('Expenses by category'),
+    description: tKey(
+      'Expenses dated in the period (unpaid ones too, void ones never), in the base currency at each expense’s rate.'
+    ),
+    filters: EXPENSE_FILTERS,
+    columns: [
+      { key: 'label', label: tKey('Category'), type: 'expense_category', flex: 1.4 },
+      { key: 'expenses', label: tKey('Expenses'), type: 'count', total: true },
+      { key: 'amount', label: tKey('Amount'), type: 'money', total: true },
+      { key: 'unpaid', label: tKey('Still unpaid'), type: 'money', total: true },
+      { key: 'share', label: tKey('Share'), type: 'percent' },
+    ],
+    chart: { kind: 'donut', series: [{ key: 'amount', label: tKey('Expenses') }] },
+  },
+  {
+    key: 'expenses_by_period',
+    group: 'expenses',
+    title: tKey('Expenses by day, week or month'),
+    description: tKey('Expenses over time, by the date of each expense.'),
+    filters: [...EXPENSE_FILTERS, 'group'],
+    columns: [
+      { key: 'label', label: tKey('Period'), type: 'period', sortField: 'key' },
+      { key: 'expenses', label: tKey('Expenses'), type: 'count', total: true },
+      { key: 'amount', label: tKey('Amount'), type: 'money', total: true },
+      { key: 'unpaid', label: tKey('Still unpaid'), type: 'money', total: true },
+    ],
+    chart: { kind: 'time', type: 'bar', series: [{ key: 'amount', label: tKey('Expenses') }] },
+  },
+  {
+    key: 'expenses_by_location',
+    group: 'expenses',
+    title: tKey('Expenses by location'),
+    description: tKey(
+      'Each store, and the expenses of the whole business (for people at every location).'
+    ),
+    filters: EXPENSE_FILTERS,
+    columns: [
+      { key: 'label', label: tKey('Location'), type: 'text', empty: WHOLE_BUSINESS },
+      { key: 'expenses', label: tKey('Expenses'), type: 'count', total: true },
+      { key: 'amount', label: tKey('Amount'), type: 'money', total: true },
+      { key: 'unpaid', label: tKey('Still unpaid'), type: 'money', total: true },
+      { key: 'share', label: tKey('Share'), type: 'percent' },
+    ],
+    chart: { kind: 'donut', series: [{ key: 'amount', label: tKey('Expenses') }] },
+  },
+  {
+    key: 'expenses_by_payee',
+    group: 'expenses',
+    title: tKey('Expenses by payee'),
+    description: tKey('Who the money went to, most first.'),
+    filters: EXPENSE_FILTERS,
+    columns: [
+      { key: 'label', label: tKey('Paid to'), type: 'text', flex: 1.4 },
+      { key: 'supplier', label: tKey('Supplier'), type: 'text' },
+      { key: 'expenses', label: tKey('Expenses'), type: 'count', total: true },
+      { key: 'amount', label: tKey('Amount'), type: 'money', total: true },
+      { key: 'unpaid', label: tKey('Still unpaid'), type: 'money', total: true },
+      { key: 'last_on', label: tKey('Last'), type: 'date' },
+    ],
+    chart: {
+      kind: 'top',
+      type: 'bar',
+      horizontal: true,
+      series: [{ key: 'amount', label: tKey('Expenses') }],
+    },
+  },
+  {
+    key: 'unpaid_expenses',
+    group: 'expenses',
+    title: tKey('Unpaid & overdue expenses'),
+    description: tKey('Everything still to pay today, the oldest due date first.'),
+    filters: ['location', 'expense_category', 'currency'],
+    columns: [
+      { key: 'number', label: tKey('Expense'), type: 'text', link: 'expense' },
+      { key: 'status', label: tKey('Status'), type: 'status' },
+      { key: 'due_on', label: tKey('Due'), type: 'date' },
+      { key: 'days_overdue', label: tKey('Days late'), type: 'count' },
+      { key: 'spent_on', label: tKey('Date'), type: 'date' },
+      { key: 'payee', label: tKey('Paid to'), type: 'text', flex: 1.2 },
+      { key: 'category', label: tKey('Category'), type: 'expense_category' },
+      { key: 'location', label: tKey('Location'), type: 'text', empty: WHOLE_BUSINESS },
+      { key: 'amount', label: tKey('Amount'), type: 'amount', currencyKey: 'currency' },
+      { key: 'base_amount', label: tKey('In base currency'), type: 'money', total: true },
+    ],
+  },
+  {
+    key: 'profit_and_loss',
+    group: 'expenses',
+    title: tKey('Profit & loss'),
+    description: tKey(
+      'Net sales (before tax) − cost of goods sold = gross profit − expenses − payroll = net profit, per location. Business-wide expenses and payroll (paid runs, gross pay, on the day they were paid) are a line of their own.'
+    ),
+    filters: ['period', 'location'],
+    columns: [
+      { key: 'label', label: tKey('Location'), type: 'text', empty: WHOLE_BUSINESS },
+      { key: 'net_sales', label: tKey('Net sales'), type: 'money', total: true },
+      { key: 'cogs', label: tKey('Cost of goods'), type: 'money', total: true },
+      { key: 'gross_profit', label: tKey('Gross profit'), type: 'money', total: true },
+      { key: 'expenses', label: tKey('Expenses'), type: 'money', total: true },
+      { key: 'payroll', label: tKey('Payroll'), type: 'money', total: true },
+      { key: 'net_profit', label: tKey('Net profit'), type: 'money', total: true },
+      { key: 'net_margin_pct', label: tKey('Net margin'), type: 'percent' },
+    ],
+    chart: {
+      kind: 'top',
+      type: 'bar',
+      horizontal: true,
+      series: [
+        { key: 'gross_profit', label: tKey('Gross profit') },
+        { key: 'net_profit', label: tKey('Net profit') },
+      ],
+    },
+  }
+);
+
 export const REPORTS_BY_KEY = Object.fromEntries(REPORTS.map((r) => [r.key, r]));
 
 export const REPORT_FILTER_KEYS = [
@@ -810,6 +935,7 @@ export const REPORT_FILTER_KEYS = [
   'location',
   'staff',
   'category',
+  'expense_category',
   'currency',
   'days',
 ];

@@ -4,5 +4,9 @@
   "Every {{count}} weeks_one": "Every week",
   "Every {{count}} weeks_other": "Every {{count}} weeks",
   "Every {{count}} months_one": "Every month",
-  "Every {{count}} months_other": "Every {{count}} months"
+  "Every {{count}} months_other": "Every {{count}} months",
+  "{{count}} expenses past their due date_one": "{{count}} expense past its due date",
+  "{{count}} expenses past their due date_other": "{{count}} expenses past their due date",
+  "{{count}} expenses to pay_one": "{{count}} expense to pay",
+  "{{count}} expenses to pay_other": "{{count}} expenses to pay"
 }

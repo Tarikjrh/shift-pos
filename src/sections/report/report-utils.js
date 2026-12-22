@@ -65,6 +65,9 @@ export function serverFilters(
   }
   if (uses('staff') && filters.staff) out.staff_id = filters.staff;
   if (uses('category') && filters.category) out.category_id = filters.category;
+  if (uses('expense_category') && filters.expense_category) {
+    out.expense_category_id = filters.expense_category;
+  }
   if (uses('currency') && filters.currency) out.currency = filters.currency;
   if (uses('days')) out.days = Number(filters.days) || DEFAULT_DAYS[def.key] || 60;
   return out;

@@ -42,6 +42,33 @@ select (select id from public.locations where code = 'PS1') as loc,
        (select id from public.register_sessions where number like 'Z-PERF-1-%' order by opened_at desc limit 1) as session,
        (select array_agg(id) from public.locations where code like 'P__') as all_locs;
 
+-- a year of expenses for the perf stores when the seed has none (rolled back with the rest):
+-- ~10 a day across the stores and the whole business, some unpaid, a few recurring
+do $$
+begin
+  if not exists (select 1 from public.expenses where payee like 'Perf Payee %')
+     and exists (select 1 from public.locations where code = 'PS1') then
+    alter table public.expenses disable trigger user;
+    insert into public.expenses (number, status, location_id, category_id, payee, spent_on, due_on, currency,
+                                 amount, exchange_rate, base_amount, paid_on, paid_method, paid_currency,
+                                 paid_amount, paid_rate)
+    select 'PEXP-' || lpad(i::text, 6, '0'),
+           case when i % 7 = 0 then 'unpaid' else 'paid' end,
+           (select id from public.locations where code = 'PS' || (1 + i % 4) and i % 4 < 3),
+           (select id from public.expense_categories where deleted_at is null order by id offset i % 10 limit 1),
+           'Perf Payee ' || (i % 300),
+           current_date - (i % 365), current_date - (i % 365) + 14, 'USD', 10 + i % 500, 1, 10 + i % 500,
+           case when i % 7 = 0 then null else current_date - (i % 365) end,
+           case when i % 7 = 0 then null else 'cash' end,
+           case when i % 7 = 0 then null else 'USD' end,
+           case when i % 7 = 0 then null else 10 + i % 500 end,
+           case when i % 7 = 0 then null else 1 end
+      from generate_series(1, 3650) i;
+    alter table public.expenses enable trigger user;
+    analyze public.expenses;
+  end if;
+end $$;
+
 create temporary table perf_q (n serial, who text, name text, sql text) on commit drop;
 
 -- lists, as PostgREST sends them with count=exact: the count over `select 1` (so per-row columns
@@ -78,6 +105,13 @@ insert into perf_q (who, name, sql) values
   ('admin',   'till session report',                'select public.register_session_report(:session)'),
   ('admin',   'dashboard, all stores',              'select public.dashboard(null)'),
   ('admin',   'dashboard, one store',               'select public.dashboard(:loc)'),
+  ('admin',   'expenses list',                      pg_temp.list('public.expense_list', 'true', 'spent_on desc nulls last')),
+  ('admin',   'expenses list, one store, this month', pg_temp.list('public.expense_list', 'location_id = :loc and spent_on >= date_trunc(''month'', current_date)', 'spent_on desc nulls last')),
+  ('admin',   'expenses list, unpaid by due date',  pg_temp.list('public.expense_list', 'status = ''unpaid''', 'due_on asc nulls last')),
+  ('admin',   'expenses list, search a payee',      pg_temp.list('public.expense_list', 'search ilike ''%perf payee 12%''', 'spent_on desc nulls last')),
+  ('admin',   'recurring expenses list',            pg_temp.list('public.recurring_expense_list', 'true', 'next_on asc nulls last')),
+  ('admin',   'expense dashboard card, all stores', 'select public.expense_summary(null)'),
+  ('admin',   'expense dashboard card, one store',  'select public.expense_summary(:loc)'),
   ('cashier', 'till: product grid',                 'select public.pos_products(''perf-measure-token'')'),
   ('cashier', 'till: search products',              'select public.pos_products(''perf-measure-token'', ''perf product 12'')'),
   ('cashier', 'till: scan a barcode',               'select public.pos_variants(''perf-measure-token'', null, ''2000000004321'')'),

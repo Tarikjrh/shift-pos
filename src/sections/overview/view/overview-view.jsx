@@ -23,6 +23,7 @@ import { formatQty } from 'src/sections/inventory/stock-utils';
 
 import { usePermissions } from 'src/auth/hooks';
 
+import { ExpensesWidget } from '../expenses-widget';
 import { ListRow, ListWidget, ChartWidget, SummaryWidget } from '../overview-widgets';
 import { daysChart, hoursChart, averageTicket, percentChange } from '../overview-utils';
 
@@ -39,7 +40,7 @@ export function OverviewView() {
   const [searchParams, setSearchParams] = useSearchParams();
   const working = useWorkingLocation();
   const { format, base } = useCurrencies();
-  const { canAny } = usePermissions();
+  const { can, canAny } = usePermissions();
   const canReports = canAny(['reports.view', 'reports.financial']);
 
   const allLocations = searchParams.get('location') === 'all' || !working.locationId;
@@ -292,6 +293,12 @@ export function OverviewView() {
                   />
                 ))}
               </ListWidget>
+            </Grid>
+          )}
+
+          {can('expenses.view') && (
+            <Grid size={{ xs: 12, md: 6 }}>
+              <ExpensesWidget locationId={locationId} />
             </Grid>
           )}
 

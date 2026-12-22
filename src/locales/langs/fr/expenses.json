@@ -174,5 +174,15 @@
   "Unpaid bills ({{n}})": "Factures impayées ({{n}})",
   "No unpaid bills for this store.": "Aucune facture impayée pour ce magasin.",
   "Cash out of the drawer": "Espèces sorties du tiroir",
-  "Pay from the drawer": "Payer depuis le tiroir"
+  "Pay from the drawer": "Payer depuis le tiroir",
+  "Expenses this month": "Dépenses du mois",
+  "{{amount}} · last month {{last}}": "{{amount}} · le mois dernier {{last}}",
+  "Expense reports": "Rapports de dépenses",
+  "No expenses this month.": "Aucune dépense ce mois-ci.",
+  "{{count}} expenses past their due date_one": "{{count}} dépense après son échéance",
+  "{{count}} expenses past their due date_many": "{{count}} dépenses après leur échéance",
+  "{{count}} expenses past their due date_other": "{{count}} dépenses après leur échéance",
+  "{{count}} expenses to pay_one": "{{count}} dépense à payer",
+  "{{count}} expenses to pay_many": "{{count}} dépenses à payer",
+  "{{count}} expenses to pay_other": "{{count}} dépenses à payer"
 }

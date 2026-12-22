@@ -19,6 +19,7 @@ import { useCurrencies, useServerTable, useWorkingLocation } from 'src/hooks';
 import {
   reportKeys,
   fetchReport,
+  expenseKeys,
   businessKeys,
   categoryKeys,
   fetchBusiness,
@@ -26,6 +27,7 @@ import {
   getErrorMessage,
   fetchCategoryTree,
   fetchAvailableReports,
+  fetchExpenseCategories,
 } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
@@ -34,6 +36,7 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 
 import { locationFilterDef } from 'src/sections/inventory/stock-utils';
+import { buildCategoryTree } from 'src/sections/expense/expense-utils';
 import {
   useStaffOptions,
   staffOptionLabel,
@@ -103,6 +106,14 @@ function Report({ def }) {
     queryFn: fetchCategoryTree,
     enabled: uses('category'),
   });
+  const expenseCategories = useQuery({
+    queryKey: expenseKeys.categories,
+    queryFn: fetchExpenseCategories,
+    enabled: uses('expense_category'),
+  });
+  const expenseTree = buildCategoryTree(expenseCategories.data ?? [], (name) =>
+    t(name, { ns: 'expenses' })
+  );
   const business = useQuery({ queryKey: businessKeys.detail, queryFn: fetchBusiness });
   const [exporting, setExporting] = useState(null);
 
@@ -189,6 +200,17 @@ function Report({ def }) {
       minWidth: 180,
       options: (categories.data ?? []).map((c) => ({ value: c.id, label: c.name, depth: c.depth })),
     },
+    uses('expense_category') && {
+      key: 'expense_category',
+      label: t('Category'),
+      allLabel: t('All categories'),
+      minWidth: 180,
+      options: expenseTree.map((c) => ({
+        value: c.id,
+        label: t(c.name, { ns: 'expenses' }),
+        depth: c.depth,
+      })),
+    },
     uses('currency') && {
       key: 'currency',
       label: t('Currency'),
@@ -220,7 +242,11 @@ function Report({ def }) {
     return {
       location: location?.name,
       staff: staff.data?.find((st) => st.id === filters?.staff_id)?.display_name,
-      category: categories.data?.find((c) => c.id === filters?.category_id)?.path,
+      category:
+        categories.data?.find((c) => c.id === filters?.category_id)?.path ??
+        buildCategoryTree(expenseCategories.data ?? []).find(
+          (c) => c.id === filters?.expense_category_id
+        )?.path,
     };
   };
   const sortParams = () => ({

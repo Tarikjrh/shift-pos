@@ -19,6 +19,7 @@ export const expenseKeys = {
   recurring: (params) => ['expenses', 'recurring', params],
   receiptUrl: (path) => ['expenses', 'receipt-url', path],
   tillUnpaid: ['expenses', 'till-unpaid'],
+  summary: (locationId) => ['expenses', 'summary', locationId ?? 'all'],
 };
 
 const EXPENSE_FIELDS =
@@ -69,6 +70,10 @@ export const payExpense = (id, payment) => rpc('pay_expense', { p_id: id, p_paym
 
 /** -> { id, number, status, cash_back: { currency, amount } | null } */
 export const voidExpense = (id, reason) => rpc('void_expense', { p_id: id, p_reason: reason });
+
+/** The dashboard card: { currency, this_month, last_month, unpaid, overdue, top_categories } */
+export const fetchExpenseSummary = (locationId = null) =>
+  rpc('expense_summary', { p_location_id: locationId });
 
 /** Creates the recurring expenses that are due (the database does this hourly too). */
 export const runRecurringExpenses = () => rpc('run_recurring_expenses');
