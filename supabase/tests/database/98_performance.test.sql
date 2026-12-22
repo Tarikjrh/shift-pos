@@ -31,10 +31,11 @@ select is(
     where p.oid in ('private.caller_can(jsonb, text)'::regprocedure, 'private.caller_at(jsonb, uuid)'::regprocedure,
                     'private.can_see_sale(uuid, uuid, text, jsonb)'::regprocedure,
                     'private.can_see_time(uuid, uuid, jsonb)'::regprocedure,
-                    'private.can_see_commission(uuid, uuid, jsonb)'::regprocedure)
+                    'private.can_see_commission(uuid, uuid, jsonb)'::regprocedure,
+                    'private.can_see_expense(uuid, jsonb)'::regprocedure)
       and p.prolang = (select oid from pg_language where lanname = 'plpgsql')
       and p.provolatile = 'i' and not p.prosecdef),
-  5, 'checks against the caller are immutable plpgsql, not definer');
+  6, 'checks against the caller are immutable plpgsql, not definer');
 
 select is((select prorows::int from pg_proc where oid = 'private.report_filters(jsonb)'::regprocedure), 1,
           'report_filters is known to return one row (reports use the date indexes)');

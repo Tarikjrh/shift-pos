@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(168);
+select plan(189);
 
 create or replace function pg_temp.be(p_who text)
 returns void language sql as $$
@@ -147,6 +147,19 @@ insert into ids select 'po_b', (public.save_purchase_order('{"supplier_id":"5950
   "location_id":"f9500000-0000-0000-0000-000000000002",
   "items":[{"variant_id":"e9500000-0000-0000-0000-000000000001","quantity":5,"unit_cost":3}]}') ->> 'id')::uuid;
 
+insert into ids select 'exp_a', (public.save_expense('{"location_id":"f9500000-0000-0000-0000-000000000001",
+  "category_id":"e9000000-0000-4000-8000-000000000001","payee":"zz Sec Landlord A","amount":100}') ->> 'id')::uuid;
+insert into ids select 'exp_b', (public.save_expense('{"location_id":"f9500000-0000-0000-0000-000000000002",
+  "category_id":"e9000000-0000-4000-8000-000000000001","payee":"zz Sec Landlord B","amount":100}') ->> 'id')::uuid;
+insert into ids select 'exp_hq', (public.save_expense('{"category_id":"e9000000-0000-4000-8000-000000000009",
+  "payee":"zz Sec Agency","amount":300}') ->> 'id')::uuid;
+insert into public.recurring_expenses (name, location_id, category_id, payee, currency, amount, next_on)
+values ('zz Sec Rent B', 'f9500000-0000-0000-0000-000000000002', 'e9000000-0000-4000-8000-000000000001',
+        'zz Sec Landlord B', 'USD', 100, current_date + 5);
+
+select is(pg_temp.n('expense_list', format('id in (%L, %L, %L)', (select id from ids where name = 'exp_a'),
+  (select id from ids where name = 'exp_b'), (select id from ids where name = 'exp_hq'))), 3::bigint,
+  'admin: sees the expenses of both stores and of the whole business');
 select is((select count(*) from public.sales where id in ('d9500000-0000-0000-0000-00000000000a',
                                                           'd9500000-0000-0000-0000-00000000000b')),
   2::bigint, 'admin: sees the sales of both stores');
@@ -177,6 +190,7 @@ insert into protected values
   ('stock_levels'), ('stock_level_list'), ('stock_movement_list'), ('stock_adjustments'), ('stock_adjustment_list'),
   ('stock_transfers'), ('stock_transfer_items'), ('stock_transfer_list'), ('stock_transfer_item_list'),
   ('stock_counts'), ('stock_count_items'), ('stock_count_list'), ('stock_count_item_list'),
+  ('expenses'), ('expense_list'), ('expense_categories'), ('recurring_expenses'), ('recurring_expense_list'),
   ('audit_log'), ('sign_ins');
 grant select on protected to authenticated;
 
@@ -307,6 +321,13 @@ select ok(pg_temp.refused(sql), 'cashier A: ' || label)
     ($$ update public.tax_classes set rate = 0 where deleted_at is null $$, 'can''t change tax rates')
   ) v(sql, label);
 
+select is(pg_temp.n(rel), 0::bigint, 'cashier A: no ' || rel || ' (expenses.view)')
+  from (values ('expenses'), ('expense_list'), ('recurring_expenses'), ('recurring_expense_list')) v(rel);
+select throws_ok($$ select public.save_expense('{}') $$, '42501', null, 'cashier A: can''t record expenses');
+select throws_ok($$ select public.till_pay_expense('zz-sec-token-a', '{"category_id":"e9000000-0000-4000-8000-000000000007",
+  "payee":"zz","amount":1}') $$, '42501', 'Missing permission: expenses.till', 'cashier A: can''t pay out of the drawer');
+select is(public.till_unpaid_expenses('zz-sec-token-a'), '[]'::jsonb, 'cashier A: no unpaid expenses at the till');
+
 -- ---------------------------------------------------------------------------
 -- Cashier at store B: the mirror image
 -- ---------------------------------------------------------------------------
@@ -386,6 +407,18 @@ select throws_ok($$ select public.adjust_stock('f9500000-0000-0000-0000-00000000
   'manager: can''t adjust stock at store B');
 select throws_ok($$ select public.set_staff_pin('c9500000-0000-0000-0000-0000000000a1', '4826') $$, null,
   'manager: can''t set PINs (staff.manage)');
+select is(pg_temp.n('expense_list', format('id = %L', (select id from ids where name = 'exp_a'))), 1::bigint,
+  'manager: sees store A''s expenses');
+select is(pg_temp.n(rel, $$location_id is distinct from 'f9500000-0000-0000-0000-000000000001'$$), 0::bigint,
+  'manager: no ' || rel || ' of store B or the whole business')
+  from (values ('expenses'), ('expense_list'), ('recurring_expenses'), ('recurring_expense_list')) v(rel);
+select throws_ok($$ select public.save_expense('{"location_id":"f9500000-0000-0000-0000-000000000002",
+  "category_id":"e9000000-0000-4000-8000-000000000001","payee":"zz","amount":1}') $$, '42501', null,
+  'manager: can''t record expenses at store B');
+select throws_ok(format($$ select public.void_expense(%L, 'zz') $$, (select id from ids where name = 'exp_hq')),
+  'P0002', null, 'manager: can''t void a business-wide expense');
+select ok(pg_temp.refused($$ update public.recurring_expenses set amount = 1 where location_id = 'f9500000-0000-0000-0000-000000000002' $$),
+  'manager: can''t change store B''s recurring expenses');
 select ok(pg_temp.refused(sql), 'manager: ' || label)
   from (values
     ($$ update public.roles set permissions = '{*}' where key = 'manager' $$, 'can''t change roles'),
@@ -424,7 +457,9 @@ select is(pg_temp.n(rel, cond), 0::bigint, 'warehouse: no ' || rel || ' ' || lab
     ('stock_level_list', $$location_id <> 'f9500000-0000-0000-0000-000000000001'$$, 'from another store'),
     ('purchase_order_list', $$location_id <> 'f9500000-0000-0000-0000-000000000001'$$, 'from another store'),
     ('time_entries', $$staff_id is distinct from 'c9500000-0000-0000-0000-0000000000a3'$$, 'of other people'),
-    ('payroll_runs', 'true', 'at all')
+    ('payroll_runs', 'true', 'at all'),
+    ('expense_list', 'true', 'at all'),
+    ('expense_categories', 'true', 'at all')
   ) v(rel, cond, label);
 
 select throws_ok($$ select public.complete_sale('zz-sec-token-a', '{}') $$, '42501', null, 'warehouse: can''t sell');
@@ -488,6 +523,15 @@ select is(pg_temp.n('audit_log', $$table_name = 'purchase_order_items'$$), 0::bi
 select ok(pg_temp.n('audit_log', format('table_name = %L and record_id = %L', 'purchase_orders',
                                         (select id from ids where name = 'po_a'))) > 0,
   'audit.view + purchasing.view: reads purchase order history');
+
+select pg_temp.be_custom(array['expenses.view']);
+select is(pg_temp.n('expense_list', format('id in (%L, %L, %L)', (select id from ids where name = 'exp_a'),
+  (select id from ids where name = 'exp_b'), (select id from ids where name = 'exp_hq'))), 3::bigint,
+  'expenses.view at every store: sees every expense');
+select throws_ok(format($$ select public.pay_expense(%L, '{"method":"cash"}') $$, (select id from ids where name = 'exp_a')),
+  '42501', 'Missing permission: expenses.manage', 'expenses.view: can''t pay');
+select ok(pg_temp.refused($$ update public.expense_categories set name = 'zz' where id = 'e9000000-0000-4000-8000-000000000001' $$),
+  'expenses.view: can''t rename categories');
 
 -- ---------------------------------------------------------------------------
 -- The History tab (record_history) follows the same rules

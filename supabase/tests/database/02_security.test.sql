@@ -114,6 +114,8 @@ select ok(
   and not has_any_column_privilege('authenticated', 'public.refunds', 'insert')
   and not has_any_column_privilege('authenticated', 'public.commission_entries', 'insert')
   and not has_any_column_privilege('authenticated', 'public.payroll_lines', 'update')
+  and not has_any_column_privilege('authenticated', 'public.expenses', 'insert')
+  and not has_any_column_privilege('authenticated', 'public.expenses', 'update')
   and not has_any_column_privilege('authenticated', 'public.audit_log', 'insert'),
   'money and stock tables are written only by server functions'
 );
