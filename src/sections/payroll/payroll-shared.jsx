@@ -16,6 +16,7 @@ import { useTranslate } from 'src/locales';
 import { fixedT } from 'src/locales/t-key';
 import { payrollKeys, getErrorMessage, fetchStaffOptions } from 'src/api';
 
+import { DateField } from 'src/components/date-field';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { StaffTabs } from 'src/sections/staff/staff-tabs';
@@ -93,20 +94,16 @@ export function CustomPeriodFields({ table }) {
   if (table.filters.period !== 'custom') return null;
   return (
     <>
-      <TextField
-        type="date"
+      <DateField
         label={t('From')}
         value={table.filters.from ?? ''}
-        onChange={(e) => table.setFilter('from', e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={(v) => table.setFilter('from', v)}
         sx={{ width: 170 }}
       />
-      <TextField
-        type="date"
+      <DateField
         label={t('To')}
         value={table.filters.to ?? ''}
-        onChange={(e) => table.setFilter('to', e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={(v) => table.setFilter('to', v)}
         sx={{ width: 170 }}
       />
     </>

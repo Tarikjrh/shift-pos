@@ -11,6 +11,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { useTranslate } from 'src/locales';
 
 import { Iconify } from 'src/components/iconify';
+import { DateField } from 'src/components/date-field';
 
 import { CLIENT_STAT_FILTERS } from './client-utils';
 
@@ -38,24 +39,37 @@ export function ClientStatFilters({ table, currencySymbol = '$' }) {
     setAnchor(null);
   };
 
-  const field = (f) => (
-    <TextField
-      key={f.key}
-      size="small"
-      label={t(f.label)}
-      type={f.type === 'date' ? 'date' : 'number'}
-      value={draft[f.key] ?? ''}
-      onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-      slotProps={{
-        inputLabel: { shrink: true },
-        htmlInput: f.type === 'date' ? {} : { min: 0, step: f.type === 'count' ? 1 : 'any' },
-        input:
-          f.type === 'money'
-            ? { startAdornment: <InputAdornment position="start">{currencySymbol}</InputAdornment> }
-            : undefined,
-      }}
-    />
-  );
+  const field = (f) =>
+    f.type === 'date' ? (
+      <DateField
+        key={f.key}
+        size="small"
+        label={t(f.label)}
+        value={draft[f.key] ?? ''}
+        onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
+      />
+    ) : (
+      <TextField
+        key={f.key}
+        size="small"
+        label={t(f.label)}
+        type="number"
+        value={draft[f.key] ?? ''}
+        onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+        slotProps={{
+          inputLabel: { shrink: true },
+          htmlInput: { min: 0, step: f.type === 'count' ? 1 : 'any' },
+          input:
+            f.type === 'money'
+              ? {
+                  startAdornment: (
+                    <InputAdornment position="start">{currencySymbol}</InputAdornment>
+                  ),
+                }
+              : undefined,
+        }}
+      />
+    );
 
   return (
     <>

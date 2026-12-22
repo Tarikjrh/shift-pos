@@ -20,6 +20,7 @@ import { timeKeys, payrollKeys, saveTimeEntry, getErrorMessage } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
+import { DateTimeField } from 'src/components/date-field';
 
 import { staffOptionLabel } from './payroll-shared';
 import { shiftErrors, toLocalInput, shiftMinutes, fromLocalInput } from './payroll-utils';
@@ -124,21 +125,17 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
             </TextField>
 
             <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' } }}>
-              <TextField
+              <DateTimeField
                 required
-                type="datetime-local"
                 label={t('Clock in')}
                 value={clockIn}
-                onChange={(e) => setClockIn(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(v) => setClockIn(v)}
               />
-              <TextField
-                type="datetime-local"
+              <DateTimeField
                 label={t('Clock out')}
                 value={clockOut}
-                onChange={(e) => setClockOut(e.target.value)}
+                onChange={(v) => setClockOut(v)}
                 helperText={clockOut ? ' ' : t('Blank: still clocked in')}
-                slotProps={{ inputLabel: { shrink: true } }}
               />
             </Box>
 
@@ -149,22 +146,18 @@ export function TimeEntryDialog({ entry, staff = [], locations = [], defaultLoca
               <Stack spacing={1.5}>
                 {breaks.map((b, i) => (
                   <Box key={i} sx={{ gap: 1, display: 'flex', alignItems: 'center' }}>
-                    <TextField
+                    <DateTimeField
                       size="small"
-                      type="datetime-local"
                       label={t('From')}
                       value={b.start}
-                      onChange={(e) => setBreak(i, 'start', e.target.value)}
-                      slotProps={{ inputLabel: { shrink: true } }}
+                      onChange={(v) => setBreak(i, 'start', v)}
                       sx={{ flex: 1 }}
                     />
-                    <TextField
+                    <DateTimeField
                       size="small"
-                      type="datetime-local"
                       label={t('To')}
                       value={b.end}
-                      onChange={(e) => setBreak(i, 'end', e.target.value)}
-                      slotProps={{ inputLabel: { shrink: true } }}
+                      onChange={(v) => setBreak(i, 'end', v)}
                       sx={{ flex: 1 }}
                     />
                     <IconButton

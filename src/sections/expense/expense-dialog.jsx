@@ -20,6 +20,7 @@ import { useTranslate } from 'src/locales';
 import { expenseKeys, saveExpense, getErrorMessage } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
+import { DateField } from 'src/components/date-field';
 
 import { toBase, toDateString, EXPENSE_METHODS } from './expense-utils';
 import { useSupplierOptions, useExpenseLocations, useExpenseCategories } from './expense-shared';
@@ -194,24 +195,21 @@ export function ExpenseDialog({ expense, onClose, onSaved }) {
             />
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
+              <DateField
                 required
                 fullWidth
-                type="date"
                 label={t('Date')}
                 value={spentOn}
-                onChange={(e) => setSpentOn(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(v) => setSpentOn(v)}
               />
               {!(isNew && paidNow) && (
-                <TextField
+                <DateField
                   fullWidth
-                  type="date"
                   label={t('Due')}
                   value={dueOn}
-                  onChange={(e) => setDueOn(e.target.value)}
+                  onChange={(v) => setDueOn(v)}
                   helperText={t('Empty: due on the date')}
-                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: spentOn } }}
+                  min={spentOn}
                 />
               )}
               <TextField

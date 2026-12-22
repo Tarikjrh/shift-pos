@@ -32,6 +32,7 @@ import {
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
+import { DateField } from 'src/components/date-field';
 import { ListFilters, ListFiltersResult } from 'src/components/list-filters';
 
 import { usePermissions } from 'src/auth/hooks';
@@ -234,22 +235,18 @@ function NewRunDialog({ suggested, onCreated, onClose }) {
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {create.error && <Alert severity="error">{getErrorMessage(create.error)}</Alert>}
             <Stack direction="row" spacing={2}>
-              <TextField
+              <DateField
                 required
-                type="date"
                 label={t('From')}
                 value={start}
-                onChange={(e) => setStart(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(v) => setStart(v)}
                 sx={{ flex: 1 }}
               />
-              <TextField
+              <DateField
                 required
-                type="date"
                 label={t('To')}
                 value={end}
-                onChange={(e) => setEnd(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(v) => setEnd(v)}
                 sx={{ flex: 1 }}
               />
             </Stack>

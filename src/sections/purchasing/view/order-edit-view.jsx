@@ -38,6 +38,7 @@ import {
 
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
+import { DateField } from 'src/components/date-field';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { VariantPicker } from 'src/sections/inventory/variant-picker';
@@ -345,13 +346,7 @@ export function OrderEditView({ id }) {
               </MenuItem>
             ))}
           </TextField>
-          <TextField
-            type="date"
-            label={t('Expected')}
-            value={expectedAt}
-            onChange={(e) => setExpectedAt(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
+          <DateField label={t('Expected')} value={expectedAt} onChange={(v) => setExpectedAt(v)} />
           <TextField
             label={t('Supplier reference')}
             value={reference}

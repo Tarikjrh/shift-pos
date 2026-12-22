@@ -17,6 +17,7 @@ import { useTranslate } from 'src/locales';
 import { payExpense, voidExpense, expenseKeys, getErrorMessage } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
+import { DateField } from 'src/components/date-field';
 
 import { toDateString, convertAmount, EXPENSE_METHODS } from './expense-utils';
 
@@ -103,13 +104,12 @@ export function ExpensePayDialog({ expense, onClose }) {
               </Typography>
             )}
 
-            <TextField
+            <DateField
               required
-              type="date"
               label={t('Paid on')}
               value={paidOn}
-              onChange={(e) => setPaidOn(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+              onChange={(v) => setPaidOn(v)}
+              max={today}
             />
 
             <Stack direction="row" spacing={2}>

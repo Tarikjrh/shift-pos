@@ -17,6 +17,7 @@ import { useTranslate } from 'src/locales';
 import { expenseKeys, getErrorMessage, saveRecurringExpense } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
+import { DateField } from 'src/components/date-field';
 
 import { REPEAT_UNITS, toDateString } from './expense-utils';
 import { useSupplierOptions, useExpenseLocations, useExpenseCategories } from './expense-shared';
@@ -235,24 +236,21 @@ export function RecurringExpenseDialog({ recurring, onClose }) {
             </Stack>
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
+              <DateField
                 required
                 fullWidth
-                type="date"
                 label={t('Next date')}
                 value={nextOn}
-                onChange={(e) => setNextOn(e.target.value)}
+                onChange={(v) => setNextOn(v)}
                 helperText={t('Monthly: the same day each month (the last day in shorter months)')}
-                slotProps={{ inputLabel: { shrink: true } }}
               />
-              <TextField
+              <DateField
                 fullWidth
-                type="date"
                 label={t('Ends on')}
                 value={endsOn}
-                onChange={(e) => setEndsOn(e.target.value)}
+                onChange={(v) => setEndsOn(v)}
                 helperText={t('Empty: no end')}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: nextOn } }}
+                min={nextOn}
               />
             </Stack>
           </Stack>

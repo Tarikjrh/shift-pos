@@ -12,6 +12,8 @@ import {
   arSD as arSDDataGrid,
 } from '@mui/x-data-grid/locales';
 
+import { arPickers } from './pickers-arabic';
+
 // ----------------------------------------------------------------------
 
 // Supported languages
@@ -86,7 +88,11 @@ export const allLangs = [
     adapterLocale: 'ar-iq', // Levantine month names, Western digits
     numberFormat: { code: 'ar-LB-u-nu-latn', currency: 'USD' },
     systemValue: {
-      components: { ...arSACore.components, ...arSDDataGrid.components },
+      components: {
+        ...arSACore.components,
+        ...arPickers.components,
+        ...arSDDataGrid.components,
+      },
     },
   },
 ];

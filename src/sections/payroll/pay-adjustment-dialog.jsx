@@ -20,6 +20,7 @@ import { tKey, useTranslate } from 'src/locales';
 import { payrollKeys, getErrorMessage, ADJUSTMENT_KINDS, savePayAdjustment } from 'src/api';
 
 import { toast } from 'src/components/snackbar';
+import { DateField } from 'src/components/date-field';
 
 import { toDateString } from './payroll-utils';
 import { staffOptionLabel } from './payroll-shared';
@@ -132,16 +133,14 @@ export function PayAdjustmentDialog({ adjustment, staff = [], staffId, defaultDa
               </Typography>
             </Box>
 
-            <TextField
+            <DateField
               required
-              type="date"
               label={t('Date')}
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(v) => setDate(v)}
               helperText={t(
                 'Paid by the first payroll run whose period ends on or after this date'
               )}
-              slotProps={{ inputLabel: { shrink: true } }}
             />
 
             <Stack direction="row" spacing={2}>
