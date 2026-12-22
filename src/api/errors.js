@@ -1,7 +1,8 @@
 // i18n-namespace: common
 import { tKey, fixedT } from 'src/locales/t-key';
+import { dbMessage, translateDbMessage } from 'src/locales/db-message';
 
-// Our own messages are translated; the database's own readable messages are shown as they are.
+// Our own messages are translated here; the database's readable messages through db-message.js.
 const t = fixedT('common');
 
 // ----------------------------------------------------------------------
@@ -63,18 +64,21 @@ export function getErrorMessage(error) {
 
   // Our own database exceptions carry a readable message.
   if (apiError.code === '42501' && apiError.message?.startsWith('Missing permission')) {
-    return apiError.message;
+    return translateDbMessage(apiError.message);
   }
   if (['55000', 'P0001', '22023'].includes(apiError.code)) {
-    return apiError.message;
+    return translateDbMessage(apiError.message);
   }
   // Unique violations: our functions raise a readable message; the raw index error names a constraint.
   if (apiError.code === '23505') {
     const constraint = apiError.message?.match(/unique constraint "([^"]+)"/)?.[1];
-    if (!constraint) return apiError.message;
+    if (!constraint) return translateDbMessage(apiError.message);
     return t(UNIQUE_MESSAGES[constraint] ?? MESSAGES_BY_CODE[23505]);
   }
 
+  // our own refusals (42501 "You don't work at that location.") are readable: prefer them
+  const ours = dbMessage(apiError.message);
+  if (ours) return ours;
   return MESSAGES_BY_CODE[apiError.code] ? t(MESSAGES_BY_CODE[apiError.code]) : apiError.message;
 }
 

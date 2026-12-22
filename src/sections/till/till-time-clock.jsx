@@ -9,8 +9,8 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
 import { formatMinutes } from 'src/payroll';
-import { tKey, useTranslate } from 'src/locales';
 import { tillTimeClock, getErrorMessage } from 'src/api';
+import { tKey, useTranslate, translateDbMessage } from 'src/locales';
 
 import { PinPad } from 'src/components/pin-pad';
 import { Iconify } from 'src/components/iconify';
@@ -60,7 +60,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
   }, [status, onDone]);
 
   const first = person.name.split(' ')[0];
-  const refused = call.data && !call.data.ok ? call.data.message : null;
+  const refused = call.data && !call.data.ok ? translateDbMessage(call.data.message) : null;
 
   const avatar = (
     <Avatar
@@ -152,7 +152,7 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
       )}
       {status.message && (
         <Alert severity="warning" sx={{ width: 1 }}>
-          {status.message}
+          {translateDbMessage(status.message)}
         </Alert>
       )}
       {call.error && (

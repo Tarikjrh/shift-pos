@@ -199,7 +199,7 @@ function ThisDeviceCard({ device, locations, onRegistered, onForget }) {
         t('Approved by {{name}}. Manager PINs work on this till.', { name: approverName })
       );
     } catch (error) {
-      if (!(error instanceof ApprovalCancelled)) toast.error(error.message);
+      if (!(error instanceof ApprovalCancelled)) toast.error(getErrorMessage(error));
     }
   };
 

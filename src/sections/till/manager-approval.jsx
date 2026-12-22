@@ -15,7 +15,7 @@ import DialogContent from '@mui/material/DialogContent';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { getTillDevice } from 'src/tenant';
-import { useTranslate } from 'src/locales';
+import { useTranslate, translateDbMessage } from 'src/locales';
 import { registerKeys, approveWithPin, getErrorMessage, fetchApprovalStaff } from 'src/api';
 
 import { PinPad } from 'src/components/pin-pad';
@@ -111,7 +111,7 @@ export function ManagerApprovalDialog({ reason, permission, onApproved, onCancel
       if (result?.ok) {
         onApproved({ approvalId: result.approvalId, approverName: result.approverName });
       } else {
-        setMessage(result?.message ?? t('That PIN can’t approve this.'));
+        setMessage(translateDbMessage(result?.message) ?? t('That PIN can’t approve this.'));
         setPin('');
       }
     },

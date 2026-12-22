@@ -1,5 +1,7 @@
 export * from './t-key';
 
+export * from './db-message';
+
 export * from './use-locales';
 
 export * from './i18n-provider';
