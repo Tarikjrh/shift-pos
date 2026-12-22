@@ -304,5 +304,6 @@
   "{{count}} staff_other": "{{count}} employés",
   "{{count}} permissions_one": "{{count}} permission",
   "{{count}} permissions_many": "{{count}} permissions",
-  "{{count}} permissions_other": "{{count}} permissions"
+  "{{count}} permissions_other": "{{count}} permissions",
+  "Expenses": "Dépenses"
 }

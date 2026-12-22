@@ -1,0 +1,8 @@
+{
+  "{{count}} receipts_one": "{{count}} receipt",
+  "{{count}} receipts_other": "{{count}} receipts",
+  "Every {{count}} weeks_one": "Every week",
+  "Every {{count}} weeks_other": "Every {{count}} weeks",
+  "Every {{count}} months_one": "Every month",
+  "Every {{count}} months_other": "Every {{count}} months"
+}

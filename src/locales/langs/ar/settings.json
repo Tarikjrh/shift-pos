@@ -316,5 +316,6 @@
   "{{count}} permissions_two": "صلاحيتان",
   "{{count}} permissions_few": "{{count}} صلاحيات",
   "{{count}} permissions_many": "{{count}} صلاحية",
-  "{{count}} permissions_other": "{{count}} صلاحية"
+  "{{count}} permissions_other": "{{count}} صلاحية",
+  "Expenses": "المصاريف"
 }

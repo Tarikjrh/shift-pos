@@ -26,6 +26,8 @@ export * from './catalog';
 
 export * from './reports';
 
+export * from './expenses';
+
 export * from './sign-ins';
 
 export * from './business';

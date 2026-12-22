@@ -7,6 +7,7 @@ import { CONFIG } from 'src/global-config';
 import { SvgColor } from 'src/components/svg-color';
 
 import { STAFF_PERMISSIONS } from 'src/sections/staff/staff-tabs';
+import { EXPENSE_PERMISSIONS } from 'src/sections/expense/expense-shared';
 import { SETTINGS_PERMISSIONS } from 'src/sections/settings/settings-tabs';
 
 // ----------------------------------------------------------------------
@@ -24,6 +25,7 @@ const ICONS = {
   till: icon('ic-ecommerce'),
   sales: icon('ic-order'),
   reports: icon('ic-analytics'),
+  expenses: icon('ic-banking'),
 };
 
 // ----------------------------------------------------------------------
@@ -114,6 +116,13 @@ export const navData = [
   {
     subheader: tKey('Administration'),
     items: [
+      {
+        title: tKey('Expenses'),
+        path: paths.dashboard.expenses.root,
+        icon: ICONS.expenses,
+        permission: EXPENSE_PERMISSIONS,
+        deepMatch: true,
+      },
       {
         title: tKey('Staff'),
         path: paths.dashboard.staff,

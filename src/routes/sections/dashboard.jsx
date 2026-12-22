@@ -57,6 +57,10 @@ const SupplierDetailPage = lazy(() => import('src/pages/dashboard/purchasing/sup
 const ReorderPage = lazy(() => import('src/pages/dashboard/purchasing/reorder'));
 const PurchaseReturnsPage = lazy(() => import('src/pages/dashboard/purchasing/returns'));
 const PurchaseReturnNewPage = lazy(() => import('src/pages/dashboard/purchasing/return-new'));
+// Expenses
+const ExpenseListPage = lazy(() => import('src/pages/dashboard/expenses/list'));
+const RecurringExpensesPage = lazy(() => import('src/pages/dashboard/expenses/recurring'));
+const ExpenseCategoriesPage = lazy(() => import('src/pages/dashboard/expenses/categories'));
 // Settings
 const SettingsBusinessPage = lazy(() => import('src/pages/dashboard/settings/business'));
 const SettingsCurrenciesPage = lazy(() => import('src/pages/dashboard/settings/currencies'));
@@ -140,6 +144,9 @@ export const dashboardRoutes = [
       { path: 'purchasing/reorder', element: <ReorderPage /> },
       { path: 'purchasing/returns', element: <PurchaseReturnsPage /> },
       { path: 'purchasing/returns/new', element: <PurchaseReturnNewPage /> },
+      { path: 'expenses', element: <ExpenseListPage /> },
+      { path: 'expenses/recurring', element: <RecurringExpensesPage /> },
+      { path: 'expenses/categories', element: <ExpenseCategoriesPage /> },
       {
         path: 'settings',
         element: settingsLayout(),

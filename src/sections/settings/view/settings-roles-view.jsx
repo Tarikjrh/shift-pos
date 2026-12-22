@@ -52,6 +52,7 @@ const MODULE_LABELS = {
   time: tKey('Time & commissions'),
   payroll: tKey('Payroll'),
   reports: tKey('Reports'),
+  expenses: tKey('Expenses'),
   settings: tKey('Settings'),
   messaging: tKey('Messaging'),
 };

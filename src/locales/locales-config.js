@@ -41,6 +41,7 @@ export const namespaces = [
   'staff',
   'reports',
   'settings',
+  'expenses',
 ];
 
 // Storage config
