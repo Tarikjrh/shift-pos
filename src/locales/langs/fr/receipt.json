@@ -62,5 +62,8 @@
   "Mode": "Mode",
   "Paper": "Papier",
   "Total": "Total",
-  "If this is readable and nothing is cut off, printing works.": "Si ce ticket est lisible et que rien n’est coupé, l’impression fonctionne."
+  "If this is readable and nothing is cut off, printing works.": "Si ce ticket est lisible et que rien n’est coupé, l’impression fonctionne.",
+  "Expense {{number}}": "Dépense {{number}}",
+  "Expense {{number}} voided": "Dépense {{number}} annulée",
+  "Expenses paid ({{n}}) {{currency}}": "Dépenses payées ({{n}}) {{currency}}"
 }

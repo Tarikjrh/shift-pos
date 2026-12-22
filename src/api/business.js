@@ -29,6 +29,7 @@ export const BUSINESS_FIELDS = [
   'overtime_period',
   'overtime_after_hours',
   'overtime_multiplier',
+  'expense_till_limit',
   'updated_at',
 ].join(', ');
 

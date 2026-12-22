@@ -46,6 +46,7 @@ import { PosCart } from '../pos-cart';
 import { PosCatalog } from '../pos-catalog';
 import { useIdleLock } from '../use-idle-lock';
 import { PaymentDialog } from '../pos-payment-dialog';
+import { PosExpenseDialog } from '../pos-expense-dialog';
 import { SaleDoneDialog, HeldSalesDialog } from '../pos-sale-dialogs';
 import { LineDialog, ClientPickerDialog, CartDiscountDialog } from '../pos-cart-dialogs';
 import {
@@ -146,7 +147,7 @@ function PosScreen({ context, canSell }) {
   const { t } = useTranslate('till');
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { can } = usePermissions();
+  const { can, canAny } = usePermissions();
   const { currencies, format, base } = useCurrencies();
 
   const { business, session, location, register, me } = context;
@@ -291,6 +292,19 @@ function PosScreen({ context, canSell }) {
             {t('Cash in / out')}
           </MenuItem>
         )}
+        {session && canAny(['expenses.till', 'expenses.manage', 'pos.cash_in_out']) && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null);
+              setDialog({ type: 'expense' });
+            }}
+          >
+            <ListItemIcon>
+              <Iconify icon="solar:bill-list-bold" />
+            </ListItemIcon>
+            {t('Pay an expense')}
+          </MenuItem>
+        )}
         {session && (
           <MenuItem
             onClick={() => {
@@ -429,6 +443,7 @@ function PosScreen({ context, canSell }) {
         />
       )}
       {dialog?.type === 'cash' && <CashMoveDialog onClose={close} />}
+      {dialog?.type === 'expense' && <PosExpenseDialog onClose={close} />}
       {dialog?.type === 'close' && <CloseTillDialog session={session} onClose={close} />}
       <ConfirmDialog
         open={dialog?.type === 'clear'}

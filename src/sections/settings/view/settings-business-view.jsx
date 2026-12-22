@@ -90,6 +90,10 @@ const businessSchema = (t) =>
       .number({ error: t('Enter the multiplier') })
       .min(1, { error: t('At least 1') })
       .max(5, { error: t('At most 5') }),
+    expense_till_limit: z.union([
+      z.literal(''),
+      z.coerce.number({ error: t('Enter an amount') }).min(0, { error: t('At least 0') }),
+    ]),
   });
 
 const toForm = (b) => ({
@@ -109,6 +113,7 @@ const toForm = (b) => ({
   overtime_period: b.overtime_period ?? 'week',
   overtime_after_hours: Number(b.overtime_after_hours ?? 48),
   overtime_multiplier: Number(b.overtime_multiplier ?? 1.5),
+  expense_till_limit: b.expense_till_limit == null ? '' : Number(b.expense_till_limit),
 });
 
 const emptyToNull = (values) =>
@@ -291,6 +296,21 @@ function BusinessDetailsCard({ business }) {
                 'Hours from the time clock beyond this are overtime in timesheets and payroll. Hourly staff without their own overtime rate get their rate × the multiplier; salaried staff only with an overtime rate (Staff › Pay & commission).'
               )}
             </Typography>
+
+            <Typography variant="overline" sx={{ color: 'text.secondary' }}>
+              {t('Expenses')}
+            </Typography>
+            <Field.Text
+              name="expense_till_limit"
+              type="number"
+              label={t('Most a cashier may pay out of the till for one expense ({{currency}})', {
+                currency: business.base_currency,
+              })}
+              helperText={t(
+                'For people with “Pay expenses in cash from the till”. Above it, or without that permission, a manager approves. Empty: no limit.'
+              )}
+              slotProps={{ htmlInput: { min: 0, step: 'any' } }}
+            />
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button disabled={!isDirty} onClick={() => reset(toForm(business))}>

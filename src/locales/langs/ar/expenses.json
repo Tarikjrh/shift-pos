@@ -175,5 +175,13 @@
   "Every {{count}} months_two": "كل شهرين",
   "Every {{count}} months_few": "كل {{count}} أشهر",
   "Every {{count}} months_many": "كل {{count}} شهرًا",
-  "Every {{count}} months_other": "كل {{count}} شهر"
+  "Every {{count}} months_other": "كل {{count}} شهر",
+  "Pay {{amount}} out of the drawer": "دفع {{amount}} من الدرج",
+  "{{number}} paid: take {{amount}} out of the drawer": "دُفع {{number}}: أخرج {{amount}} من الدرج",
+  "Pay an expense from the drawer": "دفع مصروف من الدرج",
+  "New expense": "مصروف جديد",
+  "Unpaid bills ({{n}})": "فواتير غير مدفوعة ({{n}})",
+  "No unpaid bills for this store.": "لا فواتير غير مدفوعة لهذا المتجر.",
+  "Cash out of the drawer": "النقد الخارج من الدرج",
+  "Pay from the drawer": "ادفع من الدرج"
 }

@@ -207,6 +207,51 @@ describe('buildSessionReportHtml', () => {
     expect(plain(html)).toContain('Cash refunds');
   });
 
+  it('names the expenses paid from the drawer', () => {
+    const html = buildSessionReportHtml(
+      {
+        base_currency: 'USD',
+        session: { number: 'Z-3', status: 'closed', location_name: 'A', register_name: 'B' },
+        sales: { count: 0, items: 0, total: 0 },
+        payments: [],
+        cash: [
+          {
+            currency: 'USD',
+            opening_float: 100,
+            cash_sales: 0,
+            change_given: 0,
+            cash_in: 30,
+            cash_out: 60,
+            expected: 70,
+          },
+        ],
+        cash_moves: [
+          {
+            amount: -30,
+            currency: 'USD',
+            reason: 'Expense EXP-000007',
+            note: 'Cleaning shop',
+            expense_number: 'EXP-000007',
+          },
+          { amount: -30, currency: 'USD', reason: 'Bank deposit', note: null },
+          {
+            amount: 30,
+            currency: 'USD',
+            reason: 'Void EXP-000007',
+            note: 'wrong',
+            expense_number: 'EXP-000007',
+          },
+        ],
+        expenses: [{ currency: 'USD', amount: 0, count: 1 }],
+      },
+      { currencies: CURRENCIES }
+    );
+    expect(plain(html)).toContain('Expense EXP-000007 · Cleaning shop');
+    expect(plain(html)).toContain('Expense EXP-000007 voided · wrong');
+    expect(plain(html)).toContain('Bank deposit');
+    expect(plain(html)).toContain('Expenses paid (1) USD');
+  });
+
   it('marks an open till as an X report', () => {
     const html = buildSessionReportHtml(
       {

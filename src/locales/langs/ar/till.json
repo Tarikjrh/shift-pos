@@ -185,5 +185,6 @@
   "Nothing on hold": "لا شيء معلّق",
   "Only {{qty}} in stock": "المتوفّر {{qty}} فقط",
   "Cash taken out": "تم إخراج النقد",
-  "Cash put in": "تم إدخال النقد"
+  "Cash put in": "تم إدخال النقد",
+  "Pay an expense": "دفع مصروف"
 }

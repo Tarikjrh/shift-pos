@@ -362,11 +362,30 @@ export function buildSessionReportHtml(
   const refunds = report.refunds ?? { count: 0, total: 0 };
   const voids = report.voids ?? { count: 0, total: 0 };
 
+  // cash paid out for an expense (or put back when it was voided) names the expense
+  const moveLabel = (mv) => {
+    if (!mv.expense_number) return escapeHtml(mv.reason);
+    const number = `<bdi>${escapeHtml(mv.expense_number)}</bdi>`;
+    const label =
+      Number(mv.amount) < 0
+        ? t('Expense {{number}}', { number })
+        : t('Expense {{number}} voided', { number });
+    return `${label}${mv.note ? ` · ${escapeHtml(mv.note)}` : ''}`;
+  };
   const moves = (report.cash_moves ?? [])
     .map((mv) =>
       row(
-        `${escapeHtml(mv.reason)}${mv.staff_name ? ` · ${escapeHtml(mv.staff_name)}` : ''}`,
+        `${moveLabel(mv)}${mv.staff_name ? ` · ${escapeHtml(mv.staff_name)}` : ''}`,
         m(mv.amount, mv.currency)
+      )
+    )
+    .join('');
+  const expenses = (report.expenses ?? [])
+    .filter((x) => Number(x.amount) || Number(x.count))
+    .map((x) =>
+      row(
+        t('Expenses paid ({{n}}) {{currency}}', { n: x.count, currency: escapeHtml(x.currency) }),
+        mn(x.amount, x.currency)
       )
     )
     .join('');
@@ -393,6 +412,7 @@ export function buildSessionReportHtml(
     ${refundPayments ? `<div class="b">${t('Refunds paid out')}</div><table>${refundPayments}</table><hr>` : ''}
     <div class="b">${t('Cash drawer')}</div><table>${cash}</table>
     ${moves ? `<hr><div class="b">${t('Cash in / out')}</div><table class="s">${moves}</table>` : ''}
+    ${expenses ? `<table class="s">${expenses}</table>` : ''}
     ${session.closing_note ? `<hr><div class="s">${nl2br(session.closing_note)}</div>` : ''}`;
 
   return page(body, { width, lang, title: `${title} ${session.number}` });

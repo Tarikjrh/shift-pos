@@ -62,5 +62,8 @@
   "Mode": "الوضع",
   "Paper": "الورق",
   "Total": "المجموع",
-  "If this is readable and nothing is cut off, printing works.": "إذا كانت هذه الورقة مقروءة ولم يُقطع شيء منها، فالطباعة تعمل."
+  "If this is readable and nothing is cut off, printing works.": "إذا كانت هذه الورقة مقروءة ولم يُقطع شيء منها، فالطباعة تعمل.",
+  "Expense {{number}}": "مصروف {{number}}",
+  "Expense {{number}} voided": "مصروف {{number}} ملغى",
+  "Expenses paid ({{n}}) {{currency}}": "مصاريف مدفوعة ({{n}}) {{currency}}"
 }

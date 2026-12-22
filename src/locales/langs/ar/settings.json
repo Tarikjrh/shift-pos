@@ -317,5 +317,9 @@
   "{{count}} permissions_few": "{{count}} صلاحيات",
   "{{count}} permissions_many": "{{count}} صلاحية",
   "{{count}} permissions_other": "{{count}} صلاحية",
-  "Expenses": "المصاريف"
+  "Expenses": "المصاريف",
+  "Enter an amount": "أدخل مبلغًا",
+  "At least 0": "0 على الأقل",
+  "Most a cashier may pay out of the till for one expense ({{currency}})": "أقصى ما يدفعه أمين الصندوق من الصندوق لمصروف واحد ({{currency}})",
+  "For people with “Pay expenses in cash from the till”. Above it, or without that permission, a manager approves. Empty: no limit.": "لمن لديهم صلاحية «دفع المصاريف نقدًا من الصندوق». فوق هذا الحد، أو من دون تلك الصلاحية، يوافق مدير. فارغ: بلا حد."
 }

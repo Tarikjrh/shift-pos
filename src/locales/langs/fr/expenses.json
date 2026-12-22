@@ -166,5 +166,13 @@
   "Every {{count}} weeks_other": "Toutes les {{count}} semaines",
   "Every {{count}} months_one": "Tous les mois",
   "Every {{count}} months_many": "Tous les {{count}} mois",
-  "Every {{count}} months_other": "Tous les {{count}} mois"
+  "Every {{count}} months_other": "Tous les {{count}} mois",
+  "Pay {{amount}} out of the drawer": "Payer {{amount}} depuis le tiroir",
+  "{{number}} paid: take {{amount}} out of the drawer": "{{number}} payée : sortez {{amount}} du tiroir",
+  "Pay an expense from the drawer": "Payer une dépense depuis le tiroir",
+  "New expense": "Nouvelle dépense",
+  "Unpaid bills ({{n}})": "Factures impayées ({{n}})",
+  "No unpaid bills for this store.": "Aucune facture impayée pour ce magasin.",
+  "Cash out of the drawer": "Espèces sorties du tiroir",
+  "Pay from the drawer": "Payer depuis le tiroir"
 }
