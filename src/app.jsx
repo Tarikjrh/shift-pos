@@ -10,6 +10,7 @@ import { LocalizationProvider } from 'src/locales';
 import { BrandingProvider } from 'src/theme/branding';
 import { themeConfig, ThemeProvider } from 'src/theme';
 import { I18nProvider } from 'src/locales/i18n-provider';
+import { LanguageDefaults } from 'src/locales/language-defaults';
 import { TenantMissingView, isTenantConfigured } from 'src/tenant';
 
 import { Snackbar } from 'src/components/snackbar';
@@ -43,7 +44,10 @@ export default function App({ children }) {
 
                 {tenantConfigured ? (
                   <QueryClientProvider client={queryClient}>
-                    <AuthProvider>{children}</AuthProvider>
+                    <AuthProvider>
+                      <LanguageDefaults />
+                      {children}
+                    </AuthProvider>
                   </QueryClientProvider>
                 ) : (
                   <TenantMissingView />

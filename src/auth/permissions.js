@@ -36,6 +36,8 @@ export function claimsFromToken(accessToken) {
     permissions: Array.isArray(claims.app_permissions) ? claims.app_permissions : [],
     staffId: claims.staff_id ?? null,
     locationIds: Array.isArray(claims.location_ids) ? claims.location_ids : [],
+    // the person's own language (Staff > Language), applied at sign-in
+    language: claims.app_language ?? null,
   };
 }
 

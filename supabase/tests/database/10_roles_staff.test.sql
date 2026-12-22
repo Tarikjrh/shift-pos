@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(39);
 
 -- Helper: act as an app user with the given permissions.
 create or replace function pg_temp.act_as(p_uid uuid, p_permissions text[], p_locations text[] default '{}')
@@ -70,6 +70,16 @@ select ok(
     '{"user_id":"a0000000-0000-0000-0000-000000000002","claims":{}}'
   ) -> 'claims' -> 'app_permissions') ? 'sales.refund',
   'hook adds the role permissions'
+);
+update public.staff set language = 'ar' where user_id = 'a0000000-0000-0000-0000-000000000002';
+select is(
+  public.custom_access_token_hook('{"user_id":"a0000000-0000-0000-0000-000000000002","claims":{}}') -> 'claims' ->> 'app_language',
+  'ar',
+  'hook adds the person''s language'
+);
+select ok(
+  (public.custom_access_token_hook('{"user_id":"a0000000-0000-0000-0000-0000000000ff","claims":{}}') -> 'claims') ? 'app_language',
+  'hook clears the language for someone who isn''t staff'
 );
 select is(
   public.custom_access_token_hook('{"user_id":"a0000000-0000-0000-0000-000000000002","claims":{}}') -> 'claims' -> 'location_ids',

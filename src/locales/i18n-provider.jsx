@@ -7,6 +7,11 @@ import { i18nOptions, fallbackLng, storageConfig, i18nResourceLoader } from './l
 
 // ----------------------------------------------------------------------
 
+/** Whether this device had a language picked before (else the business's default applies). */
+export const languageWasPicked =
+  typeof localStorage !== 'undefined' &&
+  localStorage.getItem(storageConfig.localStorage.key) !== null;
+
 const i18nextLng = getStorage(
   storageConfig.localStorage.key,
   storageConfig.localStorage.autoDetection ? undefined : fallbackLng

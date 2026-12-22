@@ -18,6 +18,7 @@ describe('claimsFromToken', () => {
           app_permissions: ['sales.refund'],
           staff_id: 's1',
           location_ids: ['l1'],
+          app_language: 'ar',
           name: 'Zé Ñandú',
         })
       )
@@ -27,6 +28,7 @@ describe('claimsFromToken', () => {
       permissions: ['sales.refund'],
       staffId: 's1',
       locationIds: ['l1'],
+      language: 'ar',
     });
   });
 

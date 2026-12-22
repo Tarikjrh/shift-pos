@@ -1,3 +1,4 @@
+// i18n-namespace: messages
 import dayjs from 'dayjs';
 import { useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,7 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'src/components/snackbar';
 import { useSettingsContext } from 'src/components/settings';
 
+import { tKey } from './t-key';
 import { fallbackLng, getCurrentLang } from './locales-config';
+
+const CHANGING = tKey('Changing the language…');
+const CHANGED = tKey('Language changed');
+const FAILED = tKey('Couldn’t change the language');
 
 // ----------------------------------------------------------------------
 
@@ -30,15 +36,18 @@ export function useTranslate(namespace) {
   }, []);
 
   const handleChangeLang = useCallback(
-    async (lang) => {
+    // { quiet: true }: no toast (a language applied for the person, not picked by them)
+    async (lang, { quiet = false } = {}) => {
       try {
         const changeLangPromise = i18n.changeLanguage(lang);
 
-        toast.promise(changeLangPromise, {
-          loading: tMessages('Changing the language…'),
-          success: () => tMessages('Language changed'),
-          error: () => tMessages('Couldn’t change the language'),
-        });
+        if (!quiet) {
+          toast.promise(changeLangPromise, {
+            loading: tMessages(CHANGING),
+            success: () => tMessages(CHANGED),
+            error: () => tMessages(FAILED),
+          });
+        }
 
         await changeLangPromise;
 
