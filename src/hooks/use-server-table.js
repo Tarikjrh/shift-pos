@@ -86,6 +86,14 @@ export function useServerTable({
     return () => clearTimeout(timer);
   }, [searchInput, q, update]);
 
+  // Stable references: DataGrid compares these props by identity, and a "new" sortModel on
+  // every render reads as a sort change, which sends the grid back to the first page.
+  const paginationModel = useMemo(() => ({ page, pageSize }), [page, pageSize]);
+  const sortModel = useMemo(
+    () => (sort?.field ? [{ field: sort.field, sort: sort.direction }] : []),
+    [sort]
+  );
+
   const gridProps = {
     rows: query.data?.rows ?? [],
     rowCount: query.data?.total ?? 0,
@@ -98,7 +106,7 @@ export function useServerTable({
     // <ListFilters> and server-side export instead
     showToolbar: false,
     pageSizeOptions: [10, 25, 50, 100],
-    paginationModel: { page, pageSize },
+    paginationModel,
     onPaginationModelChange: (model) =>
       update(
         {
@@ -107,7 +115,7 @@ export function useServerTable({
         },
         { resetPage: false }
       ),
-    sortModel: sort?.field ? [{ field: sort.field, sort: sort.direction }] : [],
+    sortModel,
     onSortModelChange: (model) =>
       update({ sort: model[0] ? `${model[0].field}:${model[0].sort}` : '' }),
   };
