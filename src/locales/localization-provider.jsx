@@ -1,6 +1,6 @@
 import 'dayjs/locale/en';
 import 'dayjs/locale/fr';
-import 'dayjs/locale/ar-iq';
+import './dayjs-arabic';
 
 import dayjs from 'dayjs';
 
