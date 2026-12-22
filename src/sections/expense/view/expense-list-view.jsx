@@ -33,6 +33,7 @@ import { ExpensePayDialog, ExpenseVoidDialog } from '../expense-pay-dialog';
 import { expenseActions, ExpenseDetailDialog } from '../expense-detail-dialog';
 import {
   periodDates,
+  EXPENSE_METHODS,
   EXPENSE_PERIODS,
   EXPENSE_STATUSES,
   categoryWithDescendants,
@@ -396,9 +397,28 @@ export function ExpenseListView() {
           void_reason: t('Reason'),
           receipts: t('Receipts'),
         }}
+        hiddenFields={[
+          'recorded_by',
+          'paid_by',
+          'paid_at',
+          'paid_approved_by',
+          'voided_by',
+          'voided_at',
+          'register_session_id',
+          'recurring_id',
+          'supplier_id',
+        ]}
         lookups={{
           category_id: Object.fromEntries(categories.tree.map((c) => [c.id, c.path])),
           location_id: Object.fromEntries(working.locations.map((l) => [l.id, l.name])),
+          status: Object.fromEntries(
+            Object.entries(EXPENSE_STATUSES).map(([key, s]) => [key, t(s.label)])
+          ),
+          receipts: (list) =>
+            Array.isArray(list) ? list.map((r) => r.name).join(', ') : undefined,
+          paid_method: Object.fromEntries(
+            Object.entries(EXPENSE_METHODS).map(([key, label]) => [key, t(label)])
+          ),
         }}
       />
     </DashboardContent>

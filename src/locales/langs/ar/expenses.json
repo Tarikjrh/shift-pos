@@ -14,7 +14,7 @@
   "Due": "الاستحقاق",
   "Reference": "المرجع",
   "Note": "ملاحظة",
-  "Recurring": "متكرر",
+  "Recurring": "المتكررة",
   "Recorded": "سُجّل",
   "{{date}} by {{name}}": "{{date}} بواسطة {{name}}",
   "{{date}} (automatically)": "{{date}} (تلقائيًا)",
@@ -28,7 +28,7 @@
   "Voided {{date}} by {{name}}: {{reason}}": "أُلغي في {{date}} بواسطة {{name}}: {{reason}}",
   "Receipts": "الإيصالات",
   "History": "السجل",
-  "Void": "ملغى",
+  "Void": "إلغاء المصروف",
   "Edit": "تعديل",
   "Pay": "ادفع",
   "Close": "إغلاق",
@@ -199,5 +199,6 @@
   "{{count}} expenses to pay_two": "مصروفان للدفع",
   "{{count}} expenses to pay_few": "{{count}} مصاريف للدفع",
   "{{count}} expenses to pay_many": "{{count}} مصروفًا للدفع",
-  "{{count}} expenses to pay_other": "{{count}} مصروف للدفع"
+  "{{count}} expenses to pay_other": "{{count}} مصروف للدفع",
+  "Voided": "ملغى"
 }

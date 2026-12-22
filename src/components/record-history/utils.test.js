@@ -36,6 +36,13 @@ describe('describeAuditEntry', () => {
     ]);
   });
 
+  it('formats a value with a lookup function', () => {
+    const files = (list) => (Array.isArray(list) ? list.map((f) => f.name).join(', ') : undefined);
+    expect(formatHistoryValue([{ name: 'a.jpg' }, { name: 'b.pdf' }], files)).toBe('a.jpg, b.pdf');
+    expect(formatHistoryValue([], files)).toBe('—');
+    expect(formatHistoryValue('x', files)).toBe('x');
+  });
+
   it('hides fields the viewer may not see (e.g. cost)', () => {
     const entry = {
       action: 'update',

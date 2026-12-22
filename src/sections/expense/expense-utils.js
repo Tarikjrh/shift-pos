@@ -10,7 +10,7 @@ export const EXPENSE_STATUSES = {
   unpaid: { label: tKey('Unpaid'), color: 'warning' },
   overdue: { label: tKey('Overdue'), color: 'error' },
   paid: { label: tKey('Paid'), color: 'success' },
-  void: { label: tKey('Void'), color: 'default' },
+  void: { label: tKey('Voided'), color: 'default' },
 };
 
 /** The status to show: an unpaid expense past its due date is overdue. */

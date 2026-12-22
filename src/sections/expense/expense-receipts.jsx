@@ -110,7 +110,6 @@ export function ExpenseReceipts({ expense, canEdit }) {
     mutationFn: async ({ files = [], keep }) => {
       const added = [];
       for (const file of files) {
-         
         const path = await uploadExpenseReceipt(receiptPath(expense.id, file.name), file);
         added.push({ path, name: file.name.slice(0, 160), type: file.type, size: file.size });
       }

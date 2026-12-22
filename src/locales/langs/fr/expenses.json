@@ -28,7 +28,7 @@
   "Voided {{date}} by {{name}}: {{reason}}": "Annulée le {{date}} par {{name}} : {{reason}}",
   "Receipts": "Justificatifs",
   "History": "Historique",
-  "Void": "Annulée",
+  "Void": "Annuler la dépense",
   "Edit": "Modifier",
   "Pay": "Payer",
   "Close": "Fermer",
@@ -184,5 +184,6 @@
   "{{count}} expenses past their due date_other": "{{count}} dépenses après leur échéance",
   "{{count}} expenses to pay_one": "{{count}} dépense à payer",
   "{{count}} expenses to pay_many": "{{count}} dépenses à payer",
-  "{{count}} expenses to pay_other": "{{count}} dépenses à payer"
+  "{{count}} expenses to pay_other": "{{count}} dépenses à payer",
+  "Voided": "Annulée"
 }

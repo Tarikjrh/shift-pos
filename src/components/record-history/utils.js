@@ -31,9 +31,16 @@ export function humanizeField(field) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** A value as short text: booleans Yes/No, empty "—", lists joined, lookups by id. */
+/**
+ * A value as short text: booleans Yes/No, empty "—", lists joined, lookups by id. A lookup can
+ * also be a function (value) -> text (return undefined to fall back to the default).
+ */
 export function formatHistoryValue(value, lookup) {
   if (value === null || value === undefined || value === '') return '—';
+  if (typeof lookup === 'function') {
+    const text = lookup(value);
+    if (text !== undefined) return text === '' ? '—' : text;
+  }
   if (lookup && typeof value === 'string' && lookup[value] !== undefined) return lookup[value];
   if (typeof value === 'boolean') return value ? t('Yes') : t('No');
   if (Array.isArray(value)) {
@@ -45,7 +52,8 @@ export function formatHistoryValue(value, lookup) {
 
 /**
  * Turns one audit_log row into what the History tab shows.
- * options: { fieldLabels: { price: 'Price' }, hiddenFields: ['cost'], lookups: { category_id: { [id]: name } } }
+ * options: { fieldLabels: { price: 'Price' }, hiddenFields: ['cost'],
+ *            lookups: { category_id: { [id]: name }, files: (list) => names } }
  * Returns { action, label, changes: [{ field, label, from, to }] }.
  * For inserts, `changes` lists the values that were set (empty ones skipped).
  */
