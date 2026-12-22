@@ -102,7 +102,12 @@ export function TillTimeClock({ person, deviceToken, onDone }) {
         <Button
           color="inherit"
           onClick={onDone}
-          startIcon={<Iconify icon="eva:arrow-ios-back-fill" />}
+          startIcon={
+            <Iconify
+              icon="eva:arrow-ios-back-fill"
+              sx={{ '[dir="rtl"] &': { transform: 'scaleX(-1)' } }}
+            />
+          }
         >
           {t('Back')}
         </Button>

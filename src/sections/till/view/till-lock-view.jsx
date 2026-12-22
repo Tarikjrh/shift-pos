@@ -242,7 +242,12 @@ function PinLogin({ person, deviceToken, onBack }) {
       <Button
         color="inherit"
         onClick={onBack}
-        startIcon={<Iconify icon="eva:arrow-ios-back-fill" />}
+        startIcon={
+          <Iconify
+            icon="eva:arrow-ios-back-fill"
+            sx={{ '[dir="rtl"] &': { transform: 'scaleX(-1)' } }}
+          />
+        }
       >
         {t('Not {{name}}?', { name: person.name.split(' ')[0] })}
       </Button>

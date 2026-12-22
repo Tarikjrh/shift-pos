@@ -39,6 +39,8 @@ const MuiTableCell = {
   styleOverrides: {
     root: {
       borderBottomStyle: 'dashed',
+      // Same-width digits so amounts and quantities line up down a column.
+      fontVariantNumeric: 'tabular-nums',
     },
     head: ({ theme }) => ({
       fontSize: theme.typography.pxToRem(14),

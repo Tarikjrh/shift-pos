@@ -9,6 +9,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { CONFIG } from 'src/global-config';
 import { tKey, useTranslate } from 'src/locales';
+import { useBranding } from 'src/theme/branding';
 
 // ----------------------------------------------------------------------
 
@@ -17,13 +18,15 @@ export function AuthSplitSection({
   method,
   methods,
   layoutQuery = 'md',
-  // English keys (auth namespace), translated here: callers mark theirs with tKey too
-  title = tKey('Manage the job'),
+  // English keys (auth namespace), translated here: callers mark theirs with tKey too.
+  // No title: the business name (branding), else the product name.
+  title,
   imgUrl = `${CONFIG.assetsDir}/assets/illustrations/illustration-dashboard.webp`,
-  subtitle = tKey('More effectively with optimized workflows.'),
+  subtitle = tKey('Sales, stock, staff and reports, in one place.'),
   ...other
 }) {
   const { t } = useTranslate('auth');
+  const { name: businessName } = useBranding();
 
   return (
     <Box
@@ -56,7 +59,7 @@ export function AuthSplitSection({
     >
       <div>
         <Typography variant="h3" sx={{ textAlign: 'center' }}>
-          {t(title)}
+          {title ? t(title) : businessName || 'Shift POS'}
         </Typography>
 
         {subtitle && (

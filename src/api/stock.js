@@ -62,7 +62,7 @@ export const ADJUSTMENT_REASONS = {
 export const STOCK_STATUSES = {
   ok: { label: tKey('In stock'), color: 'success' },
   low: { label: tKey('Low'), color: 'warning' },
-  out: { label: tKey('Out of stock'), color: 'default' },
+  out: { label: tKey('Out of stock'), color: 'error' },
   negative: { label: tKey('Negative'), color: 'error' },
 };
 

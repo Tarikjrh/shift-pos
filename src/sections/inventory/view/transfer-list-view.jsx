@@ -110,7 +110,11 @@ export function TransferListView() {
           <Iconify
             icon="eva:arrow-forward-fill"
             width={16}
-            sx={{ color: 'text.disabled', flexShrink: 0 }}
+            sx={{
+              color: 'text.disabled',
+              flexShrink: 0,
+              '[dir="rtl"] &': { transform: 'scaleX(-1)' },
+            }}
           />
           <Typography
             variant="body2"

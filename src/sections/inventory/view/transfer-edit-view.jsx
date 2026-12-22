@@ -283,6 +283,7 @@ export function TransferEditView({ id }) {
             icon="eva:arrow-forward-fill"
             sx={{
               alignSelf: 'center',
+              '[dir="rtl"] &': { transform: 'scaleX(-1)' },
               color: 'text.disabled',
               display: { xs: 'none', md: 'block' },
             }}

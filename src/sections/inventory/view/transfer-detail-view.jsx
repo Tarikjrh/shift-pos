@@ -234,7 +234,10 @@ export function TransferDetailView({ id }) {
                 </Typography>
                 <Typography variant="subtitle1">{tr.from_location_name}</Typography>
               </Box>
-              <Iconify icon="eva:arrow-forward-fill" sx={{ color: 'text.disabled' }} />
+              <Iconify
+                icon="eva:arrow-forward-fill"
+                sx={{ color: 'text.disabled', '[dir="rtl"] &': { transform: 'scaleX(-1)' } }}
+              />
               <Box>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   {t('To')}
@@ -354,7 +357,7 @@ export function TransferDetailView({ id }) {
                               'aria-label': t('Received quantity of {{item}}', {
                                 item: item.label,
                               }),
-                              style: { textAlign: 'right' },
+                              style: { textAlign: 'end' },
                             },
                           }}
                           sx={{ width: 110 }}

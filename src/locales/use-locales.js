@@ -44,7 +44,8 @@ export function useTranslate(namespace) {
         if (!quiet) {
           toast.promise(changeLangPromise, {
             loading: tMessages(CHANGING),
-            success: () => tMessages(CHANGED),
+            // in the new language: tMessages is still bound to the one being left
+            success: () => i18n.getFixedT(lang, 'messages')(CHANGED),
             error: () => tMessages(FAILED),
           });
         }

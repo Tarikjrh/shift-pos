@@ -15,8 +15,7 @@ const icon = (name) => <SvgColor src={`${CONFIG.assetsDir}/assets/icons/navbar/$
 
 const ICONS = {
   dashboard: icon('ic-dashboard'),
-  blank: icon('ic-blank'),
-  settings: icon('ic-params'),
+  settings: icon('ic-settings'),
   staff: icon('ic-user'),
   product: icon('ic-product'),
   inventory: icon('ic-kanban'),
@@ -54,7 +53,6 @@ export const navData = [
         permission: ['reports.view', 'reports.financial'],
         deepMatch: true,
       },
-      { title: tKey('Blank'), path: paths.dashboard.blank, icon: ICONS.blank },
     ],
   },
   {

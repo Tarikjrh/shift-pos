@@ -18,7 +18,6 @@ import TextField from '@mui/material/TextField';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
-import InputAdornment from '@mui/material/InputAdornment';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { paths } from 'src/routes/paths';
@@ -54,17 +53,13 @@ import { usePermissions } from 'src/auth/hooks';
 
 import { ProductImages } from '../product-images';
 import { ProductHistory } from '../product-history';
+import { useMoneySlotProps } from '../use-money-slot-props';
 import { ProductVariantsTable } from '../product-variants-table';
 import { ProductOptionsEditor } from '../product-options-editor';
 import { BarcodesInput, ComponentsEditor, LocationPricesEditor } from '../variant-extras';
 import { toDraft, comboKey, toPayload, syncVariants, validateDraft } from '../product-draft';
 
 // ----------------------------------------------------------------------
-
-const money = {
-  htmlInput: { min: 0, step: '0.01' },
-  input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
-};
 
 export function ProductEditView() {
   const { t } = useTranslate('catalog');
@@ -135,7 +130,8 @@ function ProductEditor({ product, costs, type }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
-  const { format } = useBaseCurrency();
+  const { format, currency: baseCurrency } = useBaseCurrency();
+  const money = useMoneySlotProps();
 
   const canCost = can('products.view_cost');
   const readOnly = !can('products.manage');
@@ -306,7 +302,7 @@ function ProductEditor({ product, costs, type }) {
               <Card>
                 <CardHeader
                   title={t('Price & codes')}
-                  subheader={t('In the base currency. The till also shows LBP.')}
+                  subheader={t('In the base currency ({{code}}).', { code: baseCurrency.code })}
                 />
                 <Stack spacing={2.5} sx={{ p: 3 }}>
                   <Box

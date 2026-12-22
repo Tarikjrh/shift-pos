@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
 
-import { fToNow, fDateTime } from 'src/utils/format-time';
+import { fFromNow, fDateTime } from 'src/utils/format-time';
 
 import { tKey, useTranslate } from 'src/locales';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -185,12 +185,12 @@ export function OverviewView() {
                       ? t('No rate set yet')
                       : r.set_by
                         ? t('Set {{when}} by {{name}}', {
-                            when: fToNow(r.effective_from),
+                            when: fFromNow(r.effective_from),
                             name: r.set_by,
                           })
-                        : t('Set {{when}}', { when: fToNow(r.effective_from) })
+                        : t('Set {{when}}', { when: fFromNow(r.effective_from) })
                   }
-                  value={r.rate ? Number(r.rate).toLocaleString('en-US') : '—'}
+                  value={r.rate ? formatQty(r.rate) : '—'}
                 />
               ))}
             </ListWidget>
@@ -317,7 +317,7 @@ function tillSession(t, till) {
   if (till.sales === null || till.sales === undefined) return opened;
   const count = Number(till.sales) || 0;
   const sold = till.last_sale_at
-    ? t('{{count}} sales, last {{when}}', { count, when: fToNow(till.last_sale_at) })
+    ? t('{{count}} sales, last {{when}}', { count, when: fFromNow(till.last_sale_at) })
     : t('{{count}} sales', { count });
   return `${opened} · ${sold}`;
 }

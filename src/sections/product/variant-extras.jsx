@@ -8,7 +8,6 @@ import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
-import InputAdornment from '@mui/material/InputAdornment';
 
 import { useTranslate } from 'src/locales';
 import { productKeys, locationKeys, fetchLocations, searchStockVariants } from 'src/api';
@@ -16,6 +15,8 @@ import { productKeys, locationKeys, fetchLocations, searchStockVariants } from '
 import { Iconify } from 'src/components/iconify';
 
 import { usePermissions } from 'src/auth/hooks';
+
+import { useMoneySlotProps } from './use-money-slot-props';
 
 // ----------------------------------------------------------------------
 
@@ -57,6 +58,7 @@ export function BarcodesInput({ value, onChange, size }) {
 export function LocationPricesEditor({ value, onChange, basePrice, format }) {
   const { t } = useTranslate('catalog');
   const { canAccessLocation } = usePermissions();
+  const money = useMoneySlotProps();
   const locations = useQuery({ queryKey: locationKeys.list, queryFn: fetchLocations });
   const stores = (locations.data ?? []).filter((l) => l.type === 'store');
 
@@ -92,10 +94,7 @@ export function LocationPricesEditor({ value, onChange, basePrice, format }) {
           disabled={!canAccessLocation(store.id)}
           onChange={(e) => setPrice(store.id, e.target.value)}
           placeholder={String(basePrice ?? '')}
-          slotProps={{
-            htmlInput: { min: 0, step: '0.01' },
-            input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
-          }}
+          slotProps={money}
         />
       ))}
     </Stack>

@@ -138,7 +138,13 @@ export function ListWidget({ title, subheader, href, linkLabel, empty, children 
             color="inherit"
             component={RouterLink}
             href={href}
-            endIcon={<Iconify icon="eva:arrow-ios-forward-fill" width={18} />}
+            endIcon={
+              <Iconify
+                icon="eva:arrow-ios-forward-fill"
+                width={18}
+                sx={{ '[dir="rtl"] &': { transform: 'scaleX(-1)' } }}
+              />
+            }
           >
             {linkLabel ?? t('View all')}
           </Button>

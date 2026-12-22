@@ -295,6 +295,8 @@ const MuiDataGrid = {
      */
     cell: ({ theme }) => ({
       borderTopStyle: 'dashed',
+      // Same-width digits so amounts and quantities line up down a column.
+      fontVariantNumeric: 'tabular-nums',
       '&:hover': {
         color: theme.vars.palette.primary.main,
       },

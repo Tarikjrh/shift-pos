@@ -16,7 +16,6 @@ import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import InputAdornment from '@mui/material/InputAdornment';
 
 import { useTranslate } from 'src/locales';
 
@@ -24,14 +23,10 @@ import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
 
 import { variantTitle } from './product-draft';
+import { useMoneySlotProps } from './use-money-slot-props';
 import { BarcodesInput, ComponentsEditor, LocationPricesEditor } from './variant-extras';
 
 // ----------------------------------------------------------------------
-
-const money = {
-  htmlInput: { min: 0, step: '0.01' },
-  input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
-};
 
 /** One row per variant: SKU, price, cost, barcodes, active; "More" for location prices / components. */
 export function ProductVariantsTable({
@@ -47,6 +42,7 @@ export function ProductVariantsTable({
   const { t } = useTranslate('catalog');
   const [openKey, setOpenKey] = useState(null);
   const [bulkPrice, setBulkPrice] = useState('');
+  const money = useMoneySlotProps();
   const open = draft.variants.find((v) => v.key === openKey);
 
   return (

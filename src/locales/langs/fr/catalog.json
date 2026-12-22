@@ -144,7 +144,7 @@
   "This product was deleted. Restore it from the product list (Status: Deleted) to edit it.": "Ce produit a été supprimé. Restaurez-le depuis la liste des produits (Statut : Supprimé) pour le modifier.",
   "Pictures": "Photos",
   "Price & codes": "Prix et codes",
-  "In the base currency. The till also shows LBP.": "Dans la devise de base. La caisse affiche aussi le prix en LBP.",
+  "In the base currency ({{code}}).": "Dans la devise de base ({{code}}).",
   "Margin {{margin}}%": "Marge {{margin}} %",
   "What it costs you": "Ce qu’il vous coûte",
   "Optional, your own code": "Facultatif, votre propre code",

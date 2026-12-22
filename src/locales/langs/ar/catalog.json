@@ -144,7 +144,7 @@
   "This product was deleted. Restore it from the product list (Status: Deleted) to edit it.": "تم حذف هذا المنتج. استعده من قائمة المنتجات (الحالة: محذوف) لتعديله.",
   "Pictures": "الصور",
   "Price & codes": "السعر والرموز",
-  "In the base currency. The till also shows LBP.": "بالعملة الأساسية. يعرض الصندوق أيضًا السعر بالليرة اللبنانية (LBP).",
+  "In the base currency ({{code}}).": "بالعملة الأساسية ({{code}}).",
   "Margin {{margin}}%": "الهامش {{margin}}%",
   "What it costs you": "ما يكلّفك",
   "Optional, your own code": "اختياري، رمزك الخاص",

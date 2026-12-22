@@ -83,5 +83,6 @@
   "{{count}} results found_few": "{{count}} نتائج",
   "{{count}} results found_many": "{{count}} نتيجة",
   "{{count}} results found_other": "{{count}} نتيجة",
-  "Back": "رجوع"
+  "Back": "رجوع",
+  "Digits entered: {{n}}": "الأرقام المُدخلة: {{n}}"
 }

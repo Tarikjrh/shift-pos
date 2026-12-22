@@ -141,7 +141,7 @@ export function PosCart({
                       variant="caption"
                       sx={{ color: allowNegativeStock ? 'warning.main' : 'error.main' }}
                     >
-                      Only {Number(item.onHand)} in stock
+                      {t('Only {{qty}} in stock', { qty: Number(item.onHand) })}
                     </Typography>
                   )}
                 </Box>

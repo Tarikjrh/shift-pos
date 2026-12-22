@@ -28,6 +28,10 @@ import { applyFilter, flattenNavSections } from './utils';
 
 const breakpoint = 'sm';
 
+// ⌘K on a Mac, Ctrl+K elsewhere (the Windows desktop app)
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const SHORTCUT_LABEL = isMac ? '⌘K' : 'Ctrl K';
+
 export function Searchbar({ data: navItems = [], sx, ...other }) {
   const { t } = useTranslate('nav');
   const theme = useTheme();
@@ -43,7 +47,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }) {
 
   const handleKeyDown = useCallback(
     (event) => {
-      if (event.metaKey && event.key.toLowerCase() === 'k') {
+      if ((isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         onToggle();
         setSearchQuery('');
@@ -126,7 +130,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }) {
           display: { xs: 'none', [breakpoint]: 'inline-flex' },
         }}
       >
-        ⌘K
+        {SHORTCUT_LABEL}
       </Label>
     </Box>
   );

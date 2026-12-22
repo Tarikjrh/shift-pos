@@ -16,12 +16,13 @@ export function ConfirmDialog({ open, title, action, content, onClose, ...other 
 
       {content && <DialogContent sx={{ typography: 'body2' }}> {content}</DialogContent>}
 
+      {/* Cancel first and the action last, as in every form dialog ([Cancel] [Save]). */}
       <DialogActions>
-        {action}
-
         <Button variant="outlined" color="inherit" onClick={onClose}>
           {t('Cancel')}
         </Button>
+
+        {action}
       </DialogActions>
     </Dialog>
   );

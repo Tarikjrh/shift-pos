@@ -73,7 +73,7 @@ export function PinPad({
     >
       <Box
         role="status"
-        aria-label={`${value.length} digits entered`}
+        aria-label={t('Digits entered: {{n}}', { n: value.length })}
         sx={{ gap: 1.5, height: 20, display: 'flex', alignItems: 'center' }}
       >
         {Array.from({ length: Math.max(minLength, value.length) }, (_, i) => (

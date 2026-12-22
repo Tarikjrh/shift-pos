@@ -504,7 +504,7 @@ function CountedInput({ row, onSave }) {
         htmlInput: {
           inputMode: 'decimal',
           'aria-label': t('Counted quantity of {{item}}', { item: row.label }),
-          style: { textAlign: 'right' },
+          style: { textAlign: 'end' },
         },
         input: {
           endAdornment:

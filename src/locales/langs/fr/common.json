@@ -80,5 +80,6 @@
   "{{count}} results found_one": "{{count}} résultat trouvé",
   "{{count}} results found_many": "{{count}} de résultats trouvés",
   "{{count}} results found_other": "{{count}} résultats trouvés",
-  "Back": "Retour"
+  "Back": "Retour",
+  "Digits entered: {{n}}": "Chiffres saisis : {{n}}"
 }

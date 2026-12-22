@@ -395,7 +395,7 @@ export function OrderDetailView({ id }) {
                           htmlInput: {
                             inputMode: 'decimal',
                             'aria-label': t('Receiving now: {{name}}', { name: item.label }),
-                            style: { textAlign: 'right' },
+                            style: { textAlign: 'end' },
                           },
                         }}
                         sx={{ width: 100 }}
@@ -414,7 +414,7 @@ export function OrderDetailView({ id }) {
                             htmlInput: {
                               inputMode: 'decimal',
                               'aria-label': t('Unit cost of {{name}}', { name: item.label }),
-                              style: { textAlign: 'right' },
+                              style: { textAlign: 'end' },
                             },
                           }}
                           sx={{ width: 120 }}

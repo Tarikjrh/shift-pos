@@ -168,7 +168,7 @@ export function CashMoveDialog({ onClose }) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: posKeys.context });
-      toast.success(direction === 'out' ? 'Cash taken out' : 'Cash put in');
+      toast.success(direction === 'out' ? t('Cash taken out') : t('Cash put in'));
       hardware.openDrawer();
       onClose();
     },
