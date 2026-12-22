@@ -141,8 +141,9 @@ export function chartParams(def, filters) {
  * Rows -> { categories, series: [{ name, data }] } for apexcharts. Rows with the same x are
  * added up (e.g. tax per rate within a period). Donuts keep positive values only.
  * t: the screen's translation (series names, period labels); English without it.
+ * formatX: how to show an x value that isn't a period (a payment method, a status).
  */
-export function chartData(def, rows = [], { group = 'day', t } = {}) {
+export function chartData(def, rows = [], { group = 'day', t, formatX } = {}) {
   const chart = def.chart;
   if (!chart) return { categories: [], series: [] };
   const xKey = chart.x ?? 'label';
@@ -183,7 +184,7 @@ export function chartData(def, rows = [], { group = 'day', t } = {}) {
   const isPeriod = chart.kind === 'time' && /^\d{4}-\d{2}-\d{2}$/.test(xs[0] ?? '');
   const round = (n) => Math.round(n * 100) / 100;
   return {
-    categories: xs.map((x) => (isPeriod ? formatPeriodLabel(x, group, t) : x)),
+    categories: xs.map((x) => (isPeriod ? formatPeriodLabel(x, group, t) : (formatX?.(x) ?? x))),
     series: chart.series.map((s) => ({
       name: (t ?? english)(s.label),
       data: xs.map((x) => round(sums.get(x)[s.key] ?? 0)),

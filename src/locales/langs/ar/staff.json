@@ -351,5 +351,13 @@
   "Commissions ({{count}} entries)_two": "العمولات (قيدان)",
   "Commissions ({{count}} entries)_few": "العمولات ({{count}} قيود)",
   "Commissions ({{count}} entries)_many": "العمولات ({{count}} قيدًا)",
-  "Commissions ({{count}} entries)_other": "العمولات ({{count}} قيد)"
+  "Commissions ({{count}} entries)_other": "العمولات ({{count}} قيد)",
+  "{{m}}m": "{{m}} د",
+  "{{h}}h {{m}}m": "{{h}} س {{m}} د",
+  "{{h}}h": "{{h}} س",
+  "{{amount}} / item": "{{amount}} / صنف",
+  "Pick a currency for each part.": "اختر عملة لكل جزء.",
+  "{{currency}} is listed twice.": "{{currency}} مذكورة مرتين.",
+  "Each part is more than 0% and at most 100%.": "كل جزء أكثر من 0% وبحدّ أقصى 100%.",
+  "The split adds up to {{total}}%, not 100%.": "مجموع التقسيم {{total}}% وليس 100%."
 }

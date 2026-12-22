@@ -115,7 +115,9 @@ export function useReportFormat({ group = 'day', english: inEnglish = false } = 
           return value ? t('Yes') : '';
         case 'method':
         case 'status': {
-          const label = (column.type === 'method' ? METHOD_LABELS : STATUS_LABELS)[value];
+          // the server sometimes sends 'Cash' (initcap) rather than 'cash'
+          const key = String(value).toLowerCase();
+          const label = (column.type === 'method' ? METHOD_LABELS : STATUS_LABELS)[key];
           return label ? t(label) : humanize(value);
         }
         default:

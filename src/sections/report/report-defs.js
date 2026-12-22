@@ -144,7 +144,7 @@ export const REPORTS = [
     description: tKey('Money in by method, in the base currency. Staff = the cashier.'),
     filters: ['period', 'location', 'staff', 'currency'],
     columns: [
-      { key: 'label', label: tKey('Method'), type: 'text' },
+      { key: 'label', label: tKey('Method'), type: 'method' },
       { key: 'payments', label: tKey('Payments'), type: 'count', total: true },
       { key: 'received', label: tKey('Received'), type: 'money', total: true },
       { key: 'change', label: tKey('Change given'), type: 'money', total: true },

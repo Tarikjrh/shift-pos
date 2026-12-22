@@ -1,4 +1,8 @@
+// i18n-namespace: staff
 import { roundTo } from 'src/money';
+import { fixedT } from 'src/locales/t-key';
+
+const t = fixedT('staff');
 
 // ----------------------------------------------------------------------
 
@@ -18,9 +22,9 @@ const toUtc = (date) => {
 
 /** The Monday of a date's week, as 'YYYY-MM-DD'. */
 export function weekStart(date) {
-  const t = toUtc(date);
-  const dow = (new Date(t).getUTCDay() + 6) % 7; // Monday = 0
-  return new Date(t - dow * DAY_MS).toISOString().slice(0, 10);
+  const at = toUtc(date);
+  const dow = (new Date(at).getUTCDay() + 6) % 7; // Monday = 0
+  return new Date(at - dow * DAY_MS).toISOString().slice(0, 10);
 }
 
 /**
@@ -50,8 +54,8 @@ export function formatMinutes(minutes) {
   const sign = total < 0 ? '−' : '';
   const h = Math.floor(Math.abs(total) / 60);
   const m = Math.abs(total) % 60;
-  if (h === 0) return `${sign}${m}m`;
-  return m ? `${sign}${h}h ${m}m` : `${sign}${h}h`;
+  if (h === 0) return sign + t('{{m}}m', { m });
+  return sign + (m ? t('{{h}}h {{m}}m', { h, m }) : t('{{h}}h', { h }));
 }
 
 /** Hours as a decimal ("8.5"), for exports. */
@@ -102,7 +106,7 @@ export function describeRate(rule, format = (v) => String(v)) {
   if (!rule) return '—';
   return rule.rate_type === 'percent'
     ? `${Number(rule.rate)}%`
-    : `${format(Number(rule.rate))} / item`;
+    : t('{{amount}} / item', { amount: format(Number(rule.rate)) });
 }
 
 // Pay ------------------------------------------------------------------
@@ -219,14 +223,15 @@ export function splitErrors(split) {
   const seen = new Set();
   let total = 0;
   split.forEach((part) => {
-    if (!part.currency) errors.push('Pick a currency for each part.');
-    else if (seen.has(part.currency)) errors.push(`${part.currency} is listed twice.`);
+    if (!part.currency) errors.push(t('Pick a currency for each part.'));
+    else if (seen.has(part.currency))
+      errors.push(t('{{currency}} is listed twice.', { currency: part.currency }));
     seen.add(part.currency);
     const p = Number(part.percent);
-    if (!(p > 0 && p <= 100)) errors.push('Each part is more than 0% and at most 100%.');
+    if (!(p > 0 && p <= 100)) errors.push(t('Each part is more than 0% and at most 100%.'));
     total += p || 0;
   });
   if (roundTo(total, 4) !== 100)
-    errors.push(`The split adds up to ${roundTo(total, 4)}%, not 100%.`);
+    errors.push(t('The split adds up to {{total}}%, not 100%.', { total: roundTo(total, 4) }));
   return [...new Set(errors)];
 }

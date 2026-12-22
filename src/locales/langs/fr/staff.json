@@ -348,5 +348,13 @@
   "No sign-ins yet": "Aucune connexion pour l’instant",
   "Commissions ({{count}} entries)_one": "Commissions ({{count}} écriture)",
   "Commissions ({{count}} entries)_many": "Commissions ({{count}} d’écritures)",
-  "Commissions ({{count}} entries)_other": "Commissions ({{count}} écritures)"
+  "Commissions ({{count}} entries)_other": "Commissions ({{count}} écritures)",
+  "{{m}}m": "{{m}} min",
+  "{{h}}h {{m}}m": "{{h}} h {{m}} min",
+  "{{h}}h": "{{h}} h",
+  "{{amount}} / item": "{{amount}} / article",
+  "Pick a currency for each part.": "Choisissez une devise pour chaque part.",
+  "{{currency}} is listed twice.": "{{currency}} figure deux fois.",
+  "Each part is more than 0% and at most 100%.": "Chaque part est supérieure à 0 % et au plus 100 %.",
+  "The split adds up to {{total}}%, not 100%.": "La répartition fait {{total}} %, pas 100 %."
 }

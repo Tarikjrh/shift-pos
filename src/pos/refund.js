@@ -1,6 +1,10 @@
+// i18n-namespace: sales
 import { roundTo } from 'src/money';
+import { fixedT } from 'src/locales/t-key';
 
 import { settle, tenderFor } from './payment';
+
+const t = fixedT('sales');
 
 // ----------------------------------------------------------------------
 
@@ -44,7 +48,7 @@ export function priceRefund(items, quantities, decimals = 2) {
     if (qty <= 0) return;
     const left = refundableQty(item);
     if (qty > left) {
-      errors.push(`${item.name}: only ${left} left to refund.`);
+      errors.push(t('{{name}}: only {{left}} left to refund.', { name: item.name, left }));
       return;
     }
     const already = Number(item.refunded_quantity ?? 0);

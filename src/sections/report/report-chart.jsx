@@ -13,6 +13,7 @@ import { useTranslate } from 'src/locales';
 import { Chart, useChart } from 'src/components/chart';
 
 import { chartData } from './report-utils';
+import { useReportFormat } from './report-format';
 
 // ----------------------------------------------------------------------
 
@@ -22,8 +23,14 @@ import { chartData } from './report-utils';
  */
 export function ReportChart({ def, query, group, formatY }) {
   const { t } = useTranslate('reports');
+  const { formatValue } = useReportFormat({ group });
   const chart = def.chart;
-  const data = chartData(def, query.data?.rows ?? [], { group, t });
+  // x values shown as the table shows them (payment methods, statuses translated)
+  const xColumn = def.columns.find((c) => c.key === (chart.x ?? 'label'));
+  const formatX = ['method', 'status'].includes(xColumn?.type)
+    ? (x) => formatValue(xColumn, null, x)
+    : undefined;
+  const data = chartData(def, query.data?.rows ?? [], { group, t, formatX });
   const horizontal = !!chart.horizontal;
   const empty = !data.series.some((s) => s.data.some((v) => (Array.isArray(v) ? v[1] : v)));
 

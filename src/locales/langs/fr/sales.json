@@ -40,7 +40,7 @@
   "Put {{name}} back in stock": "Remettre {{name}} en stock",
   "Service": "Service",
   "Not stocked": "Non stocké",
-  "{{name}}: only {{left}} left to refund.": "{{name}} : il ne reste que {{left}} à rembourser.",
+  "{{name}}: only {{left}} left to refund.": "{{name}} : il n’en reste que {{left}} à rembourser.",
   "To refund: {{amount}}": "À rembourser : {{amount}}",
   "Money given back": "Argent rendu",
   "Method": "Moyen",

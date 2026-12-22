@@ -40,7 +40,7 @@
   "Put {{name}} back in stock": "إعادة {{name}} إلى المخزون",
   "Service": "خدمة",
   "Not stocked": "غير مُخزَّن",
-  "{{name}}: only {{left}} left to refund.": "{{name}}: بقي {{left}} فقط للاسترداد.",
+  "{{name}}: only {{left}} left to refund.": "{{name}}: يتبقّى {{left}} فقط للاسترداد.",
   "To refund: {{amount}}": "المبلغ المسترد: {{amount}}",
   "Money given back": "المبلغ المُعاد",
   "Method": "الطريقة",
